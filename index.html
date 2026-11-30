@@ -24125,7 +24125,7 @@ if(typeof VIEW_TITLES==='object')VIEW_TITLES.bankest='📐 Bank Loan Estimate';
 <script>
 (function(){
 
-let nocOwners=[''],nocDrawn=false,nocId=null,nocHTML='',nocLH=localStorage.getItem('gs_noc_lh')==='1';
+let nocOwners=[''],nocRels=[''],nocDrawn=false,nocId=null,nocHTML='',nocLH=localStorage.getItem('gs_noc_lh')==='1';
 
 const nq=id=>document.getElementById('noc-'+id);
 const ngv=id=>{const e=nq(id);return e?e.value:'';};
@@ -24139,29 +24139,93 @@ function nocToast(m){if(typeof toastOk==='function')return toastOk(m);if(typeof 
 const NOC_FIELDS=['date','corp','city','rel','resaddr','site'];
 
 /* ── owner rows ── */
-window.nocAddOwner=function(){nocOwners.push('');nocDrawOwners();nocRender();};
-window.nocRemoveOwner=function(i){if(nocOwners.length<=1)return;nocOwners.splice(i,1);nocDrawOwners();nocRender();};
+window.nocAddOwner=function(){
+  nocOwners.push('');
+  if(!nocRels) nocRels=[''];
+  nocRels.push('भाऊ');
+  nocDrawOwners();nocRender();
+};
+window.nocRemoveOwner=function(i){
+  if(nocOwners.length<=1)return;
+  nocOwners.splice(i,1);
+  if(nocRels&&nocRels.length>i) nocRels.splice(i,1);
+  nocDrawOwners();nocRender();
+};
 window.nocOwnerInput=function(i,v){nocOwners[i]=v;nocRender();};
+window.nocRelInput=function(i,v){
+  if(!nocRels) nocRels=[];
+  while(nocRels.length<=i) nocRels.push('भाऊ');
+  nocRels[i]=v;nocRender();
+};
+function nocRelPrefix(rel){
+  rel=String(rel||'').trim();
+  var f=['बहीण','आई','मुलगी','पत्नी','सौ.','माता'];
+  for(var k=0;k<f.length;k++){ if(rel.indexOf(f[k])>=0) return 'माझी'; }
+  if(rel.indexOf('माझी')===0||rel.indexOf('माझे')===0) return '';
+  return 'माझे';
+}
 function nocDrawOwners(){
   const box=nq('owners');if(!box)return;
-  box.innerHTML=nocOwners.map((o,i)=>`<div class="ownrow">
-    <input value="${nce(o)}" placeholder="मालक ${i+1} चे पूर्ण नाव" oninput="nocOwnerInput(${i},this.value)">
-    <button class="xb" onclick="nocRemoveOwner(${i})" title="काढा">×</button></div>`).join('');
-  const rw=nq('relwrap');if(rw)rw.style.display=(nocOwners.filter(o=>o.trim()).length===2)?'block':'none';
+  if(!nocRels) nocRels=[''];
+  while(nocRels.length<nocOwners.length) nocRels.push('भाऊ');
+  const relOpts=['भाऊ','बहीण','वडील','आई','मुलगा','मुलगी','पती','पत्नी','काका','काकू','मामा','मामी','इतर'];
+  box.innerHTML=nocOwners.map(function(o,i){
+    var relSel='';
+    if(i>0){
+      var cur=nocRels[i]||'भाऊ';
+      var opts=relOpts.map(function(r){
+        return '<option value="'+r+'"'+(cur===r?' selected':'')+'>'+r+'</option>';
+      }).join('');
+      relSel='<select class="fi" style="max-width:110px;margin-right:6px" onchange="nocRelInput('+i+',this.value)">'+opts+
+        '</select><input class="fi" style="max-width:100px;margin-right:6px" value="'+nce(cur)+'" placeholder="किंवा इतर" oninput="nocRelInput('+i+',this.value)" title="Custom relation">';
+    }
+    return '<div class="ownrow" style="flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px">'+
+      (i>0?'<span style="font-size:11px;color:var(--mut);min-width:48px">नाते:</span>'+relSel:'')+
+      '<input class="fi" style="flex:1;min-width:140px" value="'+nce(o)+'" placeholder="मालक '+(i+1)+' चे पूर्ण नाव" oninput="nocOwnerInput('+i+',this.value)">'+
+      '<button class="xb" onclick="nocRemoveOwner('+i+')" title="काढा">×</button></div>';
+  }).join('');
+  const rw=nq('relwrap');if(rw)rw.style.display='none';
 }
 
-/* ── owner opening phrase, auto-adjusts for 1 / 2 / 3+ owners ── */
+/* ── owner opening: supports भाऊ/बहीण/वडील/आई/मुलगा… per co-owner ── */
 function nocOwnerOpening(){
-  const names=nocOwners.map(s=>s.trim()).filter(Boolean).map(nce);
-  const rel=nce(ngv('rel')||'माझे भाऊ');
-  if(!names.length)return 'मी ___________';
-  if(names.length===1)return 'मी <b>'+names[0]+'</b>';
-  if(names.length===2)return 'मी <b>'+names[0]+'</b> व '+rel+' <b>'+names[1]+'</b> दोघे';
-  return 'आम्ही <b>'+names.slice(0,-1).join('</b>, <b>')+'</b> व <b>'+names[names.length-1]+'</b> सर्व';
+  const names=nocOwners.map(function(s){return String(s||'').trim();}).filter(Boolean);
+  if(!names.length) return 'मी ___________';
+  if(names.length===1) return 'मी <b>'+nce(names[0])+'</b>';
+  if(!nocRels) nocRels=[];
+  var parts=['मी <b>'+nce(names[0])+'</b>'];
+  for(var i=1;i<names.length;i++){
+    var rel=String(nocRels[i]||ngv('rel')||'भाऊ').trim();
+    var pref=nocRelPrefix(rel);
+    var relTxt=(pref?(pref+' '):'')+rel;
+    parts.push(relTxt+' <b>'+nce(names[i])+'</b>');
+  }
+  if(names.length===2) return parts[0]+' व '+parts[1]+' दोघे';
+  return parts.slice(0,-1).join(', ')+' व '+parts[parts.length-1]+' सर्व';
 }
 function nocSigNames(){
-  const names=nocOwners.map(s=>s.trim()).filter(Boolean);
+  const names=nocOwners.map(function(s){return String(s||'').trim();}).filter(Boolean);
   return names.length?names:[''];
+}
+function nocComposeSite(){
+  /* Prefer structured fields; fallback to free site textarea */
+  var bits=[];
+  var cs=ngv('csno'), gat=ngv('gatno'), sn=ngv('surveyno'), pl=ngv('plotno');
+  var area=ngv('area'), road=ngv('road'), vil=ngv('village'), tal=ngv('taluka'), dist=ngv('district');
+  if(cs) bits.push('सि.स.नं. – '+cs);
+  if(gat) bits.push('गट नं. – '+gat);
+  if(sn) bits.push('स.नं. – '+sn);
+  if(pl) bits.push('प्लॉट नं. – '+pl);
+  if(area) bits.push(area);
+  if(road) bits.push(road+(road.indexOf('रोड')>=0||road.indexOf('मार्ग')>=0?'':''));
+  if(vil) bits.push(vil);
+  if(tal) bits.push('ता- '+tal);
+  if(dist) bits.push(dist);
+  var composed=bits.join(', ');
+  var free=ngv('site');
+  if(composed && free) return composed+(free?'. '+free:'');
+  if(composed) return composed;
+  return free||'___________';
 }
 
 /* ══════════════════ build the printable sheet ══════════════════ */
@@ -24169,40 +24233,85 @@ function nocBuild(){
   const corp=nce(ngv('corp')||'सोलापूर महानगरपालिका');
   const city=nce(ngv('city')||'सोलापूर');
   const resaddr=nce(ngv('resaddr'))||'___________';
-  const site=nce(ngv('site'))||'___________';
-  const sigBlock=nocSigNames().map(n=>`<div class="nm">${nce(n)||'&nbsp;'}</div>`).join('');
-  /* Page 1 = ₹100 bond paper front: only To + Subject (bottom-aligned)
-     Page 2 = remaining body */
-  return `
-  <div class="cmp-sheet noc noc-front noc-page-break"><div class="in noc-frame">
-    <div class="noc-front-content">
-      <div class="nh">माननीय आयुक्त,</div>
-      <div class="naddr">${corp},<br>${city}.</div>
-      <div class="nsub">विषय :- बांधकाम परवानगी संदर्भात संमती देणेबाबत.</div>
-    </div>
-  </div></div>
-  <div class="cmp-sheet noc noc-second"><div class="in noc-frame">
-    <div class="nt">// ना हरकत प्रमाणपत्र //</div>
-    <div class="ndate">दिनांक – ${ndmy(ngv('date'))}</div>
-    <div class="npara noindent">${nocOwnerOpening()} राहणार – ${resaddr}. आमच्या नावे ${site} हा प्लॉट खरेदी झाला आहे. तरी या प्लॉट वर बांधकाम परवानगी साठी अर्ज सादर केले आहे.</div>
-    <div class="npara">तरी आता आम्हाला बांधकाम परवानगी लवकरात लवकर मिळावी ही विनंती. यासाठी आमच्या पैकी कोणाचेही हरकत नाही.</div>
-    <div class="nsig"><div class="lbl">आपला विश्वासू,</div>${sigBlock}</div>
-  </div></div>`;
+  const site=nce(nocComposeSite())||'___________';
+  const body2=ngv('body2')||'तरी आता आम्हाला बांधकाम परवानगी लवकरात लवकर मिळावी ही विनंती. यासाठी आमच्या पैकी कोणाचेही हरकत नाही.';
+  const sigBlock=nocSigNames().map(function(n){return '<div class="nm">'+nce(n)+'&nbsp;</div>';}).join('');
+  const para1=nocOwnerOpening()+' राहणार – '+resaddr+'. आमच्या नावे '+site+' हा प्लॉट खरेदी झाला आहे. तरी या प्लॉट वर बांधकाम परवानगी साठी अर्ज सादर केले आहे.';
+  return ''+
+  '<div class="cmp-sheet noc noc-front noc-page-break"><div class="in noc-frame">'+
+    '<div class="noc-front-content">'+
+      '<div class="nh">माननीय आयुक्त,</div>'+
+      '<div class="naddr">'+corp+',<br>'+city+'.</div>'+
+      '<div class="nsub">विषय :- बांधकाम परवानगी संदर्भात संमती देणेबाबत.</div>'+
+    '</div>'+
+  '</div></div>'+
+  '<div class="cmp-sheet noc noc-second"><div class="in noc-frame">'+
+    '<div class="nt">// ना हरकत प्रमाणपत्र //</div>'+
+    '<div class="ndate">दिनांक – '+ndmy(ngv('date'))+'</div>'+
+    '<div class="npara noindent" id="noc-para1" contenteditable="true" data-noc-field="para1">'+para1+'</div>'+
+    '<div class="npara" id="noc-para2" contenteditable="true" data-noc-field="body2">'+nce(body2)+'</div>'+
+    '<div class="nsig"><div class="lbl">आपला विश्वासू,</div>'+sigBlock+'</div>'+
+  '</div></div>';
 }
+window.nocSyncEditsFromPreview=function(){
+  try{
+    var p2=document.getElementById('noc-para2');
+    if(p2){
+      var el=nq('body2');
+      var txt=(p2.innerText||p2.textContent||'').trim();
+      if(el) el.value=txt;
+      else { /* store on data */ window._nocBody2=txt; }
+    }
+  }catch(e){}
+};
 window.nocRender=function(){
   if(!nocDrawn)return;
+  var ae=document.activeElement;
+  if(ae && ae.getAttribute && ae.getAttribute('contenteditable')==='true' && ae.id && ae.id.indexOf('noc-para')===0){
+    return;
+  }
+  /* form field change → structured text wins; clear manual override */
+  if(ae && (ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT')){
+    window._nocPara1=null;
+  }
   nocHTML=nocBuild();
   const pv=nq('pv');if(pv)pv.innerHTML=nocHTML;
+  /* bind blur to persist edits */
+  ['noc-para1','noc-para2'].forEach(function(id){
+    var el=document.getElementById(id);
+    if(!el) return;
+    el.addEventListener('blur', function(){
+      if(id==='noc-para2'){
+        var t=(el.innerText||'').trim();
+        var f=nq('body2'); if(f) f.value=t;
+        window._nocBody2=t;
+      }
+      /* para1 edits: keep as free override */
+      if(id==='noc-para1'){
+        window._nocPara1=(el.innerText||'').trim();
+      }
+    });
+  });
 };
 window.nocToggleLH=function(v){nocLH=!!v;localStorage.setItem('gs_noc_lh',v?'1':'0');nocRender();};
 window.nocTog=function(h){h.parentElement.classList.toggle('cl');};
 
 /* ══════════════════ print ══════════════════ */
 window.nocPrint=function(){
+  try{ if(typeof nocSyncEditsFromPreview==='function') nocSyncEditsFromPreview(); }catch(e){}
+  if(window._nocBody2){ var b2=nq('body2'); if(b2) b2.value=window._nocBody2; }
+  nocHTML=nocBuild();
+  if(window._nocPara1){
+    try{
+      var safe=String(window._nocPara1).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+      nocHTML=nocHTML.replace(/id="noc-para1"[^>]*>[\s\S]*?<\/div>/, 'id="noc-para1">'+safe+'</div>');
+    }catch(e){}
+  }
   const css=[].slice.call(document.querySelectorAll('style')).map(s=>s.textContent).filter(t=>t.indexOf('.cmp-sheet')>-1||t.indexOf('.noc-')>-1).join('\n');
   const w=window.open('','_blank');
   if(!w)return alert('Pop-up blocked — allow pop-ups to print.');
-  const body=nocHTML||nocBuild();
+  const body=nocHTML;
+
   w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>ना हरकत प्रमाणपत्र (₹100 Bond)</title>'+
   '<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet">'+
   '<style>'+css+
@@ -24218,17 +24327,21 @@ window.nocPrint=function(){
 
 /* ══════════════════ save / load ══════════════════ */
 window.nocNew=function(){
-  nocId=null;NOC_FIELDS.forEach(f=>{if(nq(f))nq(f).value='';});
-  nq('date').value=ntoday();
-  nq('corp').value='सोलापूर महानगरपालिका';
-  nq('city').value='सोलापूर';
-  nq('rel').value='माझे भाऊ';
+  nocId=null;NOC_FIELDS.forEach(function(f){if(nq(f))nq(f).value='';});
+  if(nq('date')) nq('date').value=ntoday();
+  if(nq('corp')) nq('corp').value='सोलापूर महानगरपालिका';
+  if(nq('city')) nq('city').value='सोलापूर';
+  if(nq('rel')) nq('rel').value='भाऊ';
+  if(nq('body2')) nq('body2').value='तरी आता आम्हाला बांधकाम परवानगी लवकरात लवकर मिळावी ही विनंती. यासाठी आमच्या पैकी कोणाचेही हरकत नाही.';
   nocOwners=[''];
+  nocRels=[''];
+  window._nocPara1=null; window._nocBody2=null;
   nocDrawOwners();nocRender();
 };
 window.nocStore=function(){
-  const o={id:nocId||('NOC-'+Date.now()),owners:nocOwners.slice(),saved:new Date().toISOString()};
-  NOC_FIELDS.forEach(f=>o[f]=ngv(f));
+  try{ if(typeof nocSyncEditsFromPreview==='function') nocSyncEditsFromPreview(); }catch(e){}
+  const o={id:nocId||('NOC-'+Date.now()),owners:nocOwners.slice(),rels:(nocRels||[]).slice(),saved:new Date().toISOString()};
+  NOC_FIELDS.forEach(function(f){o[f]=ngv(f);});
   nocId=o.id;
   const a=nocAllSaved(),i=a.findIndex(r=>r.id===o.id);
   i<0?a.unshift(o):a[i]=o;
@@ -24236,10 +24349,12 @@ window.nocStore=function(){
   nocSaveDb();nocDrawSaved();nocToast('अनुमती पत्र saved');
 };
 window.nocLoad=function(id){
-  const r=nocAllSaved().find(x=>x.id===id);if(!r)return;
-  NOC_FIELDS.forEach(f=>{if(nq(f))nq(f).value=r[f]||'';});
+  const r=nocAllSaved().find(function(x){return x.id===id;});if(!r)return;
+  NOC_FIELDS.forEach(function(f){if(nq(f))nq(f).value=r[f]||'';});
   nocOwners=(r.owners&&r.owners.length)?r.owners.slice():[''];
+  nocRels=(r.rels&&r.rels.length)?r.rels.slice():nocOwners.map(function(_,i){return i? 'भाऊ':'';});
   nocId=r.id;
+  window._nocPara1=null; window._nocBody2=null;
   nocDrawOwners();nocRender();nocToast('Loaded');
 };
 window.nocCopy=function(id){nocLoad(id);nocId=null;nq('date').value=ntoday();nocRender();nocToast('Copy created — save when ready');};
@@ -24262,7 +24377,10 @@ function nocDrawSaved(){
 window.renderNocView=function(){
   const box=document.getElementById('noc-body');
   if(!box)return;
-  if(nocDrawn){nocRender();return;}
+  if(nocDrawn){
+    if(!document.getElementById('noc-csno')){ nocDrawn=false; }
+    else { nocRender(); return; }
+  }
   box.innerHTML=`
   <div class="sec-head">
     <div class="sec-title">🏛️ ना हरकत प्रमाणपत्र (NOC) <span style="font-size:11px;font-weight:600;color:var(--mut);font-family:'Plus Jakarta Sans',sans-serif">· ₹100 बॉन्ड पेपर · २ पेज</span></div>
@@ -24295,9 +24413,26 @@ window.renderNocView=function(){
       </div></div>
       <div class="noc-card"><h4 onclick="nocTog(this)">📍 साईट / प्लॉट माहिती<span class="ar">▼</span></h4><div class="eb">
         <div class="noc-f">
-          <label>स.नं. / सि.स.नं. / प्लॉट नं. / सोसायटी / गाव / तालुका / जिल्हा (एकत्र टाइप करा)</label>
-          <textarea id="noc-site" style="min-height:90px" placeholder="स. नं – 93/2C, सि.स.नं. – 1003 A/22. प्लॉट नं. – 22, गणेश गौरी सहकारी गृहनिर्माण संस्था मर्यादित, बाळे, ता- उ. सोलापूर, सोलापूर" oninput="nocRender()"></textarea>
-          <div class="noc-hint">हा मजकूर पत्रात जसाच्या तसा (verbatim) येतो — जितकं डिटेल टाइप कराल तितकं पत्रात दिसेल.</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div><label>सि.स.नं. (CTS / CS)</label><input id="noc-csno" placeholder="उदा. 1003/A" oninput="nocRender()"></div>
+            <div><label>गट नं. (Gat No.)</label><input id="noc-gatno" placeholder="उदा. 94/2" oninput="nocRender()"></div>
+            <div><label>स.नं. (Survey No.)</label><input id="noc-surveyno" placeholder="उदा. 124/1A" oninput="nocRender()"></div>
+            <div><label>प्लॉट नं.</label><input id="noc-plotno" placeholder="उदा. 21" oninput="nocRender()"></div>
+          </div>
+          <label>एरिया / सोसायटी / लेआउट</label>
+          <input id="noc-area" placeholder="उदा. शिवशक्ती नगर / सहकारी संस्था" oninput="nocRender()">
+          <label>रोड / मार्ग</label>
+          <input id="noc-road" placeholder="उदा. रेल्वे लाईन्स जवळ" oninput="nocRender()">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+            <div><label>गाव / पेठ</label><input id="noc-village" placeholder="बाळे" oninput="nocRender()"></div>
+            <div><label>तालुका</label><input id="noc-taluka" placeholder="उ. सोलापूर" oninput="nocRender()"></div>
+            <div><label>जिल्हा</label><input id="noc-district" placeholder="सोलापूर" oninput="nocRender()"></div>
+          </div>
+          <label>अतिरिक्त तपशील (ऐच्छिक — वरच्या बॉक्ससोबत जोडले जाते)</label>
+          <textarea id="noc-site" style="min-height:50px" placeholder="इतर काही असल्यास..." oninput="nocRender()"></textarea>
+          <div class="noc-hint">वरील बॉक्स भरताच पत्रामध्ये प्लॉट पत्ता आपोआप अपडेट होतो. Preview मधील मजकूरही edit करता येतो — Print आधी blur/click बाहेर करा.</div>
+          <label style="margin-top:10px">दुसरा परिच्छेद (edit / default)</label>
+          <textarea id="noc-body2" style="min-height:60px" oninput="nocRender()">तरी आता आम्हाला बांधकाम परवानगी लवकरात लवकर मिळावी ही विनंती. यासाठी आमच्या पैकी कोणाचेही हरकत नाही.</textarea>
         </div>
       </div></div>
       <div class="noc-card cl"><h4 onclick="nocTog(this)">💾 Saved Letters<span class="ar">▼</span></h4><div class="eb" id="noc-saved"></div></div>
