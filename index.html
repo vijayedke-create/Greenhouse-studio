@@ -5973,15 +5973,25 @@ function generateAndDownloadPDF(pid){
     doc.setFillColor(201,168,76);
     doc.rect(0,38,pageW,2.5,'F');
 
-    // Logo in header
-    if(officeInfo.logo){
-      try{doc.addImage(officeInfo.logo,'PNG',14,4,28,28);}catch(e){}
+    // Logo in header — light plate so black logo backgrounds don't look like a black box
+    var hasLogo=!!officeInfo.logo;
+    if(hasLogo){
+      try{
+        doc.setFillColor(247,244,238); // warm off-white plate
+        doc.roundedRect(12, 4, 30, 30, 2, 2, 'F');
+        doc.setDrawColor(201,168,76);
+        doc.setLineWidth(0.3);
+        doc.roundedRect(12, 4, 30, 30, 2, 2, 'S');
+        doc.addImage(officeInfo.logo,'PNG',14,6,26,26);
+      }catch(e){
+        try{ doc.addImage(officeInfo.logo,'JPEG',14,6,26,26); }catch(e2){ hasLogo=false; }
+      }
     }
 
     // Layout: left block vs right receipt block (no overlap)
     const rightColW=58;
     const leftMax=pageW-14-rightColW-6;
-    const nameX=officeInfo.logo?46:14;
+    const nameX=hasLogo?46:14;
     const nameMax=Math.max(40, leftMax-(nameX-14));
 
     // Studio name (clipped to left column)
@@ -5992,19 +6002,20 @@ function generateAndDownloadPDF(pid){
     var nameLines=doc.splitTextToSize(studioName, nameMax);
     doc.text(nameLines[0], nameX, 15);
 
-    // Sub-line — left column only
+    // Sub-line — start at nameX so text never sits under logo
     doc.setTextColor(255,255,255);
     doc.setFont('helvetica','normal');
-    doc.setFontSize(8);
+    doc.setFontSize(7.5);
     var line1='Architect: '+(officeInfo.arch||'Vijay Edke')+'  |  '+(officeInfo.addr||'497, Sakhar Peth, Solapur');
-    var line1s=doc.splitTextToSize(line1, leftMax);
-    doc.text(line1s[0], 14, 23);
-    if(line1s[1]) doc.text(line1s[1], 14, 28);
+    var line1s=doc.splitTextToSize(line1, nameMax);
+    doc.text(line1s[0], nameX, 23);
+    if(line1s[1]) doc.text(line1s[1], nameX, 27.5);
     if(officeInfo.phone||officeInfo.email){
       var line2=(officeInfo.phone?'Ph: '+officeInfo.phone:'')+(officeInfo.phone&&officeInfo.email?'  |  ':'')+(officeInfo.email||'');
-      var line2s=doc.splitTextToSize(line2, leftMax);
-      var y2=line1s[1]?33:29;
-      doc.text(line2s[0], 14, y2);
+      var line2s=doc.splitTextToSize(line2, nameMax);
+      var y2=line1s[1]?32:29;
+      doc.text(line2s[0], nameX, y2);
+      if(line2s[1]) doc.text(line2s[1], nameX, y2+4);
     }
 
     // Right: Receipt label (fixed column)
@@ -6125,25 +6136,24 @@ function generateAndDownloadPDF(pid){
 
 
     // ── DRAWINGS STATUS TABLE ──────────────────────
-    // Collect all released drawings from payments
+    // Same items as INCLUDED list — so Plumbing/Electrical etc. can be marked Released
     const releasedDrawings=[];
-    pays.forEach(px=>{if(px.drawings&&px.drawings.length)px.drawings.forEach(d=>releasedDrawings.push({name:d,date:px.date,stage:px.stage}));});
-    // All drawings from DRAWINGS constant — infer pending
-    const allExpectedDrawings=p.services.flatMap(s=>{
-      const map={'Ground Floor Plan':['Ground Floor Plan'],'First Floor Plan':['First Floor Plan'],
-        'Second Floor Plan':['Second Floor Plan'],'Third Floor Plan':['Third Floor Plan'],
-        'G+1':['Ground Floor Plan','First Floor Plan'],'G+2':['G+1 Drawings','G+2 Drawings'],
-        'G+3':['G+1 Drawings','G+2 Drawings','G+3 Drawings'],
-        'Apartment Design':['Floor Plan','Elevation','Section'],
-        '3D Elevation':['3D Elevation'],'Interior Design':['Interior Layout'],
-        'Structural Design':['Structural Drawing'],'Steel Design':['Steel Detail Drawing'],
-        'Building Permission':['Permission Drawing Set'],'Central Line Plan':['Central Line Plan'],
-        'Blueprint':['Blueprint Set'],'Estimate':['Estimate Sheet']
-      };return map[s]||[];
+    pays.forEach(px=>{
+      if(px.drawings&&px.drawings.length){
+        px.drawings.forEach(d=>releasedDrawings.push({name:d,date:px.date||'',stage:px.stage||px.note||''}));
+      }
     });
-    const uniqueExpected=[...new Set(allExpectedDrawings)];
+    // Expected = every included service (1:1 with Drawings/Services — Included)
+    const uniqueExpected=[...new Set((includedList||[]).map(s=>String(s||'').trim()).filter(Boolean))];
+    function nocMatchName(a,b){
+      a=String(a||'').toLowerCase().trim(); b=String(b||'').toLowerCase().trim();
+      if(!a||!b) return false;
+      return a===b || a.includes(b) || b.includes(a);
+    }
     const releasedNames=releasedDrawings.map(d=>d.name);
-    const pendingDrawings=uniqueExpected.filter(d=>!releasedNames.some(r=>r.toLowerCase().includes(d.toLowerCase())||d.toLowerCase().includes(r.toLowerCase())));
+    const pendingDrawings=uniqueExpected.filter(d=>!releasedNames.some(r=>nocMatchName(r,d)));
+    // Also show released items that are not in expected (legacy free text)
+    const extraReleased=releasedDrawings.filter(d=>!uniqueExpected.some(e=>nocMatchName(e,d.name)));
 
     doc.setFont('helvetica','bold');
     doc.setFontSize(9.5);
@@ -6152,8 +6162,14 @@ function generateAndDownloadPDF(pid){
     y+=3;
 
     const drwBody=[];
-    releasedDrawings.forEach(d=>drwBody.push([d.name,'Released ✓',d.date,d.stage]));
-    pendingDrawings.forEach(d=>drwBody.push([d,'Pending ⏳','—','—']));
+    uniqueExpected.forEach(function(exp){
+      var hit=releasedDrawings.find(function(d){return nocMatchName(d.name,exp);});
+      if(hit) drwBody.push([exp,'Released',hit.date||'—',hit.stage||'—']);
+      else drwBody.push([exp,'Pending','—','—']);
+    });
+    extraReleased.forEach(function(d){
+      drwBody.push([d.name,'Released',d.date||'—',d.stage||'—']);
+    });
     if(!drwBody.length) drwBody.push(['No drawings recorded yet','—','—','—']);
 
     doc.autoTable({
