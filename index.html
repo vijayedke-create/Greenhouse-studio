@@ -17581,6 +17581,8 @@ function openInteriorEst(editId) {
       document.getElementById('ie-date').value = est.date||'';
       document.getElementById('ie-ref').value = est.ref||'';
       document.getElementById('ie-notes').value = est.notes||'';
+      var pm=document.getElementById('ie-paymode'); if(pm) pm.value=est.payMode||'';
+      if(typeof ieFillPayStages==='function' && est.payStages) ieFillPayStages(est.payStages);
       document.getElementById('ie-gst').value = est.gst||'0';
       // Load rows
       (est.items||[]).forEach(item => ieAddRow(item));
@@ -17684,6 +17686,8 @@ function saveInteriorEst(){
     ref:      document.getElementById('ie-ref').value.trim(),
     items, sub, gst, total,
     materials, includes, excludes,
+    payMode: (document.getElementById('ie-paymode') && document.getElementById('ie-paymode').value) || '',
+    payStages: (typeof ieCollectPayStages==='function' ? ieCollectPayStages() : []),
     notes: document.getElementById('ie-notes').value.trim(),
     createdAt: new Date().toISOString(),
   };
@@ -17740,153 +17744,210 @@ function delInteriorEst(id){
   saveAll(); renderInteriorEstList();
 }
 
+
+window.ieAddPayStage=function(){
+  var box=document.getElementById('ie-pay-stages');
+  if(!box) return;
+  var row=document.createElement('div');
+  row.className='ie-ps-row';
+  row.style.cssText='display:grid;grid-template-columns:1.4fr 0.6fr 0.8fr auto;gap:6px;margin-bottom:6px;align-items:center';
+  row.innerHTML='<input class="fi ie-ps-name" placeholder="Stage name">'+
+    '<input class="fi ie-ps-pct" type="number" placeholder="%">'+
+    '<input class="fi ie-ps-note" placeholder="Optional note">'+
+    '<button type="button" class="btn btn-sm" onclick="this.parentElement.remove()">×</button>';
+  box.appendChild(row);
+};
+function ieCollectPayStages(){
+  var stages=[];
+  document.querySelectorAll('#ie-pay-stages .ie-ps-row').forEach(function(r){
+    var name=(r.querySelector('.ie-ps-name')||{}).value||'';
+    name=String(name).trim();
+    if(!name) return;
+    var pct=parseFloat((r.querySelector('.ie-ps-pct')||{}).value)||0;
+    var note=String((r.querySelector('.ie-ps-note')||{}).value||'').trim();
+    stages.push({name:name, pct:pct, note:note});
+  });
+  return stages;
+}
+function ieFillPayStages(stages){
+  var box=document.getElementById('ie-pay-stages');
+  if(!box) return;
+  if(!stages||!stages.length) return;
+  box.innerHTML='';
+  stages.forEach(function(s){
+    var row=document.createElement('div');
+    row.className='ie-ps-row';
+    row.style.cssText='display:grid;grid-template-columns:1.4fr 0.6fr 0.8fr auto;gap:6px;margin-bottom:6px;align-items:center';
+    row.innerHTML='<input class="fi ie-ps-name" value="'+(s.name||'').replace(/"/g,'&quot;')+'" placeholder="Stage name">'+
+      '<input class="fi ie-ps-pct" type="number" value="'+(s.pct||'')+'" placeholder="%">'+
+      '<input class="fi ie-ps-note" value="'+(s.note||'').replace(/"/g,'&quot;')+'" placeholder="Optional note">'+
+      '<button type="button" class="btn btn-sm" onclick="this.parentElement.remove()">×</button>';
+    box.appendChild(row);
+  });
+}
+
 function interiorEstPDF(id){
   const est = (db.interiorEstimates||[]).find(e=>e.id===id);
   if(!est) return;
   const c = gc(est.clientId);
   const fmt = n => '₹' + Number(n||0).toLocaleString('en-IN');
-  const logo = officeInfo.logo ? `<img src="${officeInfo.logo}" style="height:50px;object-fit:contain">` : '';
+  const office = (typeof officeInfo!=='undefined' && officeInfo) ? officeInfo : {};
+  const logo = office.logo
+    ? ('<div style="background:#f7f4ee;border:1.5px solid #c9a84c;border-radius:8px;padding:5px 7px;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 1px 0 rgba(255,255,255,.4) inset">'
+      +'<img src="'+office.logo+'" alt="Logo" style="height:42px;width:auto;max-width:120px;object-fit:contain;display:block;background:transparent">'
+      +'</div>')
+    : '';
 
-  const rows = est.items.map((item,i)=>`
-    <tr style="background:${i%2===0?'#f8f7f4':'#fff'}">
-      <td style="padding:10px 14px;font-size:13px;font-weight:600;color:#1a3a6a;text-align:center;border-bottom:1px solid #e8e2d9">${i+1}</td>
-      <td style="padding:10px 14px;font-size:13px;border-bottom:1px solid #e8e2d9">${item.desc}</td>
-      <td style="padding:10px 14px;font-size:12px;color:#6b7280;border-bottom:1px solid #e8e2d9">${item.size||'—'}</td>
-      <td style="padding:10px 14px;font-size:13px;font-weight:700;text-align:right;border-bottom:1px solid #e8e2d9">${fmt(item.amt)}</td>
-    </tr>`).join('');
+  const rows = (est.items||[]).map((item,i)=>
+    '<tr style="background:'+(i%2===0?'#faf8f4':'#ffffff')+'">'
+    +'<td style="padding:11px 14px;font-size:13px;font-weight:700;color:#1a3a2a;text-align:center;border-bottom:1px solid #e5e2db">'+String(i+1)+'</td>'
+    +'<td style="padding:11px 14px;font-size:13px;color:#1c1b19;border-bottom:1px solid #e5e2db;line-height:1.45">'+(item.desc||'')+'</td>'
+    +'<td style="padding:11px 14px;font-size:12px;color:#4a4740;border-bottom:1px solid #e5e2db">'+(item.size||'—')+'</td>'
+    +'<td style="padding:11px 14px;font-size:13px;font-weight:700;text-align:right;color:#1a3a2a;border-bottom:1px solid #e5e2db">'+fmt(item.amt)+'</td>'
+    +'</tr>'
+  ).join('');
 
-  const materials = (est.materials||[]).map(m=>`<span style="display:inline-block;padding:3px 10px;background:#e8f4ee;border-radius:20px;font-size:11px;margin:2px;color:#1a4a2a">${m}</span>`).join('');
-  const includes = (est.includes||[]).map(i=>`<div style="font-size:12px;padding:3px 0;color:#27ae60">✅ ${i}</div>`).join('');
-  const excludes = (est.excludes||[]).map(i=>`<div style="font-size:12px;padding:3px 0;color:#c0392b">❌ ${i}</div>`).join('');
+  const materials = (est.materials||[]).map(m=>
+    '<span style="display:inline-block;padding:4px 11px;background:#eef5ef;border:1px solid #c5d9c8;border-radius:16px;font-size:11px;margin:2px 3px;color:#1a3a2a;font-weight:600">'+m+'</span>'
+  ).join('');
+  const includes = (est.includes||[]).map(i=>
+    '<div style="font-size:12.5px;padding:4px 0;color:#1a5c2e;font-weight:500">✓ '+i+'</div>'
+  ).join('') || '<div style="font-size:12px;color:#888">—</div>';
+  const excludes = (est.excludes||[]).map(i=>
+    '<div style="font-size:12.5px;padding:4px 0;color:#8b2e2e;font-weight:500">✗ '+i+'</div>'
+  ).join('') || '<div style="font-size:12px;color:#888">—</div>';
 
   const gstAmt = (est.sub||0) * (est.gst||0) / 100;
+    const payMode = est.payMode || est.paymentMode || '';
+  const stages = (est.payStages && est.payStages.length) ? est.payStages : [
+    {name:'Booking Advance', pct:30, note:''},
+    {name:'Material / Fabrication', pct:40, note:''},
+    {name:'Installation / Handover', pct:30, note:''}
+  ];
+  const grand = Number(est.total||0);
+  var stageRows = stages.map(function(s, idx){
+    var pct = Number(s.pct)||0;
+    var amt = Math.round(grand * pct / 100);
+    return '<tr style="background:'+(idx%2===0?'#faf8f4':'#fff')+'">'
+      +'<td style="padding:9px 12px;font-size:12.5px;font-weight:600;color:#1a3a2a;border-bottom:1px solid #e5e2db">'+(idx+1)+'</td>'
+      +'<td style="padding:9px 12px;font-size:12.5px;color:#1c1b19;border-bottom:1px solid #e5e2db">'+(s.name||'')+(s.note?(' <span style="color:#6e6960;font-size:11px">('+s.note+')</span>'):'')+'</td>'
+      +'<td style="padding:9px 12px;font-size:12.5px;text-align:center;border-bottom:1px solid #e5e2db">'+pct+'%</td>'
+      +'<td style="padding:9px 12px;font-size:12.5px;font-weight:700;text-align:right;color:#1a3a2a;border-bottom:1px solid #e5e2db">'+fmt(amt)+'</td>'
+      +'</tr>';
+  }).join('');
+  var payBlock = '<div style="padding:0 28px 18px">'
+    +'<div style="font-size:12px;font-weight:800;color:#1a3a2a;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Payment Stages (Advance)</div>'
+    +'<table style="width:100%;border-collapse:collapse;border:1.5px solid #e5e2db;border-radius:8px;overflow:hidden">'
+    +'<thead><tr>'
+    +'<th style="background:#1a3a2a;color:#f7f4ee;padding:9px 12px;font-size:10px;text-align:left;width:40px">#</th>'
+    +'<th style="background:#1a3a2a;color:#f7f4ee;padding:9px 12px;font-size:10px;text-align:left">Stage</th>'
+    +'<th style="background:#1a3a2a;color:#f7f4ee;padding:9px 12px;font-size:10px;text-align:center;width:70px">%</th>'
+    +'<th style="background:#1a3a2a;color:#f7f4ee;padding:9px 12px;font-size:10px;text-align:right;width:110px">Amount</th>'
+    +'</tr></thead><tbody>'+stageRows+'</tbody></table>'
+    +(payMode ? '<div style="font-size:12px;color:#4a4740;margin-top:8px"><b>Mode:</b> '+payMode+'</div>' : '')
+    +'<div style="font-size:11.5px;color:#6e6960;margin-top:6px">Amounts are calculated on Grand Total. Payable as per stage completion / agreement.</div>'
+    +'</div>';
 
-  const html = `<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<title>Interior Estimate - ${est.projName||''}</title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;700&family=Playfair+Display:wght@700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;color:#1a1a18;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.header{background:linear-gradient(135deg,#1a3a6a 0%,#2c5f8a 100%);padding:24px 32px;display:flex;justify-content:space-between;align-items:center}
-.gold-line{height:4px;background:linear-gradient(90deg,#c9a84c,#e8c96e,#c9a84c)}
-table{width:100%;border-collapse:collapse}
-th{background:#1a3a6a;color:#fff;padding:10px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;text-align:left}
-th:last-child{text-align:right}
-@media print{body{font-size:12px}@page{margin:1.2cm}}
-</style>
-</head>
-<body>
-<div class="header">
-  <div style="display:flex;align-items:center;gap:14px">
-    ${logo}
-    <div>
-      <div style="font-family:'Playfair Display',serif;font-size:22px;color:#c9a84c;font-weight:700">${officeInfo.name||'Greenhouse Studio'}</div>
-      <div style="font-size:11px;color:rgba(255,255,255,.55)">${officeInfo.addr||''} ${officeInfo.phone?'· '+officeInfo.phone:''}</div>
-    </div>
-  </div>
-  <div style="text-align:right">
-    <div style="font-size:18px;font-weight:800;color:#fff;letter-spacing:.5px">INTERIOR ESTIMATE</div>
-    <div style="font-size:11px;color:rgba(255,255,255,.6);margin-top:4px">Ref: ${est.ref||'—'} · Date: ${est.date||''}</div>
-  </div>
-</div>
-<div class="gold-line"></div>
+  const html = '<!DOCTYPE html><html><head><meta charset="UTF-8">'
+    +'<title>Interior Estimate - '+(est.projName||'')+'</title>'
+    +'<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">'
+    +'<style>'
+    +'*{box-sizing:border-box;margin:0;padding:0}'
+    +'html{-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+    +'body{font-family:"Plus Jakarta Sans","Noto Sans Devanagari",system-ui,sans-serif;font-size:13px;color:#1c1b19;background:#fff;'
+    +'-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:geometricPrecision}'
+    +'.header{background:#1a3a2a;padding:20px 28px;display:flex;justify-content:space-between;align-items:center}'
+    +'.gold-line{height:3px;background:linear-gradient(90deg,#c9a84c,#e8c96e,#c9a84c)}'
+    +'table{width:100%;border-collapse:collapse}'
+    +'th{background:#1a3a2a;color:#f7f4ee;padding:10px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;text-align:left}'
+    +'th:last-child{text-align:right}'
+    +'@media print{body{font-size:12px}@page{margin:10mm 12mm}}'
+    +'</style></head><body>'
 
-<!-- Client Info -->
-<div style="padding:20px 32px;background:#f5f2ec;border-bottom:2px solid #e8e2d9;display:flex;justify-content:space-between">
-  <div>
-    <div style="font-size:10px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Client Details</div>
-    <div style="font-size:16px;font-weight:800;color:#1a3a6a">${c?'Mr./Ms. '+c.name:'—'}</div>
-    <div style="font-size:12px;color:#6b7280;margin-top:2px">📍 ${est.address||c?.address||'—'}</div>
-    ${c?.phone?'<div style="font-size:12px;color:#6b7280">📞 '+c.phone+'</div>':''}
-  </div>
-  <div style="text-align:right">
-    <div style="font-size:10px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Project</div>
-    <div style="font-size:15px;font-weight:700;color:#1a3a6a">${est.projName||'Interior Work'}</div>
-  </div>
-</div>
+    +'<div class="header">'
+    +'<div style="display:flex;align-items:center;gap:14px">'
+    +logo
+    +'<div>'
+    +'<div style="font-size:20px;color:#c9a84c;font-weight:800;letter-spacing:.3px">'+(office.name||'Greenhouse Studio')+'</div>'
+    +'<div style="font-size:11px;color:#e8e4dc;margin-top:3px;font-weight:500">'+(office.addr||'')+(office.phone?(' · '+office.phone):'')+'</div>'
+    +'</div></div>'
+    +'<div style="text-align:right">'
+    +'<div style="font-size:16px;font-weight:800;color:#ffffff;letter-spacing:.8px">INTERIOR ESTIMATE</div>'
+    +'<div style="font-size:11px;color:#d4cfc4;margin-top:4px;font-weight:500">Ref: '+(est.ref||'—')+' · Date: '+(est.date||'')+'</div>'
+    +'</div></div>'
+    +'<div class="gold-line"></div>'
 
-<!-- Materials -->
-${materials ? `<div style="padding:12px 32px;background:#fff;border-bottom:1px solid #e8e2d9">
-  <span style="font-size:10px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;margin-right:8px">Material Specifications:</span>
-  ${materials}
-</div>` : ''}
+    +'<div style="padding:18px 28px;background:#f7f4ee;border-bottom:1px solid #e5e2db;display:flex;justify-content:space-between;gap:16px">'
+    +'<div>'
+    +'<div style="font-size:10px;font-weight:700;color:#6e6960;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Client Details</div>'
+    +'<div style="font-size:15px;font-weight:800;color:#1a3a2a">'+(c?('Mr./Ms. '+c.name):'—')+'</div>'
+    +'<div style="font-size:12px;color:#4a4740;margin-top:3px">'+(est.address||(c&&c.address)||'—')+'</div>'
+    +(c&&c.phone?('<div style="font-size:12px;color:#4a4740;margin-top:2px">'+c.phone+'</div>'):'')
+    +'</div>'
+    +'<div style="text-align:right">'
+    +'<div style="font-size:10px;font-weight:700;color:#6e6960;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Project</div>'
+    +'<div style="font-size:15px;font-weight:800;color:#1a3a2a">'+(est.projName||'Interior Work')+'</div>'
+    +'</div></div>'
 
-<!-- Items Table -->
-<div style="padding:24px 32px">
-  <div style="font-size:12px;font-weight:800;color:#1a3a6a;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px">📋 Detailed Estimate</div>
-  <table>
-    <thead><tr>
-      <th style="width:50px;text-align:center">Sr.</th>
-      <th>Item Description</th>
-      <th style="width:160px">Size / Qty</th>
-      <th style="width:120px;text-align:right">Amount</th>
-    </tr></thead>
-    <tbody>${rows}</tbody>
-  </table>
+    +(materials ? ('<div style="padding:12px 28px;background:#fff;border-bottom:1px solid #e5e2db">'
+      +'<span style="font-size:10px;font-weight:700;color:#6e6960;text-transform:uppercase;letter-spacing:.5px;margin-right:8px">Material Specifications</span>'
+      +materials+'</div>') : '')
 
-  <!-- Totals -->
-  <div style="margin-top:16px;display:flex;justify-content:flex-end">
-    <div style="min-width:280px;border:2px solid #1a3a6a;border-radius:10px;overflow:hidden">
-      ${est.gst>0?`<div style="display:flex;justify-content:space-between;padding:10px 16px;background:#f8f7f4;border-bottom:1px solid #e8e2d9">
-        <span style="color:#6b7280;font-size:13px">Subtotal</span>
-        <span style="font-weight:700;font-size:13px">${fmt(est.sub)}</span>
-      </div>
-      <div style="display:flex;justify-content:space-between;padding:10px 16px;background:#f8f7f4;border-bottom:1px solid #e8e2d9">
-        <span style="color:#6b7280;font-size:13px">GST @ ${est.gst}%</span>
-        <span style="font-weight:700;font-size:13px">${fmt(gstAmt)}</span>
-      </div>`:''}
-      <div style="display:flex;justify-content:space-between;padding:14px 16px;background:#1a3a6a">
-        <span style="color:#fff;font-size:15px;font-weight:800">GRAND TOTAL</span>
-        <span style="color:#c9a84c;font-size:18px;font-weight:800">${fmt(est.total)}/-</span>
-      </div>
-    </div>
-  </div>
-</div>
+    +'<div style="padding:22px 28px">'
+    +'<div style="font-size:12px;font-weight:800;color:#1a3a2a;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px">Detailed Estimate</div>'
+    +'<table><thead><tr>'
+    +'<th style="width:48px;text-align:center">Sr.</th>'
+    +'<th>Item Description</th>'
+    +'<th style="width:150px">Size / Qty</th>'
+    +'<th style="width:110px;text-align:right">Amount</th>'
+    +'</tr></thead><tbody>'+rows+'</tbody></table>'
 
-<!-- Includes / Excludes -->
-<div style="padding:0 32px 20px;display:grid;grid-template-columns:1fr 1fr;gap:24px">
-  <div>
-    <div style="font-size:11px;font-weight:800;color:#27ae60;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid #27ae60">Estimate Includes</div>
-    ${includes}
-  </div>
-  <div>
-    <div style="font-size:11px;font-weight:800;color:#c0392b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid #c0392b">Excluding Works</div>
-    ${excludes}
-  </div>
-</div>
+    +'<div style="margin-top:16px;display:flex;justify-content:flex-end">'
+    +'<div style="min-width:260px;border:2px solid #1a3a2a;border-radius:10px;overflow:hidden">'
+    +(est.gst>0 ? (
+      '<div style="display:flex;justify-content:space-between;padding:10px 16px;background:#faf8f4;border-bottom:1px solid #e5e2db">'
+      +'<span style="color:#6e6960;font-size:13px">Subtotal</span><span style="font-weight:700;font-size:13px">'+fmt(est.sub)+'</span></div>'
+      +'<div style="display:flex;justify-content:space-between;padding:10px 16px;background:#faf8f4;border-bottom:1px solid #e5e2db">'
+      +'<span style="color:#6e6960;font-size:13px">GST @ '+est.gst+'%</span><span style="font-weight:700;font-size:13px">'+fmt(gstAmt)+'</span></div>'
+    ) : '')
+    +'<div style="display:flex;justify-content:space-between;padding:14px 16px;background:#1a3a2a">'
+    +'<span style="color:#f7f4ee;font-size:14px;font-weight:800">GRAND TOTAL</span>'
+    +'<span style="color:#c9a84c;font-size:18px;font-weight:800">'+fmt(est.total)+'/-</span>'
+    +'</div></div></div></div>'
 
-<!-- Notes -->
-${est.notes?`<div style="padding:0 32px 20px">
-  <div style="background:#fffbee;border:1px solid #c9a84c;border-radius:8px;padding:14px">
-    <div style="font-size:10px;font-weight:700;color:#7a5a00;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">📝 Notes / Terms & Conditions</div>
-    <div style="font-size:12px;color:#5a4a00;line-height:1.8;white-space:pre-line">${est.notes}</div>
-  </div>
-</div>`:''}
+    +'<div style="padding:0 28px 18px;display:grid;grid-template-columns:1fr 1fr;gap:22px">'
+    +'<div><div style="font-size:11px;font-weight:800;color:#1a5c2e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;padding-bottom:5px;border-bottom:2px solid #1a5c2e">Estimate Includes</div>'
+    +includes+'</div>'
+    +'<div><div style="font-size:11px;font-weight:800;color:#8b2e2e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;padding-bottom:5px;border-bottom:2px solid #8b2e2e">Excluding Works</div>'
+    +excludes+'</div></div>'
 
-<!-- Footer -->
-<div style="margin:0 32px 24px;border-top:2px solid #e8e2d9;padding-top:20px;display:grid;grid-template-columns:1fr 1fr;gap:40px">
-  <div>
-    <div style="height:40px;border-bottom:1.5px solid #999;margin-bottom:6px"></div>
-    <div style="font-size:12px;font-weight:700;color:#1a3a6a">Client Signature</div>
-    <div style="font-size:11px;color:#6b7280">Date: ___________</div>
-  </div>
-  <div style="text-align:right">
-    <div style="height:40px;border-bottom:1.5px solid #999;margin-bottom:6px"></div>
-    <div style="font-size:12px;font-weight:700;color:#1a3a6a">${officeInfo.arch||'Authorized Signatory'}</div>
-    <div style="font-size:11px;color:#6b7280">${officeInfo.name||'Greenhouse Studio'}</div>
-  </div>
-</div>
+    +payBlock
 
-<script>document.fonts.ready.then(()=>setTimeout(()=>window.print(),400));<\/script>
-</body></html>`;
+    +(est.notes ? (
+      '<div style="padding:0 28px 18px">'
+      +'<div style="background:#fffbee;border:1.5px solid #c9a84c;border-radius:8px;padding:14px">'
+      +'<div style="font-size:10px;font-weight:800;color:#6b5200;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Notes / Terms & Conditions</div>'
+      +'<div style="font-size:12.5px;color:#3d3a34;line-height:1.75;white-space:pre-line">'+String(est.notes).replace(/</g,'&lt;')+'</div>'
+      +'</div></div>'
+    ) : '')
+
+    +'<div style="margin:0 28px 22px;border-top:2px solid #e5e2db;padding-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:36px">'
+    +'<div><div style="height:36px;border-bottom:1.5px solid #999;margin-bottom:6px"></div>'
+    +'<div style="font-size:12px;font-weight:700;color:#1a3a2a">Client Signature</div>'
+    +'<div style="font-size:11px;color:#6e6960">Date: ___________</div></div>'
+    +'<div style="text-align:right"><div style="height:36px;border-bottom:1.5px solid #999;margin-bottom:6px"></div>'
+    +'<div style="font-size:12px;font-weight:700;color:#1a3a2a">'+(office.arch||'Authorized Signatory')+'</div>'
+    +'<div style="font-size:11px;color:#6e6960">'+(office.name||'Greenhouse Studio')+'</div></div></div>'
+
+    +'<script>document.fonts.ready.then(function(){setTimeout(function(){window.print()},500)})<\/script>'
+    +'</body></html>';
 
   const w = window.open('','_blank');
+  if(!w){ alert('Pop-up blocked'); return; }
   w.document.write(html);
   w.document.close();
 }
+
 
 // ════════════════════════════════════════
 // 💰 BULK ADVANCE ENTRY
@@ -19517,6 +19578,28 @@ document.addEventListener('DOMContentLoaded',async ()=>{
       </div>
 
       <!-- Notes -->
+      <div style="margin-bottom:14px;padding:12px;border:1px solid var(--bdr);border-radius:10px;background:var(--surf2)">
+        <label style="font-size:11px;font-weight:700;color:var(--mut);display:block;margin-bottom:8px">Payment Stages (Advance / Milestones)</label>
+        <div id="ie-pay-stages">
+          <div class="ie-ps-row" style="display:grid;grid-template-columns:1.4fr 0.6fr 0.8fr;gap:6px;margin-bottom:6px;align-items:center">
+            <input class="fi ie-ps-name" value="Booking Advance" placeholder="Stage name">
+            <input class="fi ie-ps-pct" type="number" value="30" placeholder="%" title="Percent">
+            <input class="fi ie-ps-note" placeholder="Optional note">
+          </div>
+          <div class="ie-ps-row" style="display:grid;grid-template-columns:1.4fr 0.6fr 0.8fr;gap:6px;margin-bottom:6px;align-items:center">
+            <input class="fi ie-ps-name" value="Material / Fabrication" placeholder="Stage name">
+            <input class="fi ie-ps-pct" type="number" value="40" placeholder="%">
+            <input class="fi ie-ps-note" placeholder="Optional note">
+          </div>
+          <div class="ie-ps-row" style="display:grid;grid-template-columns:1.4fr 0.6fr 0.8fr;gap:6px;margin-bottom:6px;align-items:center">
+            <input class="fi ie-ps-name" value="Installation / Handover" placeholder="Stage name">
+            <input class="fi ie-ps-pct" type="number" value="30" placeholder="%">
+            <input class="fi ie-ps-note" placeholder="Optional note">
+          </div>
+        </div>
+        <button type="button" class="btn btn-sm" style="margin-top:6px" onclick="ieAddPayStage()">+ Stage</button>
+        <div style="font-size:11px;color:var(--mut);margin-top:6px">% of Grand Total. PDF वर stage-wise amount दिसेल.</div>
+      </div>
       <div style="margin-bottom:16px">
         <label style="font-size:11px;font-weight:700;color:var(--mut);display:block;margin-bottom:6px">📝 Notes / Terms</label>
         <textarea class="fi fi-ta" id="ie-notes" style="min-height:80px" placeholder="All dimensions are approximate and subject to final site measurement...">All dimensions are approximate and subject to final site measurement.
