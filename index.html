@@ -4668,6 +4668,55 @@ header,.topbar{position:relative;z-index:15}
           </select>
         </div>
       </div>
+      <div style="border:1px dashed var(--bdr);border-radius:10px;padding:12px;margin-bottom:12px;background:var(--surf2)">
+        <div style="font-size:11px;font-weight:700;color:var(--mut);margin-bottom:8px;letter-spacing:.04em;text-transform:uppercase">📍 Plot / Property (Permission Docs साठी)</div>
+        <div class="form-row c2">
+          <div class="fg"><label>जुना सि.स.नं. / CTS</label><input class="fi" id="c-oldcts" placeholder="उदा. 1245"></div>
+          <div class="fg"><label>नवीन सि.स.नं.</label><input class="fi" id="c-newcts" placeholder=""></div>
+        </div>
+        <div class="form-row c2">
+          <div class="fg"><label>गट नं.</label><input class="fi" id="c-gatno" placeholder=""></div>
+          <div class="fg"><label>सर्वे नं. / स.नं.</label><input class="fi" id="c-surveyno" placeholder="उदा. 45/2"></div>
+        </div>
+        <div class="form-row c2">
+          <div class="fg"><label>प्लॉट नं.</label><input class="fi" id="c-plotno" placeholder=""></div>
+          <div class="fg"><label>फायनल प्लॉट नं.</label><input class="fi" id="c-finalplot"></div>
+        </div>
+        <div class="form-row c2">
+          <div class="fg"><label>सब प्लॉट नं.</label><input class="fi" id="c-subplot"></div>
+          <div class="fg"><label>टी.पी. स्कीम नं.</label><input class="fi" id="c-tps" placeholder=""></div>
+        </div>
+        <div class="form-row c2">
+          <div class="fg"><label>एरिया / सोसायटी / लेआउट</label><input class="fi" id="c-areaname" placeholder=""></div>
+          <div class="fg"><label>रोड / मार्ग</label><input class="fi" id="c-road" placeholder=""></div>
+        </div>
+        <div class="form-row c2">
+          <div class="fg"><label>गाव</label><input class="fi" id="c-village" placeholder=""></div>
+          <div class="fg"><label>पेठ</label><input class="fi" id="c-peth" placeholder="उदा. न्यु पाचप पेठ"></div>
+        </div>
+        <div class="form-row c2">
+          <div class="fg"><label>तालुका</label><input class="fi" id="c-taluka" placeholder=""></div>
+          <div class="fg"><label>जिल्हा</label><input class="fi" id="c-district" placeholder="सोलापूर"></div>
+        </div>
+        <div class="fg"><label>क्षेत्रफळ</label><input class="fi" id="c-plotarea" placeholder="उदा. 60.42 चौ.मी."></div>
+        <div class="fg"><label>प्लॉट पत्ता (एकत्रित)</label><input class="fi" id="c-plotaddr" placeholder="auto-fill नंतर येथे दिसेल"></div>
+        <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--bdr)">
+          <div style="font-size:11px;font-weight:700;color:var(--grn3);margin-bottom:8px">📄 डॉक्युमेंट Auto-Scan (एक किंवा अनेक)</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+            <label class="btn btn-sm btn-s" style="cursor:pointer;margin:0">सेलडीड
+              <input type="file" accept="application/pdf,image/*" multiple style="display:none" onchange="gsDocScanContactMulti(this,'saledeed')">
+            </label>
+            <label class="btn btn-sm btn-s" style="cursor:pointer;margin:0">सातबारा (7/12)
+              <input type="file" accept="application/pdf,image/*" multiple style="display:none" onchange="gsDocScanContactMulti(this,'satbara')">
+            </label>
+            <label class="btn btn-sm btn-s" style="cursor:pointer;margin:0">इतर / Property Card
+              <input type="file" accept="application/pdf,image/*" multiple style="display:none" onchange="gsDocScanContactMulti(this,'other')">
+            </label>
+          </div>
+          <div id="c-doc-scan-status" style="font-size:11px;color:var(--mut);margin-top:4px"></div>
+          <div id="c-doc-scan-result" style="display:none;margin-top:8px;padding:8px;background:var(--surf);border:1px solid var(--bdr);border-radius:8px;font-size:11px;line-height:1.5"></div>
+        </div>
+      </div>
       <div class="fg" style="margin-bottom:12px">
         <label>🔑 Client Portal PIN (4 digits)</label>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
@@ -8642,9 +8691,11 @@ let _editContactId = null;
 function openAddContact(){
   _editContactId = null;
   // Clear all fields
-  ['c-name','c-wa','c-phone','c-address','c-pin'].forEach(id=>{
+  ['c-name','c-wa','c-phone','c-address','c-pin','c-oldcts','c-newcts','c-gatno','c-surveyno','c-plotno','c-finalplot','c-subplot','c-tps','c-areaname','c-road','c-village','c-peth','c-taluka','c-district','c-plotarea','c-plotaddr'].forEach(id=>{
     const el=document.getElementById(id);if(el)el.value='';
   });
+  var st=document.getElementById('c-doc-scan-status'); if(st) st.textContent='';
+  var rs=document.getElementById('c-doc-scan-result'); if(rs){ rs.style.display='none'; rs.innerHTML=''; }
   const cat=document.getElementById('c-cat');if(cat)cat.value='';
   const src=document.getElementById('c-source');if(src)src.value='';
   const ow=document.getElementById('c-other-wrap');if(ow)ow.style.display='none';
@@ -8666,6 +8717,24 @@ function editContact(cid){
   set('c-address',c.address||'');
   set('c-pin',c.pin||'');
   set('c-source',c.source||'');
+  set('c-oldcts',c.oldcts||'');
+  set('c-newcts',c.newcts||'');
+  set('c-gatno',c.gatno||'');
+  set('c-surveyno',c.surveyno||'');
+  set('c-plotno',c.plotno||'');
+  set('c-finalplot',c.finalplot||'');
+  set('c-subplot',c.subplot||'');
+  set('c-tps',c.tps||'');
+  set('c-areaname',c.areaname||'');
+  set('c-road',c.road||'');
+  set('c-village',c.village||'');
+  set('c-peth',c.peth||'');
+  set('c-taluka',c.taluka||'');
+  set('c-district',c.district||'');
+  set('c-plotarea',c.plotarea||'');
+  set('c-plotaddr',c.plotaddr||'');
+  var st=document.getElementById('c-doc-scan-status'); if(st) st.textContent='';
+  var rs=document.getElementById('c-doc-scan-result'); if(rs){ rs.style.display='none'; rs.innerHTML=''; }
 
   // Handle category (including custom)
   const catEl=document.getElementById('c-cat');
@@ -8687,6 +8756,20 @@ function editContact(cid){
   openModal('m-contact');
 }
 
+
+window.gsContactToShared=function(c){
+  if(!c||typeof gsPermSaveShared!=='function') return;
+  var d=(typeof gsPermLoadShared==='function'?gsPermLoadShared():{})||{};
+  if(c.name){ d.owners=String(c.name).split(/\s*व\s*|\s*,\s*/).map(function(x){return x.trim();}).filter(Boolean); d.primaryName=d.owners[0]; }
+  if(c.phone||c.wa) d.contact=c.phone||c.wa;
+  if(c.address) d.addr=c.address;
+  ['oldcts','newcts','gatno','surveyno','plotno','finalplot','subplot','tps','road','village','peth','taluka','district'].forEach(function(k){ if(c[k]) d[k]=c[k]; });
+  if(c.areaname) d.areaName=c.areaname;
+  if(c.plotarea) d.plotArea=c.plotarea;
+  if(c.plotaddr){ d.location=c.plotaddr; }
+  gsPermSaveShared(d);
+};
+
 function saveContact(){
   try{
     if(typeof ensureDbExtensions==='function') ensureDbExtensions();
@@ -8703,16 +8786,23 @@ function saveContact(){
     const phone=val('c-phone');
     const address=val('c-address');
     const source=val('c-source');
+    const plotFields={
+      oldcts:val('c-oldcts'), newcts:val('c-newcts'), gatno:val('c-gatno'), surveyno:val('c-surveyno'),
+      plotno:val('c-plotno'), finalplot:val('c-finalplot'), subplot:val('c-subplot'), tps:val('c-tps'),
+      areaname:val('c-areaname'), road:val('c-road'), village:val('c-village'), peth:val('c-peth'),
+      taluka:val('c-taluka'), district:val('c-district'), plotarea:val('c-plotarea'), plotaddr:val('c-plotaddr')
+    };
 
     if(_editContactId){
       const c=typeof gc==='function'?gc(_editContactId):db.contacts.find(function(x){return x.id===_editContactId;});
       if(!c){alert('Contact not found');return;}
       c.name=name;c.wa=wa;c.cat=finalCat;c.phone=phone;c.address=address;c.source=source;
       c.pin=pin?String(pin):(c.pin||null);
+      Object.keys(plotFields).forEach(function(k){ c[k]=plotFields[k]||''; });
       db.activities.unshift({text:'Contact Updated — '+name,sub:'Category: '+finalCat,time:'Just now',color:'#1a3a2a'});
       _editContactId=null;
       try{ saveAll(); }catch(e){ saveLocal(); }
-      closeModal('m-contact');
+      try{var _sc=db.contacts.find(function(x){return x.name===name&&x.wa===wa;}); if(_sc) gsContactToShared(_sc);}catch(e){} closeModal('m-contact');
       if(typeof renderContacts==='function') renderContacts();
       if(typeof renderDashboard==='function') renderDashboard();
       if(typeof showOk==='function') showOk('✅ Contact updated!');
@@ -8722,7 +8812,7 @@ function saveContact(){
         const dup=db.contacts.find(function(x){return x.pin===pin;});
         if(dup){alert('हा PIN already '+dup.name+' ला दिला आहे. Different PIN वापरा.');return;}
       }
-      db.contacts.push({id:uid('CON'),name:name,cat:finalCat,wa:wa,phone:phone,address:address,source:source,pin:pin||null});
+      db.contacts.push(Object.assign({id:uid('CON'),name:name,cat:finalCat,wa:wa,phone:phone,address:address,source:source,pin:pin||null}, plotFields));
       db.activities.unshift({text:'New Contact — '+name,sub:'Category: '+finalCat+(pin?' · PIN set':''),time:'Just now',color:'#1a3a2a'});
       try{ saveAll(); }catch(e){ saveLocal(); }
       closeModal('m-contact');
@@ -24689,6 +24779,604 @@ if(typeof VIEW_TITLES==='object')VIEW_TITLES.bankest='📐 Bank Loan Estimate';
   setTimeout(bootHooks, 2000);
 })();
 </script>
+
+<script>
+/* ══════════════════════════════════════════════════════════════
+   DOCUMENT SCAN — सातबारा / सेलडीड PDF-Image → form auto-fill
+══════════════════════════════════════════════════════════════ */
+(function(){
+  var TESS_CDN = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+  var tessLoading = null;
+
+  function toast(m){
+    if(typeof toastOk==='function') return toastOk(m);
+    if(typeof showOk==='function') return showOk(m);
+    if(typeof showToast==='function') return showToast(m);
+    console.log(m);
+  }
+  function setStatus(el, msg, ok){
+    if(!el) return;
+    el.textContent = msg||'';
+    el.style.color = ok===false ? 'var(--red,#c44)' : (ok ? 'var(--grn3,#2a6)' : 'var(--mut)');
+  }
+
+  function loadTesseract(){
+    if(window.Tesseract) return Promise.resolve(window.Tesseract);
+    if(tessLoading) return tessLoading;
+    tessLoading = new Promise(function(resolve, reject){
+      var s=document.createElement('script');
+      s.src=TESS_CDN;
+      s.onload=function(){ resolve(window.Tesseract); };
+      s.onerror=function(){ tessLoading=null; reject(new Error('Tesseract load failed')); };
+      document.head.appendChild(s);
+    });
+    return tessLoading;
+  }
+
+  /** Extract text layer from PDF (if any) + OCR first 3 pages */
+  window.gsDocExtractText = async function(file, statusEl){
+    var name = (file&&file.name)||'';
+    var isPdf = /\.pdf$/i.test(name) || (file&&file.type==='application/pdf');
+    var isImg = /^image\//.test((file&&file.type)||'') || /\.(jpe?g|png|webp|gif|bmp)$/i.test(name);
+    var texts = [];
+
+    function preprocessCanvas(canvas){
+      try{
+        var ctx = canvas.getContext('2d');
+        var w = canvas.width, h = canvas.height;
+        var img = ctx.getImageData(0,0,w,h);
+        var d = img.data;
+        // grayscale + contrast boost for Devanagari stamps
+        for(var i=0;i<d.length;i+=4){
+          var g = 0.3*d[i]+0.59*d[i+1]+0.11*d[i+2];
+          // contrast
+          g = (g-128)*1.45+128;
+          if(g<0)g=0; if(g>255)g=255;
+          // light threshold help
+          if(g>200)g=255;
+          if(g<60)g=0;
+          d[i]=d[i+1]=d[i+2]=g;
+        }
+        ctx.putImageData(img,0,0);
+      }catch(e){}
+      return canvas;
+    }
+
+    async function ocrDataUrl(dataUrl, pageLabel){
+      var Tess = await loadTesseract();
+      // Try mar+eng first, then eng if short
+      var opts = {
+        logger: function(m){
+          if(m.status==='recognizing text' && statusEl){
+            setStatus(statusEl, (pageLabel||'OCR')+': '+Math.round((m.progress||0)*100)+'%');
+          }
+        }
+      };
+      var result = await Tess.recognize(dataUrl, 'mar+eng', opts);
+      var t = (result && result.data && result.data.text) ? result.data.text : '';
+      if(t.replace(/\s+/g,'').length < 30){
+        try{
+          var r2 = await Tess.recognize(dataUrl, 'eng', opts);
+          var t2 = (r2 && r2.data && r2.data.text) ? r2.data.text : '';
+          if(t2.length > t.length) t = t2;
+        }catch(e){}
+      }
+      return t;
+    }
+
+    if(isPdf){
+      if(!window.pdfjsLib) throw new Error('PDF library नाही — page refresh करा');
+      setStatus(statusEl, 'PDF वाचत आहे…');
+      var buf = await file.arrayBuffer();
+      var pdf = await pdfjsLib.getDocument({data: new Uint8Array(buf)}).promise;
+      var maxP = Math.min(pdf.numPages, 5);
+      for(var p=1; p<=maxP; p++){
+        setStatus(statusEl, 'पान '+p+'/'+maxP+' — text/OCR…');
+        var page = await pdf.getPage(p);
+        try{
+          var tc = await page.getTextContent();
+          var layer = (tc.items||[]).map(function(it){return it.str||'';}).join(' ');
+          if(layer && layer.replace(/\s+/g,'').length > 30) texts.push('---TEXT p'+p+'---\n'+layer);
+        }catch(e){}
+        var scale = 2.6;
+        var viewport = page.getViewport({scale: scale});
+        var canvas = document.createElement('canvas');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        var ctx = canvas.getContext('2d');
+        await page.render({canvasContext: ctx, viewport: viewport}).promise;
+        preprocessCanvas(canvas);
+        var dataUrl = canvas.toDataURL('image/png');
+        try{
+          var ot = await ocrDataUrl(dataUrl, 'OCR पान '+p);
+          if(ot) texts.push('---OCR p'+p+'---\n'+ot);
+        }catch(err){ console.warn('OCR page', p, err); }
+      }
+    } else if(isImg){
+      setStatus(statusEl, 'Image OCR…');
+      // draw to canvas for preprocess
+      var dataUrl = await new Promise(function(resolve,reject){
+        var fr = new FileReader();
+        fr.onload = function(){
+          var img = new Image();
+          img.onload = function(){
+            var canvas = document.createElement('canvas');
+            var maxW = 2000;
+            var sc = img.width > maxW ? maxW/img.width : 1;
+            canvas.width = Math.round(img.width*sc);
+            canvas.height = Math.round(img.height*sc);
+            var ctx = canvas.getContext('2d');
+            ctx.drawImage(img,0,0,canvas.width,canvas.height);
+            preprocessCanvas(canvas);
+            resolve(canvas.toDataURL('image/png'));
+          };
+          img.onerror = reject;
+          img.src = fr.result;
+        };
+        fr.onerror = reject;
+        fr.readAsDataURL(file);
+      });
+      var ot = await ocrDataUrl(dataUrl, 'OCR');
+      if(ot) texts.push(ot);
+    } else {
+      throw new Error('PDF किंवा Imageच अपलोड करा');
+    }
+    var joined = texts.join('\n\n');
+    // store last raw for debug
+    window._gsLastOcrRaw = joined;
+    return joined;
+  };
+
+window.gsDocParseProperty = function(raw){
+    var t = String(raw||'').replace(/\r/g,'\n');
+    function normDigits(s){
+      var map={'०':'0','१':'1','२':'2','३':'3','४':'4','५':'5','६':'6','७':'7','८':'8','९':'9'};
+      return String(s||'').replace(/[०-९]/g,function(c){return map[c]||c;});
+    }
+    t = normDigits(t);
+    t = t.replace(/[|]/g,'/').replace(/[–—]/g,'-').replace(/[“”«»]/g,'"');
+    var flat = t.replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n');
+    var d = {};
+    d._rawPreview = flat.slice(0, 2500);
+
+    function cleanVal(v){
+      v = String(v||'').replace(/\s+/g,' ').trim();
+      v = v.replace(/^[:\-\s\.]+/,'').replace(/[:\-\s\.]+$/,'');
+      return v;
+    }
+    function mostlyDevanagari(s){
+      var dev=(s.match(/[\u0900-\u097F]/g)||[]).length;
+      var lat=(s.match(/[A-Za-z]/g)||[]).length;
+      return dev >= 2 && dev >= lat;
+    }
+    function isGarbage(s){
+      if(!s) return true;
+      if(/[A-Za-z]{3,}/.test(s) && !mostlyDevanagari(s)) return true; // Fr, SSE, etc
+      if(/\b(SSE|FRNA|PRR|EAT|IRE|Sales)\b/i.test(s)) return true;
+      if(s.length < 2) return true;
+      return false;
+    }
+
+    // ═══════ SURVEY — very flexible (OCR breaks नं / spaces) ═══════
+    // matches: सर्वे नं. 96/1 | सर्वेनं.96/1 | सर्वे  नं 96/1 | Survey No. 96/1
+    var survAll = [];
+    var survRe = /स\s*र\s*्?\s*वे\s*न\s*ं?\s*\.?\s*([0-9]{1,4}\s*\/\s*[0-9]{1,4}|[0-9]{1,6})/gi;
+    var sm;
+    while((sm = survRe.exec(flat))){
+      var sv = cleanVal(sm[1].replace(/\s+/g,''));
+      if(sv && survAll.indexOf(sv)<0) survAll.push(sv);
+    }
+    // "वर आणि 96/2" after a survey mention
+    var extra = flat.match(/सर्वे[^0-9]{0,30}([0-9]+\/[0-9]+)[^0-9]{0,25}(?:वर\s*आणि|आणि|,)\s*([0-9]+\/[0-9]+)/i);
+    if(extra){
+      [extra[1],extra[2]].forEach(function(x){
+        x=cleanVal(x); if(x && survAll.indexOf(x)<0) survAll.push(x);
+      });
+    }
+    // also plain "Survey No"
+    var engS = flat.match(/Survey\s*No\.?\s*([0-9]+\/?[0-9]*)/i);
+    if(engS){ var e=cleanVal(engS[1]); if(survAll.indexOf(e)<0) survAll.push(e); }
+    if(survAll.length) d.surveyno = survAll.join(', ');
+
+    var gat = flat.match(/गट\s*न\s*ं?\s*\.?\s*([0-9A-Za-z\/\-]+)/i);
+    if(gat) d.gatno = cleanVal(gat[1]);
+
+    // Plot
+    var plot = flat.match(/प्ल[ॉो]ट\s*न\s*ं?\s*\.?\s*([0-9A-Za-z\/\-]+)/i)
+            || flat.match(/Plot\s*No\.?\s*([0-9A-Za-z\/\-]+)/i);
+    if(plot) d.plotno = cleanVal(plot[1]);
+
+    var fp = flat.match(/फायनल\s*प्ल[ॉो]ट\s*न\s*ं?\s*\.?\s*([0-9A-Za-z\/\-]+)/i);
+    if(fp) d.finalplot = cleanVal(fp[1]);
+    var sp = flat.match(/सब\s*प्ल[ॉो]ट\s*न\s*ं?\s*\.?\s*([0-9A-Za-z\/\-]+)/i);
+    if(sp) d.subplot = cleanVal(sp[1]);
+
+    // CTS
+    var cts = flat.match(/सिटी\s*सर्वे\s*(?:न\s*ं?\s*\.?)?\s*([0-9]{3,7})(?:\s*[\(\[]\s*([0-9A-Za-z\/\-]+)\s*[\)\]])?/i)
+           || flat.match(/C\.?\s*T\.?\s*S\.?\s*(?:No\.?)?\s*([0-9]{3,7})/i);
+    if(cts){ d.oldcts=cleanVal(cts[1]); if(cts[2]) d.newcts=cleanVal(cts[2]); }
+    var ncts = flat.match(/नवीन\s*सि\.?\s*स\.?\s*न\s*ं?\s*\.?\s*([0-9A-Za-z\/\-]+)/i);
+    if(ncts) d.newcts = cleanVal(ncts[1]);
+
+    var tps = flat.match(/टी\.?\s*पी\.?\s*स्कीम\s*न\s*ं?\s*\.?\s*([0-9]+)/i)
+           || flat.match(/T\.?\s*P\.?\s*Scheme\s*No\.?\s*([0-9]+)/i);
+    if(tps) d.tps = cleanVal(tps[1]);
+
+    // Area
+    var area = flat.match(/(?:एकूण\s*)?क्षेत्र(?:फळ)?\s*([0-9]+(?:\.[0-9]+)*)\s*(?:आर\.?|चौ\.?\s*मी\.?)?/i)
+            || flat.match(/([0-9]+(?:\.[0-9]+)?)\s*चौ\.?\s*मी/i);
+    if(area){
+      var av=cleanVal(area[1]);
+      d.plotArea = av + (/\d+\.\d+\.\d+/.test(av)?' आर':' चौ.मी.');
+    }
+
+    // Village: मौजे बाळे
+    var mauje = flat.match(/मौजे\s+([A-Za-z\u0900-\u097F]{2,}(?:\s+[A-Za-z\u0900-\u097F]{2,}){0,2})/i);
+    if(mauje){
+      var vn=cleanVal(mauje[1]).split(/\s+येथ|\s+सर्वे|\s+गट|\s+प्ल/)[0].trim();
+      if(vn.length>=2 && vn.length<=30 && mostlyDevanagari(vn)) d.village=vn;
+    }
+
+    // Society in quotes
+    var soc = flat.match(/"\s*([A-Za-z\u0900-\u097F][A-Za-z\u0900-\u097F\s]{2,40}?(?:नगर|सोसायटी|लेआउट))\s*"/);
+    if(soc){
+      var sn=cleanVal(soc[1]);
+      if(sn.length>=3 && !isGarbage(sn)) d.areaName=sn;
+    }
+    if(!d.areaName){
+      var soc2 = flat.match(/([A-Za-z\u0900-\u097F]{2,}\s+नगर)(?=\s|$|,|")/);
+      if(soc2){ var s2=cleanVal(soc2[1]); if(!isGarbage(s2) && s2!=='नगर') d.areaName=s2; }
+    }
+
+    // Peth
+    var peth = flat.match(/((?:न्यु|नवीन|नवा)\s*पाच[पप]?\s*पेठ)/i);
+    if(peth) d.peth = cleanVal(peth[1]);
+
+    // Taluka / District
+    var tal = flat.match(/तालुका\s+([A-Za-z\u0900-\u097F]{2,}(?:\s+[A-Za-z\u0900-\u097F]{2,}){0,2})/i);
+    if(tal){
+      var tv=cleanVal(tal[1]).split(/\s+पैकी|\s+जिल्हा/)[0].trim();
+      if(tv.length>=2 && mostlyDevanagari(tv)) d.taluka=tv;
+    }
+    if(/सोलापूर/.test(flat)) d.district = 'सोलापूर';
+    var dist = flat.match(/जिल्हा\s+([A-Za-z\u0900-\u097F]{2,})/i);
+    if(dist){
+      var dv=cleanVal(dist[1]).split(/\s+व\s|\s+पैकी/)[0].trim();
+      if(dv.length>=2 && mostlyDevanagari(dv)) d.district=dv;
+    }
+
+    // Road — only pure-ish Devanagari, not OCR junk
+    var road = flat.match(/([A-Za-z\u0900-\u097F0-9][A-Za-z\u0900-\u097F0-9\s]{1,30}?)\s+रोड(?=\s|,|$)/);
+    if(road){
+      var rv=cleanVal(road[1]);
+      if(!isGarbage(rv) && mostlyDevanagari(rv) && rv.length>=2)
+        d.road = rv + ' रोड';
+    }
+
+    // ═══════ NAMES — STRICT: only लिहून घेणार block, Devanagari only ═══════
+    var owners=[];
+    function pushName(n){
+      n=cleanVal(n).replace(/^(श्रीमती|श्री|सौ|कु|प्रो\.?)\s*/i,'').trim();
+      if(n.length<3||n.length>45) return;
+      if(isGarbage(n)) return;
+      if(!mostlyDevanagari(n)) return;
+      if(/^(वय|धंदा|रा\.?|दिनांक|लिह|सोलापूर|पेठ|नं|सर्वे|प्लॉट|मौजे|खरेदी)/i.test(n)) return;
+      // must look like a person name: 2-4 words
+      var words=n.split(/\s+/).filter(Boolean);
+      if(words.length<1||words.length>4) return;
+      if(owners.indexOf(n)<0) owners.push(n);
+    }
+    var buyerM = flat.match(/लिह[ूु]न\s*घ[ेे]ण[ाा]र[\s\S]{0,450}/i);
+    if(buyerM){
+      var block=buyerM[0].split(/लिह[ूु]न\s*द[ेे]ण[ाा]र/i)[0];
+      var bnames=block.match(/(?:श्रीमती|श्री|सौ)\.?\s+[A-Za-z\u0900-\u097F][A-Za-z\u0900-\u097F\s\.]{2,40}/gi)||[];
+      bnames.forEach(function(x){ pushName(x); });
+    }
+    // If no buyer section, try single clear श्री NAME near top (not from noise lines)
+    if(!owners.length){
+      var lines=flat.split(/\n/);
+      for(var li=0;li<Math.min(lines.length,15);li++){
+        var ln=lines[li];
+        if(/Sales|PRR|SSE|FRNA|EAT/i.test(ln)) continue;
+        var nm=ln.match(/(?:श्रीमती|श्री|सौ)\.?\s+([\u0900-\u097F][\u0900-\u097F\s]{2,40})/);
+        if(nm) pushName(nm[0]);
+        if(owners.length>=2) break;
+      }
+    }
+    d.owners=owners;
+    if(owners.length) d.primaryName=owners[0];
+
+    // Address — skip garbage
+    var addr=flat.match(/रा\.?\s*[:\-]?\s*([0-9A-Za-z\u0900-\u097F\/\-\,\.\s]{6,90}?)(?=\s*PAN|\s*पॅन|\s*लिह|\s*वय|\s*मो\.|$)/i);
+    if(addr){
+      var ad=cleanVal(addr[1]);
+      if(!isGarbage(ad) && ad.length>=6) d.addr=ad;
+    }
+
+    var ph=flat.match(/\b([6-9]\d{9})\b/);
+    if(ph) d.contact=ph[1];
+
+    // Combined
+    var bits=[];
+    if(d.areaName) bits.push(d.areaName);
+    if(d.peth) bits.push(d.peth);
+    if(d.village) bits.push('मौजे '+d.village);
+    if(d.surveyno) bits.push('सर्वे नं. '+d.surveyno);
+    if(d.plotno) bits.push('प्लॉट नं. '+d.plotno);
+    if(d.finalplot) bits.push('फायनल प्लॉट '+d.finalplot);
+    if(d.subplot) bits.push('सब प्लॉट '+d.subplot);
+    if(d.oldcts) bits.push('सिटी सर्वे '+d.oldcts+(d.newcts?' ('+d.newcts+')':''));
+    if(d.tps) bits.push('टी.पी.स्कीम '+d.tps);
+    if(d.plotArea) bits.push('क्षेत्र '+d.plotArea);
+    if(d.taluka) bits.push('ता- '+d.taluka);
+    if(d.district) bits.push(d.district);
+    if(bits.length) d.location=bits.join(', ');
+
+    return d;
+  };
+
+window.gsDocApplyParsed = function(d, opts){
+    opts = opts || {};
+    if(!d) return;
+    var shared = (typeof gsPermLoadShared==='function' ? gsPermLoadShared() : {}) || {};
+    ['oldcts','newcts','gatno','surveyno','plotno','finalplot','subplot','tps','plotArea','village','taluka','district','road','areaName','location','addr','contact','peth'].forEach(function(k){
+      if(d[k]) shared[k] = d[k];
+    });
+    if(d.owners && d.owners.length){
+      shared.owners = d.owners;
+      shared.primaryName = d.owners[0];
+    }
+    if(typeof gsPermSaveShared==='function') gsPermSaveShared(shared);
+
+    // fill contact modal if open — map every property field
+    if(opts.contact){
+      function setC(id,v,force){
+        var e=document.getElementById(id);
+        if(!e) return;
+        if(v==null || String(v).trim()==='') return;
+        if(!force && String(e.value||'').trim()) return; // keep existing unless force
+        e.value = String(v).trim();
+        try{ e.dispatchEvent(new Event('input',{bubbles:true})); }catch(err){}
+      }
+      var force = !!opts.forceFill;
+      if(d.owners&&d.owners.length) setC('c-name', d.owners.join(' व '), true);
+      if(d.addr) setC('c-address', d.addr, force);
+      if(d.contact){ setC('c-wa', d.contact, force); setC('c-phone', d.contact, force); }
+      if(d.oldcts) setC('c-oldcts', d.oldcts, true);
+      if(d.newcts) setC('c-newcts', d.newcts, true);
+      if(d.gatno) setC('c-gatno', d.gatno, true);
+      if(d.surveyno) setC('c-surveyno', d.surveyno, true);
+      if(d.plotno) setC('c-plotno', d.plotno, true);
+      if(d.finalplot) setC('c-finalplot', d.finalplot, true);
+      if(d.subplot) setC('c-subplot', d.subplot, true);
+      if(d.tps) setC('c-tps', d.tps, true);
+      if(d.areaName||d.peth) setC('c-areaname', d.areaName||d.peth, true);
+      if(d.peth) setC('c-peth', d.peth, true);
+      if(d.road) setC('c-road', d.road, true);
+      if(d.village) setC('c-village', d.village, true);
+      if(d.taluka) setC('c-taluka', d.taluka, true);
+      if(d.district) setC('c-district', d.district, true);
+      if(d.plotArea) setC('c-plotarea', d.plotArea, true);
+      var pa = d.location || '';
+      if(!pa){
+        var bits=[];
+        if(d.peth||d.areaName) bits.push(d.peth||d.areaName);
+        if(d.road) bits.push(d.road);
+        if(d.tps) bits.push('टी.पी.स्कीम नं. '+d.tps);
+        if(d.oldcts) bits.push('सिटी सर्वे '+d.oldcts+(d.newcts?' ('+d.newcts+')':''));
+        if(d.finalplot) bits.push('फायनल प्लॉट '+d.finalplot);
+        if(d.subplot) bits.push('सब प्लॉट '+d.subplot);
+        if(d.plotArea) bits.push('क्षेत्र '+d.plotArea);
+        if(d.village) bits.push(d.village);
+        if(d.taluka) bits.push('ता- '+d.taluka);
+        if(d.district) bits.push(d.district);
+        pa = bits.join(', ');
+      }
+      if(pa) setC('c-plotaddr', pa, true);
+    }
+
+    // apply to a permission form target
+    if(opts.target && typeof gsPermApplyTo==='function'){
+      try{ gsPermApplyTo(opts.target); }catch(e){}
+    }
+    if(opts.applyAll && typeof gsPermPushToSelected==='function'){
+      // leave selection to user
+    }
+    return shared;
+  };
+
+  window.gsDocScanFile = async function(file, statusEl, opts){
+    opts = opts || {};
+    try{
+      setStatus(statusEl, 'स्कॅन सुरू…');
+      var raw = await window.gsDocExtractText(file, statusEl);
+      if(!raw || raw.replace(/\s+/g,'').length<10){
+        setStatus(statusEl, 'मजकूर सापडला नाही — स्पष्ट स्कॅन/फोटो वापरा', false);
+        return null;
+      }
+      var parsed = window.gsDocParseProperty(raw);
+      window.gsDocApplyParsed(parsed, opts);
+      var summary = [];
+      if(parsed.owners&&parsed.owners.length) summary.push('नाव: '+parsed.owners.join(', '));
+      if(parsed.oldcts||parsed.newcts) summary.push('CTS: '+(parsed.oldcts||'')+(parsed.newcts?' / '+parsed.newcts:''));
+      if(parsed.tps) summary.push('TP: '+parsed.tps);
+      if(parsed.finalplot) summary.push('फायनल: '+parsed.finalplot);
+      if(parsed.subplot) summary.push('सब: '+parsed.subplot);
+      if(parsed.surveyno||parsed.gatno) summary.push('सर्वे/गट: '+(parsed.surveyno||parsed.gatno));
+      if(parsed.plotno) summary.push('प्लॉट: '+parsed.plotno);
+      if(parsed.plotArea) summary.push('क्षेत्र: '+parsed.plotArea);
+      if(parsed.peth||parsed.areaName) summary.push('पेठ: '+(parsed.peth||parsed.areaName));
+      setStatus(statusEl, '✓ स्कॅन पूर्ण — '+(summary.join(' · ')||'फील्ड कमी — OCR मजकूर तपासा'), true);
+      toast('डॉक्युमेंट स्कॅन पूर्ण ✓ Shared मध्ये save');
+      // show confirm panel if in perm docs
+      try{ window.gsDocShowResult(parsed); }catch(e){}
+      return parsed;
+    }catch(err){
+      console.error(err);
+      setStatus(statusEl, 'त्रुटी: '+(err.message||err), false);
+      return null;
+    }
+  };
+
+  /** Merge multiple parse results — later non-empty wins only if earlier empty */
+  window.gsDocMergeParsed = function(list){
+    var out = {};
+    (list||[]).forEach(function(d){
+      if(!d) return;
+      Object.keys(d).forEach(function(k){
+        if(k.charAt(0)==='_') {
+          out[k] = (out[k]||'') + '\n' + (d[k]||'');
+          return;
+        }
+        if(k==='owners' || k==='sellerNames'){
+          var arr = [].concat(out[k]||[], d[k]||[]);
+          var uniq=[];
+          arr.forEach(function(n){ if(n && uniq.indexOf(n)<0) uniq.push(n); });
+          out[k]=uniq;
+          return;
+        }
+        if(d[k] && !out[k]) out[k]=d[k];
+        else if(d[k] && out[k] && String(d[k]).length > String(out[k]).length) out[k]=d[k];
+      });
+    });
+    if(out.owners&&out.owners.length) out.primaryName=out.owners[0];
+    return out;
+  };
+
+  window.gsDocScanContactMulti = async function(input, kind){
+    var files = input && input.files ? Array.prototype.slice.call(input.files) : [];
+    if(!files.length) return;
+    var st = document.getElementById('c-doc-scan-status');
+    var box = document.getElementById('c-doc-scan-result');
+    var label = ({saledeed:'सेलडीड',satbara:'सातबारा',other:'डॉक्युमेंट'})[kind]||'डॉक्युमेंट';
+    setStatus(st, label+' — '+files.length+' फाईल स्कॅन…');
+    var results = [];
+    for(var i=0;i<files.length;i++){
+      setStatus(st, label+' ('+(i+1)+'/'+files.length+') स्कॅन…');
+      try{
+        var raw = await window.gsDocExtractText(files[i], st);
+        var parsed = window.gsDocParseProperty(raw);
+        parsed._kind = kind;
+        parsed._file = files[i].name;
+        results.push(parsed);
+      }catch(err){
+        console.warn(err);
+        setStatus(st, 'त्रुटी: '+files[i].name+' — '+(err.message||err), false);
+      }
+    }
+    var merged = window.gsDocMergeParsed(results);
+    window.gsDocApplyParsed(merged, {contact:true, forceFill:true});
+    // show result inside contact modal
+    if(box){
+      var labels = {owners:'नाव (लिहून घेणार)',addr:'पत्ता',oldcts:'जुना CTS',newcts:'नवीन CTS',gatno:'गट नं.',surveyno:'सर्वे नं.',plotno:'प्लॉट नं.',finalplot:'फायनल प्लॉट',subplot:'सब प्लॉट',tps:'टी.पी. स्कीम',plotArea:'क्षेत्रफळ',areaName:'एरिया',peth:'पेठ',road:'रोड',village:'गाव',taluka:'तालुका',district:'जिल्हा',location:'एकत्रित पत्ता'};
+      var rows=[];
+      Object.keys(labels).forEach(function(k){
+        var v=merged[k];
+        if(Array.isArray(v)) v=v.join(', ');
+        if(v) rows.push('<b>'+labels[k]+':</b> '+String(v).replace(/</g,'&lt;'));
+      });
+      var rawShow = (merged._rawPreview || window._gsLastOcrRaw || '');
+      box.innerHTML = (rows.length ? rows.join('<br>') : '<b style="color:var(--red)">फील्ड detect कमी</b>') +
+        '<div style="margin-top:8px;font-size:10px;color:var(--mut)">खालील OCR मजकूरात नाव/नंबर दिसत असतील तर screenshot पाठवा — parser सुधारू</div>'+
+        '<pre style="white-space:pre-wrap;font-size:10px;max-height:160px;overflow:auto;background:#f4f2ec;padding:8px;border-radius:6px;margin-top:6px;border:1px solid var(--bdr)">'+String(rawShow).slice(0,2500).replace(/</g,'&lt;')+'</pre>';
+      box.style.display='block';
+    }
+    var filled=0;
+    ['c-name','c-address','c-oldcts','c-newcts','c-gatno','c-surveyno','c-plotno','c-finalplot','c-subplot','c-tps','c-areaname','c-peth','c-road','c-village','c-taluka','c-district','c-plotarea','c-plotaddr'].forEach(function(id){
+      var e=document.getElementById(id); if(e&&String(e.value||'').trim()) filled++;
+    });
+    setStatus(st, '✓ '+label+' स्कॅन पूर्ण · '+files.length+' फाईल · '+filled+' फील्ड भरली', true);
+    toast('स्कॅन पूर्ण — '+filled+' फील्ड');
+    try{ input.value=''; }catch(e){}
+  };
+
+  window.gsDocScanFromContact = function(input){
+    window.gsDocScanContactMulti(input, 'other');
+  };
+
+  window.gsDocScanFromPerm = function(input, source){
+    var file = input && input.files && input.files[0];
+    if(!file) return;
+    var st = document.getElementById('gs-doc-scan-status');
+    window.gsDocScanFile(file, st, {target: source||'noc', contact:false}).then(function(parsed){
+      if(parsed && source && typeof gsPermApplyTo==='function'){
+        gsPermApplyTo(source);
+      }
+    });
+  };
+
+  window.gsDocShowResult = function(d){
+    var box = document.getElementById('gs-doc-scan-result');
+    if(!box || !d) return;
+    var labels = {
+      owners:'लिहून घेणार (क्लायंट)', sellerNames:'लिहून देणार',
+      oldcts:'सिटी सर्वे / CTS', newcts:'नवीन / उप CTS', gatno:'गट नं.',
+      surveyno:'सर्वे नं.', plotno:'प्लॉट नं.', finalplot:'फायनल प्लॉट नं.',
+      subplot:'सब प्लॉट नं.', tps:'टी.पी. स्कीम नं.', plotArea:'क्षेत्रफळ',
+      peth:'पेठ', areaName:'एरिया / पेठ', village:'गाव', taluka:'तालुका',
+      district:'जिल्हा', road:'रोड', addr:'पत्ता (रा.)', contact:'मोबाईल',
+      location:'जागेचे वर्णन'
+    };
+    var rows = [];
+    function add(k,v){
+      if(v==null||v==='') return;
+      if(Array.isArray(v)) v=v.join(', ');
+      rows.push('<b>'+(labels[k]||k)+':</b> '+String(v).replace(/</g,'&lt;'));
+    }
+    add('owners', d.owners);
+    add('addr', d.addr);
+    add('contact', d.contact);
+    add('tps', d.tps);
+    add('oldcts', d.oldcts);
+    add('newcts', d.newcts);
+    add('finalplot', d.finalplot);
+    add('subplot', d.subplot);
+    add('plotno', d.plotno);
+    add('gatno', d.gatno);
+    add('surveyno', d.surveyno);
+    add('plotArea', d.plotArea);
+    add('peth', d.peth);
+    add('areaName', d.areaName);
+    add('taluka', d.taluka);
+    add('district', d.district);
+    add('location', d.location);
+    if(d.boundaries){
+      var b=d.boundaries;
+      var bs=['पूर्व: '+(b.east||'-'),'पश्चिम: '+(b.west||'-'),'दक्षिण: '+(b.south||'-'),'उत्तर: '+(b.north||'-')];
+      rows.push('<b>चतुःसीमा:</b> '+bs.join(' · '));
+    }
+    var raw = d._rawPreview ? '<details style="margin-top:8px"><summary style="cursor:pointer;font-size:11px;color:var(--mut)">OCR मजकूर पाहा (debug)</summary><pre style="white-space:pre-wrap;font-size:10px;max-height:120px;overflow:auto;background:var(--surf2);padding:8px;border-radius:6px">'+String(d._rawPreview).replace(/</g,'&lt;')+'</pre></details>' : '';
+    box.innerHTML = rows.length
+      ? '<div style="font-size:11px;line-height:1.55">'+rows.join('<br>')+'</div><div style="margin-top:8px;font-size:11px;color:var(--mut)">✓ फील्ड भरली / Shared save</div>'+raw
+      : '<span style="color:var(--mut)">फील्ड detect झाली नाहीत — manual भरा</span>'+raw;
+    box.style.display = 'block';
+  };
+
+  // Extend toolbar HTML with upload zone
+  var _origToolbar = window.gsPermToolbarHTML;
+  if(typeof _origToolbar==='function' && !_origToolbar._docScan){
+    window.gsPermToolbarHTML = function(source){
+      var base = _origToolbar(source);
+      var scan = '<div class="gs-doc-scan-zone" style="margin:0 0 12px;padding:12px 14px;background:linear-gradient(135deg,#f7f5f0,#eef6f0);border:1px dashed var(--grn3,#3d6);border-radius:10px">'+
+        '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">'+
+          '<span style="font-size:12px;font-weight:700;color:var(--grn3)">📄 सातबारा / सेलडीड Auto-Scan</span>'+
+          '<label class="btn btn-sm btn-gold" style="cursor:pointer;margin:0">'+
+            'Upload PDF / Photo'+
+            '<input type="file" accept="application/pdf,image/*" style="display:none" onchange="gsDocScanFromPerm(this,\''+source+'\')">'+
+          '</label>'+
+          '<span id="gs-doc-scan-status" style="font-size:11px;color:var(--mut);flex:1"></span>'+
+        '</div>'+
+        '<div id="gs-doc-scan-result" style="display:none;margin-top:10px;padding:10px;background:var(--surf);border-radius:8px;border:1px solid var(--bdr)"></div>'+
+        '<div style="font-size:10.5px;color:var(--mut);margin-top:6px">PDF (पहिली ३–४ पाने) किंवा फोटो — मराठी/English OCR · नाव, CTS, सर्वे, प्लॉट, क्षेत्रफळ auto-fill</div>'+
+      '</div>';
+      // Always show scan zone above share tools
+      return scan + base;
+    };
+    window.gsPermToolbarHTML._docScan = true;
+  }
+})();
+</script>
+
 
 
 <!-- ████████████████████████████████████████████████████
