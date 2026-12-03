@@ -24166,6 +24166,56 @@ if(typeof VIEW_TITLES==='object')VIEW_TITLES.bankest='📐 Bank Loan Estimate';
 </script>
 
 
+
+<script>
+/* Shared site-detail fields for all Permission Docs — only filled values appear in letters */
+(function(){
+  window.GS_SITE_FIELD_KEYS = ['oldcts','newcts','gatno','surveyno','plotno','finalplot','subplot','tps'];
+  window.GS_SITE_FIELD_LABELS = {
+    oldcts: 'जुना सि.स.नं.',
+    newcts: 'नवीन सि.स.नं.',
+    gatno: 'गट नं.',
+    surveyno: 'स.नं.',
+    plotno: 'प्लॉट नं.',
+    finalplot: 'फायनल प्लॉट नं.',
+    subplot: 'सब प्लॉट नं.',
+    tps: 'टी.पी. स्कीम नं.'
+  };
+  /** Build form HTML grid for site numbers. prefix e.g. "noc", "aw", "cs", "tp", "ap". oninputFn e.g. "nocRender()" */
+  window.gsSiteFieldsHTML = function(prefix, oninputFn){
+    var keys = window.GS_SITE_FIELD_KEYS;
+    var labels = window.GS_SITE_FIELD_LABELS;
+    var ph = {
+      oldcts:'उदा. 1003/A', newcts:'उदा. 1003/A/1', gatno:'उदा. 94/2',
+      surveyno:'उदा. 124/1A', plotno:'उदा. 21', finalplot:'उदा. 12',
+      subplot:'उदा. 12/A', tps:'उदा. 3'
+    };
+    var cells = keys.map(function(k){
+      return '<div><label>'+labels[k]+'</label><input id="'+prefix+'-'+k+'" placeholder="'+(ph[k]||'')+'" oninput="'+oninputFn+'"></div>';
+    }).join('');
+    return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">'+cells+'</div>';
+  };
+  /** Compose site line from filled fields only. getVal(key) returns string. */
+  window.gsComposeSite = function(getVal){
+    var keys = window.GS_SITE_FIELD_KEYS;
+    var labels = window.GS_SITE_FIELD_LABELS;
+    var parts = [];
+    keys.forEach(function(k){
+      var v = String(getVal(k)||'').trim();
+      if(v) parts.push(labels[k]+' – '+v);
+    });
+    return parts.join(', ');
+  };
+  /** Clear all site fields for a prefix */
+  window.gsClearSiteFields = function(prefix){
+    (window.GS_SITE_FIELD_KEYS||[]).forEach(function(k){
+      var el = document.getElementById(prefix+'-'+k);
+      if(el) el.value = '';
+    });
+  };
+})();
+</script>
+
 <!-- ████████████████████████████████████████████████████
      BUILDING PERMISSION DOCUMENTS — अनुमती पत्र (NOC)
      Injected module — view: nocletter
@@ -24235,7 +24285,7 @@ const nocAllSaved=()=>{if(!db.nocLetters)db.nocLetters=[];return db.nocLetters;}
 function nocSaveDb(){try{if(typeof saveAll==='function')saveAll();else saveLocal();}catch(e){try{saveLocal();}catch(e2){}}}
 function nocToast(m){if(typeof toastOk==='function')return toastOk(m);if(typeof showToast==='function')return showToast(m);console.log(m);}
 
-const NOC_FIELDS=['date','corp','city','rel','resaddr','site'];
+const NOC_FIELDS=['date','corp','city','rel','resaddr','site','oldcts','newcts','gatno','surveyno','plotno','finalplot','subplot','tps','area','road','village','taluka','district','csno','body2'];
 
 /* ── owner rows ── */
 window.nocAddOwner=function(){
@@ -24307,24 +24357,28 @@ function nocSigNames(){
   return names.length?names:[''];
 }
 function nocComposeSite(){
-  /* Prefer structured fields; fallback to free site textarea */
+  /* Structured site numbers (only filled) + location extras */
   var bits=[];
-  var cs=ngv('csno'), gat=ngv('gatno'), sn=ngv('surveyno'), pl=ngv('plotno');
+  var siteLine = (typeof gsComposeSite==='function') ? gsComposeSite(function(k){
+    /* map shared keys → noc field ids */
+    var map={oldcts:'oldcts',newcts:'newcts',gatno:'gatno',surveyno:'surveyno',plotno:'plotno',finalplot:'finalplot',subplot:'subplot',tps:'tps'};
+    return ngv(map[k]||k);
+  }) : '';
+  if(siteLine) bits.push(siteLine);
+  /* legacy single CTS field if present and shared empty */
+  var legacyCs=ngv('csno');
+  if(legacyCs && !ngv('oldcts') && !ngv('newcts')) bits.push('सि.स.नं. – '+legacyCs);
   var area=ngv('area'), road=ngv('road'), vil=ngv('village'), tal=ngv('taluka'), dist=ngv('district');
-  if(cs) bits.push('सि.स.नं. – '+cs);
-  if(gat) bits.push('गट नं. – '+gat);
-  if(sn) bits.push('स.नं. – '+sn);
-  if(pl) bits.push('प्लॉट नं. – '+pl);
   if(area) bits.push(area);
-  if(road) bits.push(road+(road.indexOf('रोड')>=0||road.indexOf('मार्ग')>=0?'':''));
+  if(road) bits.push(road);
   if(vil) bits.push(vil);
   if(tal) bits.push('ता- '+tal);
   if(dist) bits.push(dist);
   var composed=bits.join(', ');
   var free=ngv('site');
-  if(composed && free) return composed+(free?'. '+free:'');
+  if(composed && free) return composed+'. '+free;
   if(composed) return composed;
-  return free||'___________';
+  return free||'';
 }
 
 /* ══════════════════ build the printable sheet ══════════════════ */
@@ -24332,10 +24386,12 @@ function nocBuild(){
   const corp=nce(ngv('corp')||'सोलापूर महानगरपालिका');
   const city=nce(ngv('city')||'सोलापूर');
   const resaddr=nce(ngv('resaddr'))||'___________';
-  const site=nce(nocComposeSite())||'___________';
+  const siteRaw=nocComposeSite();
+  const site=nce(siteRaw||'');
   const body2=ngv('body2')||'तरी आता आम्हाला बांधकाम परवानगी लवकरात लवकर मिळावी ही विनंती. यासाठी आमच्या पैकी कोणाचेही हरकत नाही.';
   const sigBlock=nocSigNames().map(function(n){return '<div class="nm">'+nce(n)+'&nbsp;</div>';}).join('');
-  const para1=nocOwnerOpening()+' राहणार – '+resaddr+'. आमच्या नावे '+site+' हा प्लॉट खरेदी झाला आहे. तरी या प्लॉट वर बांधकाम परवानगी साठी अर्ज सादर केले आहे.';
+  const sitePhrase=site?(' आमच्या नावे '+site+' हा प्लॉट खरेदी झाला आहे. तरी या प्लॉट वर बांधकाम परवानगी साठी अर्ज सादर केले आहे.'):(' बांधकाम परवानगी साठी अर्ज सादर केले आहे.');
+  const para1=nocOwnerOpening()+' राहणार – '+resaddr+'.'+sitePhrase;
   return ''+
   '<div class="cmp-sheet noc noc-front noc-page-break"><div class="in noc-frame">'+
     '<div class="noc-front-content">'+
@@ -24477,7 +24533,7 @@ window.renderNocView=function(){
   const box=document.getElementById('noc-body');
   if(!box)return;
   if(nocDrawn){
-    if(!document.getElementById('noc-csno')){ nocDrawn=false; }
+    if(!document.getElementById('noc-oldcts')){ nocDrawn=false; }
     else { nocRender(); return; }
   }
   box.innerHTML=`
@@ -24513,11 +24569,16 @@ window.renderNocView=function(){
       <div class="noc-card"><h4 onclick="nocTog(this)">📍 साईट / प्लॉट माहिती<span class="ar">▼</span></h4><div class="eb">
         <div class="noc-f">
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-            <div><label>सि.स.नं. (CTS / CS)</label><input id="noc-csno" placeholder="उदा. 1003/A" oninput="nocRender()"></div>
-            <div><label>गट नं. (Gat No.)</label><input id="noc-gatno" placeholder="उदा. 94/2" oninput="nocRender()"></div>
-            <div><label>स.नं. (Survey No.)</label><input id="noc-surveyno" placeholder="उदा. 124/1A" oninput="nocRender()"></div>
+            <div><label>जुना सि.स.नं. (CTS)</label><input id="noc-oldcts" placeholder="उदा. 1003/A" oninput="nocRender()"></div>
+            <div><label>नवीन सि.स.नं. (CTS)</label><input id="noc-newcts" placeholder="उदा. 1003/A/1" oninput="nocRender()"></div>
+            <div><label>गट नं.</label><input id="noc-gatno" placeholder="उदा. 94/2" oninput="nocRender()"></div>
+            <div><label>स.नं. / सर्वे नं.</label><input id="noc-surveyno" placeholder="उदा. 124/1A" oninput="nocRender()"></div>
             <div><label>प्लॉट नं.</label><input id="noc-plotno" placeholder="उदा. 21" oninput="nocRender()"></div>
+            <div><label>फायनल प्लॉट नं.</label><input id="noc-finalplot" placeholder="उदा. 12" oninput="nocRender()"></div>
+            <div><label>सब प्लॉट नं.</label><input id="noc-subplot" placeholder="उदा. 12/A" oninput="nocRender()"></div>
+            <div><label>टी.पी. स्कीम नं.</label><input id="noc-tps" placeholder="उदा. 3" oninput="nocRender()"></div>
           </div>
+          <input type="hidden" id="noc-csno">
           <label>एरिया / सोसायटी / लेआउट</label>
           <input id="noc-area" placeholder="उदा. शिवशक्ती नगर / सहकारी संस्था" oninput="nocRender()">
           <label>रोड / मार्ग</label>
@@ -24604,20 +24665,23 @@ function awRender(){
   const city=ae(av('city')||'सोलापूर');
   const area=ae(av('area')||'________________');
   const measurement=ae(av('measurement')||'मोजणी नकाशा');
-  const location=ae(av('location')||'शहर सोलापूर येथील ______________________________');
-  const oldsn=ae(av('oldsn')||'________');
-  const newsn=ae(av('newsn')||'________');
-  const cts=ae(av('cts')||'________');
-  const tps=ae(av('tps')||'________');
-  const finalplot=ae(av('finalplot')||'________');
-  const subplot=ae(av('subplot')||'________');
+  const location=ae(av('location')||'');
+  const siteNums=(typeof gsComposeSite==='function')?gsComposeSite(function(k){return av(k);}):'';
   const action=ae(av('action')||'बांधकाम परवानगी / एकत्रीकरण / विभागणी');
   const date=awDmy(av('date'));
+  var subjParts=[];
+  if(location) subjParts.push(location);
+  if(siteNums) subjParts.push(siteNums);
+  var subjCore=subjParts.join(', ');
+  var subjectLine=subjCore
+    ? ('विषय: '+subjCore+' या जागेतील '+action+' बाबत.')
+    : ('विषय: '+action+' बाबत.');
 
-  aq('pv').innerHTML=`<div class="cmp-sheet aw"><div class="in aw-frame">
+  const _awpv=aq('pv');if(!_awpv)return;
+  _awpv.innerHTML=`<div class="cmp-sheet aw"><div class="in aw-frame">
     <div class="aw-title">// हमीपत्र //</div>
     <div class="aw-to">प्रति,<br>मा. आयुक्त,<br>सोलापूर महानगरपालिका, सोलापूर.</div>
-    <div class="aw-subject">विषय: ${location}, जुना स. नं. ${oldsn}, नवा स. नं. ${newsn}, C.T.S. नं. ${cts}, टी. पी. स्कीम नं. ${tps}, अंतिम भूखंड नं. ${finalplot}, उपभूखंड नं. ${subplot} या जागेतील ${action} बाबत.</div>
+    <div class="aw-subject">${subjectLine}</div>
     <div class="aw-meta"><b>अर्जदार:</b> ${applicant}</div>
     <div class="aw-meta"><b>पत्ता:</b> ${addr}</div>
     <div class="aw-meta"><b>संपर्क क्र.:</b> ${contact}</div>
@@ -24641,7 +24705,7 @@ window.awRender=function(){try{awRender();}catch(e){console.error(e);}};
 window.renderAreaWarrantyView=function(){
   const box=document.getElementById('areawarranty-body');
   if(!box)return;
-  if(awDrawn){awRender();return}
+  if(awDrawn){if(!document.getElementById('aw-oldcts')){awDrawn=false;}else{awRender();return}}
   box.innerHTML=`<div class="sec-head"><div class="sec-title">📐 क्षेत्रफळाबाबत हमीपत्र</div><div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn btn-sm" onclick="awNew()">New</button><button class="btn btn-sm" onclick="awStore()">💾 Save</button><button class="btn btn-gold" onclick="awPrint()">🖨 Print / PDF</button></div></div>
   <div class="aw-grid">
     <div>
@@ -24651,10 +24715,18 @@ window.renderAreaWarrantyView=function(){
         <label>अर्जदाराचे नाव</label><input id="aw-applicant" placeholder="श्री./श्रीमती./सौ." oninput="awRender()">
         <label>अर्जदाराचा पत्ता</label><textarea id="aw-addr" placeholder="संपूर्ण पत्ता" oninput="awRender()"></textarea>
         <label>संपर्क क्र.</label><input id="aw-contact" oninput="awRender()">
-        <label>जागेचे वर्णन</label><textarea id="aw-location" placeholder="शहर सोलापूर येथील पेठ/नगर, रोड इ." oninput="awRender()"></textarea>
-        <div class="aw-f2"><div><label>जुना स. नं.</label><input id="aw-oldsn" oninput="awRender()"></div><div><label>नवा स. नं.</label><input id="aw-newsn" oninput="awRender()"></div></div>
-        <div class="aw-f2"><div><label>C.T.S. नं.</label><input id="aw-cts" oninput="awRender()"></div><div><label>टी. पी. स्कीम नं.</label><input id="aw-tps" oninput="awRender()"></div></div>
-        <div class="aw-f2"><div><label>अंतिम भूखंड नं.</label><input id="aw-finalplot" oninput="awRender()"></div><div><label>उपभूखंड नं.</label><input id="aw-subplot" oninput="awRender()"></div></div>
+        <label>जागेचे वर्णन (पेठ / नगर / रोड)</label><textarea id="aw-location" placeholder="शहर सोलापूर येथील पेठ/नगर, रोड इ." oninput="awRender()"></textarea>
+        <div class="aw-f2">
+          <div><label>जुना सि.स.नं. (CTS)</label><input id="aw-oldcts" oninput="awRender()"></div>
+          <div><label>नवीन सि.स.नं. (CTS)</label><input id="aw-newcts" oninput="awRender()"></div>
+          <div><label>गट नं.</label><input id="aw-gatno" oninput="awRender()"></div>
+          <div><label>स.नं. / सर्वे नं.</label><input id="aw-surveyno" oninput="awRender()"></div>
+          <div><label>प्लॉट नं.</label><input id="aw-plotno" oninput="awRender()"></div>
+          <div><label>फायनल प्लॉट नं.</label><input id="aw-finalplot" oninput="awRender()"></div>
+          <div><label>सब प्लॉट नं.</label><input id="aw-subplot" oninput="awRender()"></div>
+          <div><label>टी.पी. स्कीम नं.</label><input id="aw-tps" oninput="awRender()"></div>
+        </div>
+        <input type="hidden" id="aw-oldsn"><input type="hidden" id="aw-newsn"><input type="hidden" id="aw-cts">
         <label>प्रस्तावाचा प्रकार</label><input id="aw-action" value="बांधकाम परवानगी / एकत्रीकरण / विभागणी" oninput="awRender()">
       </div></div></div>
       <div class="aw-card"><h4 onclick="awTog(this)">📏 क्षेत्रफळाची माहिती<span class="ar">▼</span></h4><div class="eb"><div class="aw-f">
@@ -24669,7 +24741,7 @@ window.renderAreaWarrantyView=function(){
 window.awTog=h=>h.parentElement.classList.toggle('cl');
 window.awNew=()=>{
   const d=aq('date');if(d)d.value=awToday();
-  ['applicant','addr','contact','location','oldsn','newsn','cts','tps','finalplot','subplot','area'].forEach(id=>{const e=aq(id);if(e)e.value=''});
+  ['applicant','addr','contact','location','oldcts','newcts','gatno','surveyno','plotno','finalplot','subplot','tps','oldsn','newsn','cts','area'].forEach(id=>{const e=aq(id);if(e)e.value=''});
   const city=aq('city');if(city)city.value='सोलापूर';
   const action=aq('action');if(action)action.value='बांधकाम परवानगी / एकत्रीकरण / विभागणी';
   const m=aq('measurement');if(m)m.value='मोजणी नकाशा';
@@ -24736,7 +24808,9 @@ const today=()=>new Date().toISOString().slice(0,10);
 const dmy=d=>{if(!d)return '';const p=String(d).split('-');return p.length===3?p[2]+' / '+p[1]+' / '+p[0]:d};
 function owners(){return csOwners.map(x=>x.trim()).filter(Boolean)}
 function ownerText(){const a=owners();if(!a.length)return 'मी/आम्ही ____________________'; if(a.length===1)return 'मी, '+esc(a[0]); return 'मी/आम्ही, '+a.map(esc).join(' व ');}
-function render(){if(!csDrawn)return;const a=owners();const ltp=esc(gv('ltp')||'____________________');const site=esc(gv('site')||'____________________');const addr=esc(gv('addr')||'____________________');const contact=esc(gv('contact')||'____________________');const city=esc(gv('city')||'सोलापूर');
+function render(){if(!csDrawn)return;const a=owners();const ltp=esc(gv('ltp')||'____________________');const siteNums=(typeof gsComposeSite==='function')?gsComposeSite(function(k){return gv(k);}):'';
+const siteFree=String(gv('site')||'').trim();
+const site=esc([siteNums,siteFree].filter(Boolean).join(', ')||'____________________');const addr=esc(gv('addr')||'____________________');const contact=esc(gv('contact')||'____________________');const city=esc(gv('city')||'सोलापूर');
 q('pv').innerHTML=`<div class="cmp-sheet csd"><div class="in cs-frame">
 <div class="cs-title">// स्वयं-घोषणापत्र (मालकाकडून) //</div>
 <div class="cs-to">प्रति,<br>आयुक्त महोदय,<br>सोलापूर महानगरपालिका,<br>${city}.</div>
@@ -24758,11 +24832,22 @@ q('pv').innerHTML=`<div class="cmp-sheet csd"><div class="in cs-frame">
 </div></div>`}
 function drawOwners(){const box=q('owners');if(!box)return;box.innerHTML=csOwners.map((n,i)=>`<div class="cs-owner"><input value="${esc(n)}" placeholder="मालक ${i+1} चे पूर्ण नाव" oninput="csOwner(${i},this.value)"><button onclick="csRemove(${i})">×</button></div>`).join('')}
 window.csOwner=(i,v)=>{csOwners[i]=v;render()};window.csAdd=()=>{csOwners.push('');drawOwners();render()};window.csRemove=i=>{if(csOwners.length<=1)return;csOwners.splice(i,1);drawOwners();render()};window.csTog=h=>h.parentElement.classList.toggle('cl');
-window.csNew=()=>{q('date').value=today();q('city').value='सोलापूर';q('site').value='';q('addr').value='';q('contact').value='';q('ltp').value='';csOwners=[''];drawOwners();render()};
+window.csNew=()=>{q('date').value=today();q('city').value='सोलापूर';q('site').value='';q('addr').value='';q('contact').value='';q('ltp').value='';['oldcts','newcts','gatno','surveyno','plotno','finalplot','subplot','tps'].forEach(function(k){var e=q(k);if(e)e.value='';});csOwners=[''];drawOwners();render()};
 window.csToggleLH=v=>{csLH=!!v;localStorage.setItem('gs_cs_lh',v?'1':'0');render()};
 window.csPrint=()=>{const body=q('pv').innerHTML;const w=window.open('','_blank');if(!w)return alert('Pop-up blocked — allow pop-ups to print.');w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>स्वयं-घोषणापत्र</title><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet"><style>html,body{margin:0;padding:0;background:#fff;font-family:"Noto Sans Devanagari","Plus Jakarta Sans",sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}.cmp-sheet.csd{width:210mm!important;height:297mm!important;min-height:297mm!important;max-height:297mm!important;margin:0 auto!important;padding:18mm 18mm!important;box-sizing:border-box!important;box-shadow:none!important;transform:none!important;overflow:hidden!important;background:#fff!important;color:#111;font-size:14pt;line-height:1.65}.cmp-sheet.csd .cs-title{text-align:center;font-weight:700;font-size:16pt;text-decoration:underline;margin:0 0 18px}@page{size:A4 portrait;margin:0!important}@media print{.cmp-sheet{break-after:auto;page-break-after:auto}}</style></head><body>'+body+'</body></html>');w.document.close();setTimeout(()=>{w.focus();w.print()},700)};
 window.csRender=function(){try{render();}catch(e){console.error('csRender',e);}};
-window.renderClientSelfView=function(){const box=document.getElementById('clientself-body');if(!box)return;if(csDrawn){csRender();return}box.innerHTML=`<div class="sec-head"><div class="sec-title">📄 Client Self Declaration</div><div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn btn-sm" onclick="csNew()">New</button><button class="btn btn-sm" onclick="csStore()">💾 Save</button><button class="btn btn-gold" onclick="csPrint()">🖨 Print / PDF</button></div></div><div class="cs-grid"><div><div class="cs-card"><h4 onclick="csTog(this)">👤 मालक व मूलभूत माहिती<span class="ar">▼</span></h4><div class="eb"><div class="cs-f"><label>दिनांक</label><input type="date" id="cs-date" oninput="csRender()"><label>शहर / गाव</label><input id="cs-city" value="सोलापूर" oninput="csRender()"><label>मालकांची नावे</label><div id="cs-owners"></div><button class="chip" onclick="csAdd()" style="margin-bottom:9px">+ आणखी एक मालक</button><label>बांधकामाचा पत्ता</label><textarea id="cs-site" placeholder="स. नं. / सि.स.नं. / प्लॉट नं. / पत्ता" oninput="csRender()"></textarea><label>मालकाचा पत्ता</label><textarea id="cs-addr" placeholder="संपूर्ण राहण्याचा पत्ता" oninput="csRender()"></textarea><label>संपर्क क्र.</label><input id="cs-contact" oninput="csRender()"><label>Licensed Technical Person / Architect / Designer</label><input id="cs-ltp" placeholder="नाव" oninput="csRender()"></div></div></div></div><div><div class="cs-pvbox"><div style="display:flex;align-items:center;gap:7px;margin-bottom:9px;font-size:11px;color:var(--mut);font-weight:600"><span>Preview — A4 Portrait</span><label style="margin-left:auto"><input type="checkbox" onchange="csToggleLH(this.checked)"> Letterhead</label></div><div id="cs-pv"></div></div></div></div>`;csDrawn=true;csNew()};
+window.renderClientSelfView=function(){const box=document.getElementById('clientself-body');if(!box)return;if(csDrawn){if(!document.getElementById('cs-oldcts')){csDrawn=false;}else{csRender();return}}box.innerHTML=`<div class="sec-head"><div class="sec-title">📄 Client Self Declaration</div><div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn btn-sm" onclick="csNew()">New</button><button class="btn btn-sm" onclick="csStore()">💾 Save</button><button class="btn btn-gold" onclick="csPrint()">🖨 Print / PDF</button></div></div><div class="cs-grid"><div><div class="cs-card"><h4 onclick="csTog(this)">👤 मालक व मूलभूत माहिती<span class="ar">▼</span></h4><div class="eb"><div class="cs-f"><label>दिनांक</label><input type="date" id="cs-date" oninput="csRender()"><label>शहर / गाव</label><input id="cs-city" value="सोलापूर" oninput="csRender()"><label>मालकांची नावे</label><div id="cs-owners"></div><button class="chip" onclick="csAdd()" style="margin-bottom:9px">+ आणखी एक मालक</button><label>जागेचे नंबर</label>
+<div class="cs-f2">
+  <div><label>जुना सि.स.नं.</label><input id="cs-oldcts" oninput="csRender()"></div>
+  <div><label>नवीन सि.स.नं.</label><input id="cs-newcts" oninput="csRender()"></div>
+  <div><label>गट नं.</label><input id="cs-gatno" oninput="csRender()"></div>
+  <div><label>स.नं. / सर्वे नं.</label><input id="cs-surveyno" oninput="csRender()"></div>
+  <div><label>प्लॉट नं.</label><input id="cs-plotno" oninput="csRender()"></div>
+  <div><label>फायनल प्लॉट नं.</label><input id="cs-finalplot" oninput="csRender()"></div>
+  <div><label>सब प्लॉट नं.</label><input id="cs-subplot" oninput="csRender()"></div>
+  <div><label>टी.पी. स्कीम नं.</label><input id="cs-tps" oninput="csRender()"></div>
+</div>
+<label>बांधकामाचा पत्ता (अतिरिक्त)</label><textarea id="cs-site" placeholder="एरिया / सोसायटी / रोड / गाव" oninput="csRender()"></textarea><label>मालकाचा पत्ता</label><textarea id="cs-addr" placeholder="संपूर्ण राहण्याचा पत्ता" oninput="csRender()"></textarea><label>संपर्क क्र.</label><input id="cs-contact" oninput="csRender()"><label>Licensed Technical Person / Architect / Designer</label><input id="cs-ltp" placeholder="नाव" oninput="csRender()"></div></div></div></div><div><div class="cs-pvbox"><div style="display:flex;align-items:center;gap:7px;margin-bottom:9px;font-size:11px;color:var(--mut);font-weight:600"><span>Preview — A4 Portrait</span><label style="margin-left:auto"><input type="checkbox" onchange="csToggleLH(this.checked)"> Letterhead</label></div><div id="cs-pv"></div></div></div></div>`;csDrawn=true;csNew()};
 if(typeof VIEW_TITLES==='object')VIEW_TITLES.clientself='📄 Client Self Declaration';
 })();
 </script>
@@ -24783,13 +24868,19 @@ function tpRender(){
   const date=tpDmy(tv('date'))||'____ / ____ / ________';
   const applicant=te(tv('applicant')||'___________________________');
   const mobile=te(tv('mobile')||'__________________');
-  const peth=te(tv('peth')||'__________');
-  const nagar=te(tv('nagar')||'__________');
-  const scheme=te(tv('scheme')||'__________');
-  const cs=te(tv('cs')||'__________');
-  const sn=te(tv('sn')||'__________');
-  const finalplot=te(tv('finalplot')||'__________');
-  const allplot=te(tv('allplot')||'__________');
+  const peth=te(tv('peth')||'');
+  const nagar=te(tv('nagar')||'');
+  const siteLine=(typeof gsComposeSite==='function')?gsComposeSite(function(k){
+    if(k==='tps') return tv('tps')||tv('scheme')||'';
+    if(k==='surveyno') return tv('surveyno')||tv('sn')||'';
+    if(k==='subplot') return tv('subplot')||tv('allplot')||'';
+    return tv(k)||'';
+  }):'';
+  const scheme=te(tv('tps')||tv('scheme')||'');
+  const cs=te(tv('oldcts')||tv('newcts')||tv('cs')||'');
+  const sn=te(tv('surveyno')||tv('sn')||'');
+  const finalplot=te(tv('finalplot')||'');
+  const allplot=te(tv('subplot')||tv('allplot')||'');
   const purpose=te(tv('purpose')||'बांधकाम परवानगी / एकत्रीकरण / विभागणी / लेआउट / TDR');
   const engName=te(tv('engname')||'Vijaykumar Prakash Edke');
   const engLic=te(tv('englic')||'STATE/R/2025/APL/21936');
@@ -24814,9 +24905,7 @@ function tpRender(){
     <div class="tp-meta" contenteditable="true"><b>मोबाईल नं.</b> ${mobile}</div>
     <div class="tp-body" style="margin-top:14px;text-align:justify;line-height:1.8" contenteditable="true">
       <p style="text-indent:12mm;margin:0 0 12px">
-        उपरोक्त विषयांस अनुसरून माझे मालकीचे पेठ <b>${peth}</b> नगर <b>${nagar}</b>
-        टी.पी. स्कीम नं. <b>${scheme}</b> सि.स.नं. <b>${cs}</b> स.नं. <b>${sn}</b>
-        फा. प्लॉट नं. <b>${finalplot}</b> सब प्लॉट नं. <b>${allplot}</b>
+        उपरोक्त विषयांस अनुसरून माझे मालकीचे${peth?(' पेठ <b>'+peth+'</b>'):''}${nagar?(' नगर <b>'+nagar+'</b>'):''}${siteLine?(' '+siteLine):''}
         या जागेचे खालील नमूद कागदपत्रे सोबत जोडून अर्ज सादर करीत आहे.
       </p>
       <p style="text-indent:12mm;margin:0 0 12px">
@@ -24876,9 +24965,17 @@ window.renderTPAbhiprayView=function(){
     </div></div></div>
     <div class="tp-card"><h4 onclick="tpTog(this)">📍 जागेचा तपशील<span class="ar">▼</span></h4><div class="eb"><div class="tp-f">
       <div class="tp-f2"><div><label>पेठ</label><input id="tp-peth" oninput="tpRender()"></div><div><label>नगर</label><input id="tp-nagar" oninput="tpRender()"></div></div>
-      <div class="tp-f2"><div><label>फा. प्लॉट नं.</label><input id="tp-finalplot" oninput="tpRender()"></div><div><label>टो.पो. स्कीम नं.</label><input id="tp-scheme" oninput="tpRender()"></div></div>
-      <div class="tp-f2"><div><label>सि.स. नं.</label><input id="tp-cs" oninput="tpRender()"></div><div><label>स. नं.</label><input id="tp-sn" oninput="tpRender()"></div></div>
-      <label>सब प्लॉट नं.</label><input id="tp-allplot" oninput="tpRender()">
+      <div class="tp-f2">
+        <div><label>जुना सि.स.नं.</label><input id="tp-oldcts" oninput="tpRender()"></div>
+        <div><label>नवीन सि.स.नं.</label><input id="tp-newcts" oninput="tpRender()"></div>
+        <div><label>गट नं.</label><input id="tp-gatno" oninput="tpRender()"></div>
+        <div><label>स.नं. / सर्वे नं.</label><input id="tp-surveyno" oninput="tpRender()"></div>
+        <div><label>प्लॉट नं.</label><input id="tp-plotno" oninput="tpRender()"></div>
+        <div><label>फायनल प्लॉट नं.</label><input id="tp-finalplot" oninput="tpRender()"></div>
+        <div><label>सब प्लॉट नं.</label><input id="tp-subplot" oninput="tpRender()"></div>
+        <div><label>टी.पी. स्कीम नं.</label><input id="tp-tps" oninput="tpRender()"></div>
+      </div>
+      <input type="hidden" id="tp-scheme"><input type="hidden" id="tp-cs"><input type="hidden" id="tp-sn"><input type="hidden" id="tp-allplot">
     </div></div></div>
     <div class="tp-card"><h4 onclick="tpTog(this)">👷 इंजिनिअर / आर्किटेक्ट<span class="ar">▼</span></h4><div class="eb"><div class="tp-f">
       <label>नाव</label><input id="tp-engname" value="Vijaykumar Prakash Edke" placeholder="इंजिनिअर / आर्कि. / सर्वेअर" oninput="tpRender()">
@@ -24892,7 +24989,7 @@ window.renderTPAbhiprayView=function(){
 window.tpTog=h=>h.parentElement.classList.toggle('cl');
 window.tpNew=()=>{
   const d=tq('date');if(d)d.value=tpToday();
-  ['applicant','mobile','fileno','peth','nagar','finalplot','scheme','cs','sn','allplot','extra'].forEach(id=>{const e=tq(id);if(e)e.value=''});
+  ['applicant','mobile','fileno','peth','nagar','oldcts','newcts','gatno','surveyno','plotno','finalplot','subplot','tps','scheme','cs','sn','allplot','extra'].forEach(id=>{const e=tq(id);if(e)e.value=''});
   const purpose=tq('purpose');if(purpose)purpose.value='बांधकाम परवानगी / एकत्रीकरण / विभागणी / लेआउट / TDR';
   const en=tq('engname');if(en)en.value='Vijaykumar Prakash Edke';
   const el=tq('englic');if(el)el.value='STATE/R/2025/APL/21936';
@@ -25283,7 +25380,19 @@ function apRender(){
   el.innerHTML='<div class="cmp-sheet aw"><div class="in aw-frame">'+
     '<div class="aw-title">// हमीपत्र //</div>'+
     '<div class="aw-to">मा. आयुक्त,<br>सोलापूर महानगरपालिका, सोलापूर.</div>'+
-    '<div class="aw-subject">विषय:- शहर सोलापूर येथील '+peth+' पेठ/नगर '+nagar+(road?' '+road+' रोड,':'')+' जुना स. नं. '+oldsn+' नवा स. नं. क्र. '+newsn+' टी.पी. क्र. '+tp+' अंतिम भूखंड क्र. '+finalplot+' उप भूखंड क्र. '+subplot+' या जागेतील '+action+' बाबत.</div>'+
+    (function(){
+      var bits=[];
+      if(peth||nagar) bits.push('शहर सोलापूर येथील'+(peth?' '+peth+' पेठ/नगर':'')+(nagar?' '+nagar:'')+(road?' '+road+' रोड':''));
+      else if(road) bits.push(road);
+      var nums=(typeof gsComposeSite==='function')?gsComposeSite(function(k){
+        if(k==='tps') return pv('tps')||pv('tp')||'';
+        if(k==='surveyno') return pv('surveyno')||pv('oldsn')||'';
+        return pv(k)||'';
+      }):'';
+      if(nums) bits.push(nums);
+      var core=bits.join(', ');
+      return '<div class="aw-subject">विषय:- '+(core?core+' या जागेतील ':'')+action+' बाबत.</div>';
+    })()+
     '<div class="aw-meta"><b>अर्जदार:-</b> '+applicant+'</div>'+
     '<div class="aw-meta"><b>रा. संपूर्ण पत्ता:-</b> '+addr+'</div>'+
     '<div class="aw-meta"><b>संपर्क क्र.:-</b> '+contact+'</div>'+
@@ -25305,7 +25414,7 @@ window.apRender=function(){try{apRender();}catch(e){console.error(e);}};
 window.renderArchProjView=function(){
   const box=document.getElementById('archproj-body');
   if(!box)return;
-  if(apDrawn){apRender();return;}
+  if(apDrawn){if(!document.getElementById('ap-oldcts')){apDrawn=false;}else{apRender();return;}}
   box.innerHTML=
     '<div class="sec-head"><div class="sec-title">🏗 Architectural Projection हमीपत्र</div>'+
     '<div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn btn-sm" onclick="apNew()">New</button>'+
@@ -25324,12 +25433,16 @@ window.renderArchProjView=function(){
         '<div class="form-row c2"><div class="fg"><label>पेठ</label><input class="fi" id="ap-peth" oninput="apRender()"></div>'+
         '<div class="fg"><label>नगर</label><input class="fi" id="ap-nagar" oninput="apRender()"></div></div>'+
         '<div class="fg"><label>रोड</label><input class="fi" id="ap-road" oninput="apRender()"></div>'+
-        '<div class="form-row c2"><div class="fg"><label>जुना स. नं.</label><input class="fi" id="ap-oldsn" oninput="apRender()"></div>'+
-        '<div class="fg"><label>नवा स. नं. क्र.</label><input class="fi" id="ap-newsn" oninput="apRender()"></div></div>'+
-        '<div class="form-row c2"><div class="fg"><label>टी.पी. क्र.</label><input class="fi" id="ap-tp" oninput="apRender()"></div>'+
-        '<div class="fg"><label>अंतिम भूखंड क्र.</label><input class="fi" id="ap-finalplot" oninput="apRender()"></div></div>'+
-        '<div class="form-row c2"><div class="fg"><label>उप भूखंड क्र.</label><input class="fi" id="ap-subplot" oninput="apRender()"></div>'+
-        '<div class="fg"><label>विषय / बाबत</label><input class="fi" id="ap-action" value="बांधकाम परवानगी / एकत्रीकरण / विभागणी" oninput="apRender()"></div></div>'+
+        '<div class="form-row c2"><div class="fg"><label>जुना सि.स.नं.</label><input class="fi" id="ap-oldcts" oninput="apRender()"></div>'+
+        '<div class="fg"><label>नवीन सि.स.नं.</label><input class="fi" id="ap-newcts" oninput="apRender()"></div></div>'+
+        '<div class="form-row c2"><div class="fg"><label>गट नं.</label><input class="fi" id="ap-gatno" oninput="apRender()"></div>'+
+        '<div class="fg"><label>स.नं. / सर्वे नं.</label><input class="fi" id="ap-surveyno" oninput="apRender()"></div></div>'+
+        '<div class="form-row c2"><div class="fg"><label>प्लॉट नं.</label><input class="fi" id="ap-plotno" oninput="apRender()"></div>'+
+        '<div class="fg"><label>फायनल प्लॉट नं.</label><input class="fi" id="ap-finalplot" oninput="apRender()"></div></div>'+
+        '<div class="form-row c2"><div class="fg"><label>सब प्लॉट नं.</label><input class="fi" id="ap-subplot" oninput="apRender()"></div>'+
+        '<div class="fg"><label>टी.पी. स्कीम नं.</label><input class="fi" id="ap-tps" oninput="apRender()"></div></div>'+
+        '<div class="fg"><label>विषय / बाबत</label><input class="fi" id="ap-action" value="बांधकाम परवानगी / एकत्रीकरण / विभागणी" oninput="apRender()"></div>'+
+        '<input type="hidden" id="ap-oldsn"><input type="hidden" id="ap-newsn"><input type="hidden" id="ap-tp">'+
       '</div></div>'+
     '</div>'+
     '<div><div style="margin-bottom:8px;font-size:11px;color:var(--mut);font-weight:600">Preview — A4</div>'+
@@ -25341,7 +25454,7 @@ window.renderArchProjView=function(){
 
 window.apNew=function(){
   const d=pq('date');if(d)d.value=apToday();
-  ['applicant','addr','contact','peth','nagar','road','oldsn','newsn','tp','finalplot','subplot'].forEach(function(id){const e=pq(id);if(e)e.value='';});
+  ['applicant','addr','contact','peth','nagar','road','oldcts','newcts','gatno','surveyno','plotno','finalplot','subplot','tps','oldsn','newsn','tp'].forEach(function(id){const e=pq(id);if(e)e.value='';});
   const city=pq('city');if(city)city.value='सोलापूर';
   const action=pq('action');if(action)action.value='बांधकाम परवानगी / एकत्रीकरण / विभागणी';
   apRender();
