@@ -24216,6 +24216,403 @@ if(typeof VIEW_TITLES==='object')VIEW_TITLES.bankest='📐 Bank Loan Estimate';
 })();
 </script>
 
+<script>
+/* ══════════════════════════════════════════════════════════════
+   SHARED PERMISSION CASE DATA
+   Fill once → push to other docs (NOC / Self / Area / Arch / TP)
+══════════════════════════════════════════════════════════════ */
+(function(){
+  var KEY = 'gs_perm_shared_case';
+
+  function toast(m){
+    if(typeof toastOk==='function') return toastOk(m);
+    if(typeof showOk==='function') return showOk(m);
+    if(typeof showToast==='function') return showToast(m);
+    try{ console.log(m); }catch(e){}
+  }
+
+  function val(id){
+    var e=document.getElementById(id);
+    return e ? String(e.value||'').trim() : '';
+  }
+  function setVal(id, v){
+    var e=document.getElementById(id);
+    if(!e) return;
+    if(v==null) v='';
+    e.value = v;
+    try{ e.dispatchEvent(new Event('input',{bubbles:true})); }catch(err){}
+  }
+
+  window.gsPermLoadShared = function(){
+    try{ return JSON.parse(localStorage.getItem(KEY)||'null') || {}; }catch(e){ return {}; }
+  };
+  window.gsPermSaveShared = function(data){
+    data = data || {};
+    data.savedAt = new Date().toISOString();
+    try{ localStorage.setItem(KEY, JSON.stringify(data)); }catch(e){}
+    return data;
+  };
+
+  /** Collect from whichever form is currently filled (prefer source) */
+  window.gsPermCollectFrom = function(source){
+    source = source || 'auto';
+    var d = window.gsPermLoadShared() || {};
+    var siteKeys = window.GS_SITE_FIELD_KEYS || ['oldcts','newcts','gatno','surveyno','plotno','finalplot','subplot','tps'];
+
+    function pickSite(prefix){
+      siteKeys.forEach(function(k){
+        var v = val(prefix+'-'+k);
+        if(v) d[k] = v;
+      });
+    }
+
+    if(source==='noc' || source==='auto'){
+      var owners=[];
+      // NOC dynamic owners
+      try{
+        if(typeof nocOwners!=='undefined' && nocOwners && nocOwners.length){
+          owners = nocOwners.map(function(x){return String(x||'').trim();}).filter(Boolean);
+        }
+      }catch(e){}
+      document.querySelectorAll('#noc-owners input').forEach(function(inp){
+        var t=String(inp.value||'').trim();
+        if(t && owners.indexOf(t)<0) owners.push(t);
+      });
+      if(owners.length) d.owners = owners;
+      var ra=val('noc-resaddr'); if(ra) d.addr=ra;
+      var city=val('noc-city'); if(city) d.city=city;
+      var dt=val('noc-date'); if(dt) d.date=dt;
+      var corp=val('noc-corp'); if(corp) d.corp=corp;
+      pickSite('noc');
+      var free=val('noc-site'); if(free) d.siteExtra=free;
+      var area=val('noc-area'); if(area) d.areaName=area;
+      var road=val('noc-road'); if(road) d.road=road;
+      var vil=val('noc-village'); if(vil) d.village=vil;
+      var tal=val('noc-taluka'); if(tal) d.taluka=tal;
+      var dist=val('noc-district'); if(dist) d.district=dist;
+    }
+    if(source==='cs' || source==='auto'){
+      var cso=[];
+      try{
+        if(typeof csOwners!=='undefined' && csOwners) cso=csOwners.map(function(x){return String(x||'').trim();}).filter(Boolean);
+      }catch(e){}
+      document.querySelectorAll('#cs-owners input').forEach(function(inp){
+        var t=String(inp.value||'').trim();
+        if(t && cso.indexOf(t)<0) cso.push(t);
+      });
+      if(cso.length) d.owners=cso;
+      var a=val('cs-addr'); if(a) d.addr=a;
+      var c=val('cs-contact'); if(c) d.contact=c;
+      var cy=val('cs-city'); if(cy) d.city=cy;
+      var dt=val('cs-date'); if(dt) d.date=dt;
+      pickSite('cs');
+      var sx=val('cs-site'); if(sx) d.siteExtra=sx;
+      var ltp=val('cs-ltp'); if(ltp) d.ltp=ltp;
+    }
+    if(source==='aw' || source==='auto'){
+      var ap=val('aw-applicant'); if(ap) d.owners=[ap];
+      var ad=val('aw-addr'); if(ad) d.addr=ad;
+      var ct=val('aw-contact'); if(ct) d.contact=ct;
+      var cy=val('aw-city'); if(cy) d.city=cy;
+      var dt=val('aw-date'); if(dt) d.date=dt;
+      pickSite('aw');
+      var loc=val('aw-location'); if(loc) d.location=loc;
+      var ar=val('aw-area'); if(ar) d.plotArea=ar;
+    }
+    if(source==='ap' || source==='auto'){
+      var apn=val('ap-applicant'); if(apn) d.owners=[apn];
+      var ada=val('ap-addr'); if(ada) d.addr=ada;
+      var ctc=val('ap-contact'); if(ctc) d.contact=ctc;
+      var cy=val('ap-city'); if(cy) d.city=cy;
+      var dt=val('ap-date'); if(dt) d.date=dt;
+      pickSite('ap');
+      // legacy ap fields
+      var peth=val('ap-peth'); if(peth) d.peth=peth;
+      var nagar=val('ap-nagar'); if(nagar) d.nagar=nagar;
+      var road=val('ap-road'); if(road) d.road=road;
+    }
+    if(source==='tp' || source==='auto'){
+      var appl=val('tp-applicant'); if(appl) d.owners=[appl];
+      var mob=val('tp-mobile'); if(mob) d.contact=mob;
+      var dt=val('tp-date'); if(dt) d.date=dt;
+      pickSite('tp');
+      var peth=val('tp-peth'); if(peth) d.peth=peth;
+      var nagar=val('tp-nagar'); if(nagar) d.nagar=nagar;
+    }
+
+    // primary name
+    if(d.owners && d.owners.length) d.primaryName = d.owners[0];
+    return window.gsPermSaveShared(d);
+  };
+
+  /** Apply shared data into a target form */
+  window.gsPermApplyTo = function(target){
+    var d = window.gsPermLoadShared();
+    if(!d || !Object.keys(d).length){
+      toast('अजून shared माहिती नाही — आधी एका फॉर्ममध्ये भरा व «इतर डॉक्समध्ये भरा» क्लिक करा');
+      return false;
+    }
+    var siteKeys = window.GS_SITE_FIELD_KEYS || ['oldcts','newcts','gatno','surveyno','plotno','finalplot','subplot','tps'];
+    var name = (d.owners && d.owners[0]) || d.primaryName || '';
+
+    function applySite(prefix){
+      siteKeys.forEach(function(k){
+        if(d[k]) setVal(prefix+'-'+k, d[k]);
+      });
+    }
+
+    if(target==='noc'){
+      if(d.date) setVal('noc-date', d.date);
+      if(d.city) setVal('noc-city', d.city);
+      if(d.corp) setVal('noc-corp', d.corp);
+      if(d.addr) setVal('noc-resaddr', d.addr);
+      if(d.siteExtra) setVal('noc-site', d.siteExtra);
+      if(d.areaName) setVal('noc-area', d.areaName);
+      if(d.road) setVal('noc-road', d.road);
+      if(d.village) setVal('noc-village', d.village);
+      if(d.taluka) setVal('noc-taluka', d.taluka);
+      if(d.district) setVal('noc-district', d.district);
+      applySite('noc');
+      // owners
+      try{
+        if(d.owners && d.owners.length){
+          window.nocOwners = d.owners.slice();
+          window.nocRels = d.owners.map(function(_,i){return i? 'भाऊ':'';});
+          if(typeof window.nocDrawOwners==='function') window.nocDrawOwners();
+        }
+      }catch(e){ console.warn(e); }
+      if(typeof nocRender==='function') nocRender();
+    }
+
+    if(target==='cs'){
+      if(d.date) setVal('cs-date', d.date);
+      if(d.city) setVal('cs-city', d.city);
+      if(d.addr) setVal('cs-addr', d.addr);
+      if(d.contact) setVal('cs-contact', d.contact);
+      if(d.siteExtra) setVal('cs-site', d.siteExtra);
+      if(d.ltp) setVal('cs-ltp', d.ltp);
+      applySite('cs');
+      try{
+        if(d.owners && d.owners.length){
+          window.csOwners = d.owners.slice();
+          if(typeof drawOwners==='function'){ /* local */ }
+          var box=document.getElementById('cs-owners');
+          if(box){
+            // rebuild rows via csAdd/csRemove pattern
+            if(typeof window.csOwners!=='undefined'){
+              // trigger redraw if exposed
+            }
+            box.innerHTML = d.owners.map(function(n,i){
+              return '<div class="cs-owner"><input value="'+String(n).replace(/"/g,'&quot;')+'" placeholder="मालक '+(i+1)+'" oninput="csOwner('+i+',this.value)"><button onclick="csRemove('+i+')">×</button></div>';
+            }).join('');
+            try{ window.csOwners = d.owners.slice(); }catch(e){}
+          }
+        }
+      }catch(e){}
+      if(typeof csRender==='function') csRender();
+    }
+
+    if(target==='aw'){
+      if(d.date) setVal('aw-date', d.date);
+      if(d.city) setVal('aw-city', d.city);
+      if(name) setVal('aw-applicant', name);
+      if(d.addr) setVal('aw-addr', d.addr);
+      if(d.contact) setVal('aw-contact', d.contact);
+      if(d.location) setVal('aw-location', d.location);
+      else {
+        var locBits=[];
+        if(d.peth||d.nagar) locBits.push('शहर सोलापूर येथील'+(d.peth?' '+d.peth:'')+(d.nagar?' '+d.nagar:''));
+        if(d.road) locBits.push(d.road);
+        if(locBits.length) setVal('aw-location', locBits.join(', '));
+      }
+      if(d.plotArea) setVal('aw-area', d.plotArea);
+      applySite('aw');
+      if(typeof awRender==='function') awRender();
+    }
+
+    if(target==='ap'){
+      if(d.date) setVal('ap-date', d.date);
+      if(d.city) setVal('ap-city', d.city);
+      if(name) setVal('ap-applicant', name);
+      if(d.addr) setVal('ap-addr', d.addr);
+      if(d.contact) setVal('ap-contact', d.contact);
+      if(d.peth) setVal('ap-peth', d.peth);
+      if(d.nagar) setVal('ap-nagar', d.nagar);
+      if(d.road) setVal('ap-road', d.road);
+      applySite('ap');
+      if(typeof apRender==='function') apRender();
+    }
+
+    if(target==='tp'){
+      if(d.date) setVal('tp-date', d.date);
+      if(name) setVal('tp-applicant', name);
+      if(d.contact) setVal('tp-mobile', d.contact);
+      if(d.peth) setVal('tp-peth', d.peth);
+      if(d.nagar) setVal('tp-nagar', d.nagar);
+      applySite('tp');
+      if(typeof tpRender==='function') tpRender();
+    }
+
+    toast('Shared माहिती भरली ✓');
+    return true;
+  };
+
+  /** Push current form → shared, then optionally open another view */
+  window.gsPermPushFrom = function(source){
+    var d = window.gsPermCollectFrom(source);
+    var n = (d.owners&&d.owners[0]) || d.primaryName || 'Client';
+    toast('💾 Saved for other docs: '+n);
+    return d;
+  };
+
+  window.GS_PERM_DOC_LIST = [
+    {id:'noc', label:'ना हरकत (NOC)', view:'nocletter'},
+    {id:'cs', label:'Client Self Declaration', view:'clientself'},
+    {id:'aw', label:'क्षेत्रफळ हमीपत्र', view:'areawarranty'},
+    {id:'ap', label:'Arch Projection हमीपत्र', view:'archproj'},
+    {id:'tp', label:'TP अभिप्राय पत्र', view:'tpabhipray'}
+  ];
+
+  /** Ensure target view is drawn so fields exist, then apply */
+  window.gsPermEnsureAndApply = function(target){
+    var map = {
+      noc: {view:'nocletter', render:'renderNocView', body:'noc-body'},
+      cs: {view:'clientself', render:'renderClientSelfView', body:'clientself-body'},
+      aw: {view:'areawarranty', render:'renderAreaWarrantyView', body:'areawarranty-body'},
+      ap: {view:'archproj', render:'renderArchProjView', body:'archproj-body'},
+      tp: {view:'tpabhipray', render:'renderTPAbhiprayView', body:'tpabhipray-body'}
+    };
+    var m = map[target];
+    if(!m) return;
+    // Pre-render into hidden body if needed so inputs exist
+    try{
+      if(typeof window[m.render]==='function') window[m.render]();
+    }catch(e){}
+    try{ window.gsPermApplyTo(target); }catch(e){ console.warn(e); }
+  };
+
+  /** Copy current form → only checkbox-selected docs */
+  window.gsPermPushToSelected = function(source){
+    var bar = document.querySelector('.gs-perm-share-bar');
+    if(!bar){ toast('Toolbar सापडली नाही'); return; }
+    var checks = bar.querySelectorAll('input.gs-perm-doc-chk:checked');
+    var selected = [];
+    checks.forEach(function(c){ selected.push(c.value); });
+    if(!selected.length){
+      toast('किमान एक document टिक करा');
+      return;
+    }
+    window.gsPermPushFrom(source);
+    var names = [];
+    selected.forEach(function(t){
+      if(t===source){
+        // still apply to self is fine / skip
+        return;
+      }
+      window.gsPermEnsureAndApply(t);
+      var item = (window.GS_PERM_DOC_LIST||[]).find(function(x){return x.id===t;});
+      names.push(item?item.label:t);
+    });
+    // also apply to source if checked (refresh from shared)
+    if(selected.indexOf(source)>=0){
+      try{ window.gsPermApplyTo(source); }catch(e){}
+    }
+    toast('कॉपी झाले: '+(names.length?names.join(', '):'selected docs')+' ✓');
+  };
+
+  window.gsPermSelectAllDocs = function(on){
+    document.querySelectorAll('.gs-perm-share-bar input.gs-perm-doc-chk').forEach(function(c){
+      c.checked = !!on;
+    });
+  };
+
+  /** Toolbar HTML for each doc — with checkboxes */
+  window.gsPermToolbarHTML = function(source){
+    var docs = window.GS_PERM_DOC_LIST || [];
+    var checks = docs.map(function(d){
+      var checked = (d.id!==source) ? ' checked' : ' checked';
+      return '<label style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;background:var(--surf);border:1px solid var(--bdr);border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;user-select:none">'+
+        '<input type="checkbox" class="gs-perm-doc-chk" value="'+d.id+'"'+checked+' style="width:15px;height:15px;accent-color:var(--grn,#2c3e2d);cursor:pointer">'+
+        '<span>'+d.label+'</span></label>';
+    }).join('');
+    return '<div class="gs-perm-share-bar" style="margin:0 0 12px;padding:12px 14px;background:var(--surf2);border:1px solid var(--bdr);border-radius:10px">'+
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">'+
+        '<span style="font-size:11px;font-weight:700;color:var(--mut);letter-spacing:.04em;text-transform:uppercase">🔗 Shared Client</span>'+
+        '<span id="gs-perm-share-hint" style="font-size:11px;color:var(--mut)"></span>'+
+        '<span style="margin-left:auto;display:flex;flex-wrap:wrap;gap:6px">'+
+          '<button type="button" class="btn btn-sm btn-gold" onclick="gsPermPushFrom(\''+source+'\')" title="ही माहिती save">💾 Save</button>'+
+          '<button type="button" class="btn btn-sm btn-p" onclick="gsPermApplyTo(\''+source+'\')" title="Shared मधून या फॉर्ममध्ये भरा">📥 इथे भरा</button>'+
+        '</span>'+
+      '</div>'+
+      '<div style="font-size:11px;font-weight:700;color:var(--mut);margin-bottom:8px;letter-spacing:.03em">कॉपी करायचे documents टिक करा:</div>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px">'+checks+'</div>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">'+
+        '<button type="button" class="btn btn-sm btn-s" onclick="gsPermSelectAllDocs(true)">सर्व टिक</button>'+
+        '<button type="button" class="btn btn-sm btn-s" onclick="gsPermSelectAllDocs(false)">सर्व काढा</button>'+
+        '<button type="button" class="btn btn-sm btn-gold" onclick="gsPermPushToSelected(\''+source+'\')" style="margin-left:4px">⚡ निवडलेल्या डॉक्समध्ये कॉपी</button>'+
+      '</div>'+
+    '</div>';
+  };
+
+  window.gsPermRefreshHint = function(){
+    var d=window.gsPermLoadShared();
+    var el=document.getElementById('gs-perm-share-hint');
+    if(!el) return;
+    if(d && (d.primaryName||(d.owners&&d.owners[0]))){
+      el.textContent = '📦 '+(d.primaryName||d.owners[0])+(d.contact?' · '+d.contact:'');
+      el.style.color = 'var(--grn3)';
+    } else {
+      el.textContent = 'अजून shared नाही';
+      el.style.color = 'var(--mut)';
+    }
+  };
+
+  // After any permission view renders, inject toolbar if missing
+  window.gsPermInjectToolbar = function(bodyId, source){
+    var box=document.getElementById(bodyId);
+    if(!box) return;
+    if(box.querySelector('.gs-perm-share-bar')){
+      window.gsPermRefreshHint();
+      return;
+    }
+    var head=box.querySelector('.sec-head');
+    var html=window.gsPermToolbarHTML(source);
+    if(head){
+      head.insertAdjacentHTML('afterend', html);
+    } else {
+      box.insertAdjacentHTML('afterbegin', html);
+    }
+    window.gsPermRefreshHint();
+  };
+
+  // Hook view renders
+  function hook(fnName, bodyId, source){
+    var orig=window[fnName];
+    if(typeof orig!=='function' || orig._permShareHook) return;
+    window[fnName]=function(){
+      var r=orig.apply(this, arguments);
+      setTimeout(function(){ try{ window.gsPermInjectToolbar(bodyId, source); }catch(e){} }, 30);
+      return r;
+    };
+    window[fnName]._permShareHook=true;
+  }
+
+  function bootHooks(){
+    hook('renderNocView','noc-body','noc');
+    hook('renderClientSelfView','clientself-body','cs');
+    hook('renderAreaWarrantyView','areawarranty-body','aw');
+    hook('renderArchProjView','archproj-body','ap');
+    hook('renderTPAbhiprayView','tpabhipray-body','tp');
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', bootHooks);
+  else bootHooks();
+  // also try delayed (in case renders defined later)
+  setTimeout(bootHooks, 500);
+  setTimeout(bootHooks, 2000);
+})();
+</script>
+
+
 <!-- ████████████████████████████████████████████████████
      BUILDING PERMISSION DOCUMENTS — अनुमती पत्र (NOC)
      Injected module — view: nocletter
@@ -24275,6 +24672,11 @@ if(typeof VIEW_TITLES==='object')VIEW_TITLES.bankest='📐 Bank Loan Estimate';
 (function(){
 
 let nocOwners=[''],nocRels=[''],nocDrawn=false,nocId=null,nocHTML='',nocLH=localStorage.getItem('gs_noc_lh')==='1';
+try{
+  Object.defineProperty(window,'nocOwners',{get:function(){return nocOwners;},set:function(v){nocOwners=v;},configurable:true});
+  Object.defineProperty(window,'nocRels',{get:function(){return nocRels;},set:function(v){nocRels=v;},configurable:true});
+}catch(e){ window.nocOwners=nocOwners; window.nocRels=nocRels; }
+
 
 const nq=id=>document.getElementById('noc-'+id);
 const ngv=id=>{const e=nq(id);return e?e.value:'';};
@@ -24313,7 +24715,7 @@ function nocRelPrefix(rel){
   if(rel.indexOf('माझी')===0||rel.indexOf('माझे')===0) return '';
   return 'माझे';
 }
-function nocDrawOwners(){
+window.nocDrawOwners=function nocDrawOwners(){
   const box=nq('owners');if(!box)return;
   if(!nocRels) nocRels=[''];
   while(nocRels.length<nocOwners.length) nocRels.push('भाऊ');
@@ -24394,6 +24796,8 @@ function nocBuild(){
   const para1=nocOwnerOpening()+' राहणार – '+resaddr+'.'+sitePhrase;
   return ''+
   '<div class="cmp-sheet noc noc-front noc-page-break"><div class="in noc-frame">'+
+    '<div class="noc-page-badge noc-screen-only">पान १ · ₹100 बॉन्ड पेपर (वर स्टॅम्प)</div>'+
+    '<div class="noc-stamp-box noc-screen-only"><span>₹100<br>स्टॅम्प</span></div>'+
     '<div class="noc-front-content">'+
       '<div class="nh">माननीय आयुक्त,</div>'+
       '<div class="naddr">'+corp+',<br>'+city+'.</div>'+
@@ -24401,6 +24805,7 @@ function nocBuild(){
     '</div>'+
   '</div></div>'+
   '<div class="cmp-sheet noc noc-second"><div class="in noc-frame">'+
+    '<div class="noc-page-badge noc-screen-only">पान २ · मजकूर / सही</div>'+
     '<div class="nt">// ना हरकत प्रमाणपत्र //</div>'+
     '<div class="ndate">दिनांक – '+ndmy(ngv('date'))+'</div>'+
     '<div class="npara noindent" id="noc-para1" contenteditable="true" data-noc-field="para1">'+para1+'</div>'+
@@ -24799,7 +25204,8 @@ if(typeof VIEW_TITLES==='object')VIEW_TITLES.areawarranty='📐 क्षेत�
 </style>
 <script>
 (function(){
-let csOwners=['']; let csDrawn=false; let csLH=localStorage.getItem('gs_cs_lh')==='1';
+let csOwners=['']; let csDrawn=false;
+Object.defineProperty(window,'csOwners',{get:function(){return csOwners;},set:function(v){csOwners=v;}}); let csLH=localStorage.getItem('gs_cs_lh')==='1';
 
 const q=id=>document.getElementById('cs-'+id);
 const gv=id=>{const e=q(id);return e?e.value:''};
@@ -25012,6 +25418,121 @@ window.tpPrint=()=>{
 if(typeof VIEW_TITLES==='object')VIEW_TITLES.tpabhipray='🏛️ TP अभिप्राय पत्र';
 })();
 </script>
+
+<style id="permission-docs-preview-scroll">
+/* NOC / Permission Docs — full letter visible in preview */
+.cmp-sheet.noc{position:relative}
+.noc-page-badge{
+  position:absolute;top:8px;right:12px;z-index:2;
+  font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  color:#6e6960;background:rgba(247,245,240,.95);
+  border:1px solid #e4dfd6;border-radius:4px;padding:4px 8px;
+  font-family:'Plus Jakarta Sans',sans-serif;
+}
+.noc-stamp-box{
+  position:absolute;left:10mm;top:14mm;width:42mm;height:42mm;
+  border:2px dashed rgba(166,61,50,.35);border-radius:4px;
+  display:flex;align-items:center;justify-content:center;
+  color:rgba(166,61,50,.45);font-size:11px;font-weight:700;text-align:center;
+  line-height:1.35;font-family:'Plus Jakarta Sans',sans-serif;
+  pointer-events:none;
+}
+@media print{
+  .noc-screen-only,.noc-page-badge,.noc-stamp-box{display:none !important}
+}
+
+/* Preview panes: always scrollable, tall, thick scrollbar */
+#noc-body .pvbox,
+#areawarranty-body .aw-pvbox,
+#clientself-body .cs-pvbox,
+#tpabhipray-body .tp-pvbox{
+  overflow: auto !important;
+  overflow-x: auto !important;
+  overflow-y: auto !important;
+  max-height: none !important;
+  height: calc(100vh - 130px) !important;
+  min-height: 420px !important;
+  padding: 16px 12px 32px !important;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: auto;
+  scrollbar-color: #5a7260 #f3f0ea;
+}
+#noc-body .pvbox::-webkit-scrollbar,
+#areawarranty-body .aw-pvbox::-webkit-scrollbar,
+#clientself-body .cs-pvbox::-webkit-scrollbar,
+#tpabhipray-body .tp-pvbox::-webkit-scrollbar{
+  width: 16px !important;
+  height: 16px !important;
+}
+#noc-body .pvbox::-webkit-scrollbar-track,
+#areawarranty-body .aw-pvbox::-webkit-scrollbar-track,
+#clientself-body .cs-pvbox::-webkit-scrollbar-track,
+#tpabhipray-body .tp-pvbox::-webkit-scrollbar-track{
+  background: #f3f0ea !important;
+  border-radius: 8px;
+  border: 1px solid #e4dfd6;
+}
+#noc-body .pvbox::-webkit-scrollbar-thumb,
+#areawarranty-body .aw-pvbox::-webkit-scrollbar-thumb,
+#clientself-body .cs-pvbox::-webkit-scrollbar-thumb,
+#tpabhipray-body .tp-pvbox::-webkit-scrollbar-thumb{
+  background: #5a7260 !important;
+  border-radius: 8px;
+  border: 3px solid #f3f0ea;
+  min-height: 56px;
+}
+#noc-body .pvbox::-webkit-scrollbar-thumb:hover,
+#areawarranty-body .aw-pvbox::-webkit-scrollbar-thumb:hover,
+#clientself-body .cs-pvbox::-webkit-scrollbar-thumb:hover,
+#tpabhipray-body .tp-pvbox::-webkit-scrollbar-thumb:hover{
+  background: #3d5340 !important;
+}
+
+/* Scale A4 sheets to fit preview width so nothing is clipped */
+#noc-body .pvbox .cmp-sheet.noc,
+#areawarranty-body .aw-pvbox .cmp-sheet.aw,
+#clientself-body .cs-pvbox .cmp-sheet.csd,
+#tpabhipray-body .tp-pvbox .tp-sheet{
+  transform: scale(0.62) !important;
+  transform-origin: top center !important;
+  margin: 0 auto !important;
+  /* after scale(0.62), reclaim the empty space below */
+  margin-bottom: calc(-297mm * 0.38 + 20px) !important;
+  box-shadow: 0 4px 20px rgba(28,27,25,.1) !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+/* last sheet needs a bit more bottom space so scroll reaches end */
+#noc-body .pvbox .cmp-sheet.noc:last-child,
+#areawarranty-body .aw-pvbox .cmp-sheet.aw:last-child,
+#clientself-body .cs-pvbox .cmp-sheet.csd:last-child,
+#tpabhipray-body .tp-pvbox .tp-sheet:last-child{
+  margin-bottom: calc(-297mm * 0.38 + 40px) !important;
+}
+
+/* Grid: form left, preview right — preview can shrink */
+#noc-body .noc-grid,
+#areawarranty-body .aw-grid,
+#clientself-body .cs-grid,
+#tpabhipray-body .tp-grid{
+  align-items: stretch !important;
+}
+#noc-body .noc-grid > div:last-child,
+#areawarranty-body .aw-grid > div:last-child,
+#clientself-body .cs-grid > div:last-child,
+#tpabhipray-body .tp-grid > div:last-child{
+  min-width: 0 !important;
+  overflow: hidden !important; /* scroll lives inside pvbox */
+}
+
+/* Arch proj / lic cert preview */
+#archproj-body #ap-pv,
+#liccert-body #lc-pv{
+  transform: scale(0.62) !important;
+  transform-origin: top left !important;
+  max-height: none !important;
+}
+</style>
 
 <style id="permission-docs-print-normalization">
 @media print{
