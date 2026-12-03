@@ -24310,7 +24310,14 @@ if(typeof VIEW_TITLES==='object')VIEW_TITLES.bankest='📐 Bank Loan Estimate';
       var ltp=val('cs-ltp'); if(ltp) d.ltp=ltp;
     }
     if(source==='aw' || source==='auto'){
-      var ap=val('aw-applicant'); if(ap) d.owners=[ap];
+      var awo=[];
+      try{ if(window.awOwners&&window.awOwners.length) awo=window.awOwners.map(function(x){return String(x||'').trim();}).filter(Boolean); }catch(e){}
+      document.querySelectorAll('#aw-owners input').forEach(function(inp){
+        var t=String(inp.value||'').trim();
+        if(t && awo.indexOf(t)<0) awo.push(t);
+      });
+      var ap=val('aw-applicant'); if(ap && !awo.length) awo=ap.split(/\s*व\s*|\s*,\s*/).map(function(x){return x.trim();}).filter(Boolean);
+      if(awo.length) d.owners=awo;
       var ad=val('aw-addr'); if(ad) d.addr=ad;
       var ct=val('aw-contact'); if(ct) d.contact=ct;
       var cy=val('aw-city'); if(cy) d.city=cy;
@@ -24318,26 +24325,53 @@ if(typeof VIEW_TITLES==='object')VIEW_TITLES.bankest='📐 Bank Loan Estimate';
       pickSite('aw');
       var loc=val('aw-location'); if(loc) d.location=loc;
       var ar=val('aw-area'); if(ar) d.plotArea=ar;
+      var an=val('aw-areaname'); if(an) d.areaName=an;
+      var rd=val('aw-road'); if(rd) d.road=rd;
+      var vil=val('aw-village'); if(vil) d.village=vil;
+      var tal=val('aw-taluka'); if(tal) d.taluka=tal;
+      var dist=val('aw-district'); if(dist) d.district=dist;
     }
     if(source==='ap' || source==='auto'){
-      var apn=val('ap-applicant'); if(apn) d.owners=[apn];
+      var apo=[];
+      try{ if(window.apOwners&&window.apOwners.length) apo=window.apOwners.map(function(x){return String(x||'').trim();}).filter(Boolean); }catch(e){}
+      document.querySelectorAll('#ap-owners input').forEach(function(inp){
+        var t=String(inp.value||'').trim();
+        if(t && apo.indexOf(t)<0) apo.push(t);
+      });
+      var apn=val('ap-applicant'); if(apn && !apo.length) apo=[apn];
+      if(apo.length) d.owners=apo;
       var ada=val('ap-addr'); if(ada) d.addr=ada;
       var ctc=val('ap-contact'); if(ctc) d.contact=ctc;
       var cy=val('ap-city'); if(cy) d.city=cy;
       var dt=val('ap-date'); if(dt) d.date=dt;
       pickSite('ap');
-      // legacy ap fields
       var peth=val('ap-peth'); if(peth) d.peth=peth;
       var nagar=val('ap-nagar'); if(nagar) d.nagar=nagar;
       var road=val('ap-road'); if(road) d.road=road;
+      var an=val('ap-areaname'); if(an) d.areaName=an;
+      var vil=val('ap-village'); if(vil) d.village=vil;
+      var tal=val('ap-taluka'); if(tal) d.taluka=tal;
+      var dist=val('ap-district'); if(dist) d.district=dist;
     }
     if(source==='tp' || source==='auto'){
-      var appl=val('tp-applicant'); if(appl) d.owners=[appl];
+      var tpo=[];
+      try{ if(window.tpOwners&&window.tpOwners.length) tpo=window.tpOwners.map(function(x){return String(x||'').trim();}).filter(Boolean); }catch(e){}
+      document.querySelectorAll('#tp-owners input').forEach(function(inp){
+        var t=String(inp.value||'').trim();
+        if(t && tpo.indexOf(t)<0) tpo.push(t);
+      });
+      var appl=val('tp-applicant'); if(appl && !tpo.length) tpo=appl.split(/\s*व\s*|\s*,\s*/).map(function(x){return x.trim();}).filter(Boolean);
+      if(tpo.length) d.owners=tpo;
       var mob=val('tp-mobile'); if(mob) d.contact=mob;
       var dt=val('tp-date'); if(dt) d.date=dt;
       pickSite('tp');
       var peth=val('tp-peth'); if(peth) d.peth=peth;
       var nagar=val('tp-nagar'); if(nagar) d.nagar=nagar;
+      var an=val('tp-areaname'); if(an) d.areaName=an;
+      var rd=val('tp-road'); if(rd) d.road=rd;
+      var vil=val('tp-village'); if(vil) d.village=vil;
+      var tal=val('tp-taluka'); if(tal) d.taluka=tal;
+      var dist=val('tp-district'); if(dist) d.district=dist;
     }
 
     // primary name
@@ -24415,7 +24449,6 @@ if(typeof VIEW_TITLES==='object')VIEW_TITLES.bankest='📐 Bank Loan Estimate';
     if(target==='aw'){
       if(d.date) setVal('aw-date', d.date);
       if(d.city) setVal('aw-city', d.city);
-      if(name) setVal('aw-applicant', name);
       if(d.addr) setVal('aw-addr', d.addr);
       if(d.contact) setVal('aw-contact', d.contact);
       if(d.location) setVal('aw-location', d.location);
@@ -24426,30 +24459,75 @@ if(typeof VIEW_TITLES==='object')VIEW_TITLES.bankest='📐 Bank Loan Estimate';
         if(locBits.length) setVal('aw-location', locBits.join(', '));
       }
       if(d.plotArea) setVal('aw-area', d.plotArea);
+      if(d.areaName) setVal('aw-areaname', d.areaName);
+      if(d.road) setVal('aw-road', d.road);
+      if(d.village) setVal('aw-village', d.village);
+      if(d.taluka) setVal('aw-taluka', d.taluka);
+      if(d.district) setVal('aw-district', d.district);
       applySite('aw');
+      try{
+        if(d.owners&&d.owners.length){
+          window.awOwners=d.owners.slice();
+          if(typeof awDrawOwners==='function') awDrawOwners();
+          setVal('aw-applicant', d.owners.join(' व '));
+        } else if(name){
+          window.awOwners=[name];
+          if(typeof awDrawOwners==='function') awDrawOwners();
+          setVal('aw-applicant', name);
+        }
+      }catch(e){}
       if(typeof awRender==='function') awRender();
     }
 
     if(target==='ap'){
       if(d.date) setVal('ap-date', d.date);
       if(d.city) setVal('ap-city', d.city);
-      if(name) setVal('ap-applicant', name);
       if(d.addr) setVal('ap-addr', d.addr);
       if(d.contact) setVal('ap-contact', d.contact);
       if(d.peth) setVal('ap-peth', d.peth);
       if(d.nagar) setVal('ap-nagar', d.nagar);
       if(d.road) setVal('ap-road', d.road);
+      if(d.areaName) setVal('ap-areaname', d.areaName);
+      if(d.village) setVal('ap-village', d.village);
+      if(d.taluka) setVal('ap-taluka', d.taluka);
+      if(d.district) setVal('ap-district', d.district);
       applySite('ap');
+      try{
+        if(d.owners && d.owners.length){
+          window.apOwners = d.owners.slice();
+          if(typeof window.apDrawOwners==='function') window.apDrawOwners();
+          setVal('ap-applicant', d.owners[0]||'');
+        } else if(name){
+          window.apOwners = [name];
+          if(typeof window.apDrawOwners==='function') window.apDrawOwners();
+          setVal('ap-applicant', name);
+        }
+      }catch(e){}
       if(typeof apRender==='function') apRender();
     }
 
     if(target==='tp'){
       if(d.date) setVal('tp-date', d.date);
-      if(name) setVal('tp-applicant', name);
       if(d.contact) setVal('tp-mobile', d.contact);
       if(d.peth) setVal('tp-peth', d.peth);
       if(d.nagar) setVal('tp-nagar', d.nagar);
+      if(d.areaName) setVal('tp-areaname', d.areaName);
+      if(d.road) setVal('tp-road', d.road);
+      if(d.village) setVal('tp-village', d.village);
+      if(d.taluka) setVal('tp-taluka', d.taluka);
+      if(d.district) setVal('tp-district', d.district);
       applySite('tp');
+      try{
+        if(d.owners&&d.owners.length){
+          window.tpOwners=d.owners.slice();
+          if(typeof tpDrawOwners==='function') tpDrawOwners();
+          setVal('tp-applicant', d.owners.length===2?d.owners.join(' व '):d.owners.join(', '));
+        } else if(name){
+          window.tpOwners=[name];
+          if(typeof tpDrawOwners==='function') tpDrawOwners();
+          setVal('tp-applicant', name);
+        }
+      }catch(e){}
       if(typeof tpRender==='function') tpRender();
     }
 
@@ -25056,6 +25134,20 @@ if(typeof VIEW_TITLES==='object')VIEW_TITLES.nocletter='🏛️ Permission Docs'
 <script>
 (function(){
 let awDrawn=false;
+
+let awOwners=[''];
+Object.defineProperty(window,'awOwners',{get:function(){return awOwners;},set:function(v){awOwners=v;},configurable:true});
+window.awDrawOwners=function(){
+  var box=document.getElementById('aw-owners'); if(!box) return;
+  var esc=function(s){return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
+  box.innerHTML=awOwners.map(function(o,i){
+    return '<div style="display:flex;gap:6px;margin-bottom:7px"><input style="flex:1" value="'+esc(o)+'" placeholder="मालक '+(i+1)+'" oninput="awOwnerInput('+i+',this.value)"><button type="button" class="btn btn-sm btn-s" onclick="awRemoveOwner('+i+')">×</button></div>';
+  }).join('');
+};
+window.awOwnerInput=function(i,v){awOwners[i]=v; var h=document.getElementById('aw-applicant'); if(h) h.value=awOwners.filter(Boolean).join(' व '); if(typeof awRender==='function')awRender();};
+window.awAddOwner=function(){awOwners.push(''); awDrawOwners();};
+window.awRemoveOwner=function(i){if(awOwners.length<=1){awOwners=[''];}else awOwners.splice(i,1); awDrawOwners(); if(typeof awRender==='function')awRender();};
+
 const aq=id=>document.getElementById('aw-'+id);
 const av=id=>{const e=aq(id);return e?e.value:''};
 const ae=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -25110,14 +25202,17 @@ window.awRender=function(){try{awRender();}catch(e){console.error(e);}};
 window.renderAreaWarrantyView=function(){
   const box=document.getElementById('areawarranty-body');
   if(!box)return;
-  if(awDrawn){if(!document.getElementById('aw-oldcts')){awDrawn=false;}else{awRender();return}}
+  if(awDrawn){if(!document.getElementById('aw-oldcts')||!document.getElementById('aw-owners')){awDrawn=false;}else{awRender();return}}
   box.innerHTML=`<div class="sec-head"><div class="sec-title">📐 क्षेत्रफळाबाबत हमीपत्र</div><div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn btn-sm" onclick="awNew()">New</button><button class="btn btn-sm" onclick="awStore()">💾 Save</button><button class="btn btn-gold" onclick="awPrint()">🖨 Print / PDF</button></div></div>
   <div class="aw-grid">
     <div>
       <div class="aw-card"><h4 onclick="awTog(this)">📍 जागा व अर्जदार माहिती<span class="ar">▼</span></h4><div class="eb"><div class="aw-f">
         <label>दिनांक</label><input type="date" id="aw-date" oninput="awRender()">
         <label>शहर / गाव</label><input id="aw-city" value="सोलापूर" oninput="awRender()">
-        <label>अर्जदाराचे नाव</label><input id="aw-applicant" placeholder="श्री./श्रीमती./सौ." oninput="awRender()">
+        <label>मालकांची / अर्जदारांची नावे</label>
+        <div id="aw-owners"></div>
+        <button type="button" class="btn btn-sm btn-s" onclick="awAddOwner()" style="margin-bottom:9px">+ आणखी एक मालक</button>
+        <input type="hidden" id="aw-applicant">
         <label>अर्जदाराचा पत्ता</label><textarea id="aw-addr" placeholder="संपूर्ण पत्ता" oninput="awRender()"></textarea>
         <label>संपर्क क्र.</label><input id="aw-contact" oninput="awRender()">
         <label>जागेचे वर्णन (पेठ / नगर / रोड)</label><textarea id="aw-location" placeholder="शहर सोलापूर येथील पेठ/नगर, रोड इ." oninput="awRender()"></textarea>
@@ -25131,6 +25226,13 @@ window.renderAreaWarrantyView=function(){
           <div><label>सब प्लॉट नं.</label><input id="aw-subplot" oninput="awRender()"></div>
           <div><label>टी.पी. स्कीम नं.</label><input id="aw-tps" oninput="awRender()"></div>
         </div>
+        <div class="aw-f2">
+          <div><label>एरिया / सोसायटी</label><input id="aw-areaname" oninput="awRender()"></div>
+          <div><label>रोड / मार्ग</label><input id="aw-road" oninput="awRender()"></div>
+          <div><label>गाव / पेठ</label><input id="aw-village" oninput="awRender()"></div>
+          <div><label>तालुका</label><input id="aw-taluka" oninput="awRender()"></div>
+          <div><label>जिल्हा</label><input id="aw-district" oninput="awRender()" placeholder="सोलापूर"></div>
+        </div>
         <input type="hidden" id="aw-oldsn"><input type="hidden" id="aw-newsn"><input type="hidden" id="aw-cts">
         <label>प्रस्तावाचा प्रकार</label><input id="aw-action" value="बांधकाम परवानगी / एकत्रीकरण / विभागणी" oninput="awRender()">
       </div></div></div>
@@ -25141,15 +25243,16 @@ window.renderAreaWarrantyView=function(){
     </div>
     <div><div class="aw-pvbox"><div style="margin-bottom:9px;font-size:11px;color:var(--mut);font-weight:600">Preview — A4 Portrait</div><div id="aw-pv"></div></div></div>
   </div>`;
-  awDrawn=true;awNew();
+  awDrawn=true;awNew(); try{if(typeof awDrawOwners==='function')awDrawOwners();}catch(e){}
 };
 window.awTog=h=>h.parentElement.classList.toggle('cl');
 window.awNew=()=>{
   const d=aq('date');if(d)d.value=awToday();
-  ['applicant','addr','contact','location','oldcts','newcts','gatno','surveyno','plotno','finalplot','subplot','tps','oldsn','newsn','cts','area'].forEach(id=>{const e=aq(id);if(e)e.value=''});
+  ['applicant','addr','contact','location','oldcts','newcts','gatno','surveyno','plotno','finalplot','subplot','tps','oldsn','newsn','cts','area','areaname','road','village','taluka','district'].forEach(id=>{const e=aq(id);if(e)e.value=''});
   const city=aq('city');if(city)city.value='सोलापूर';
   const action=aq('action');if(action)action.value='बांधकाम परवानगी / एकत्रीकरण / विभागणी';
   const m=aq('measurement');if(m)m.value='मोजणी नकाशा';
+  try{ window.awOwners=['']; if(typeof awDrawOwners==='function') awDrawOwners(); }catch(e){}
   awRender();
 };
 window.awPrint=()=>{
@@ -25215,8 +25318,8 @@ const dmy=d=>{if(!d)return '';const p=String(d).split('-');return p.length===3?p
 function owners(){return csOwners.map(x=>x.trim()).filter(Boolean)}
 function ownerText(){const a=owners();if(!a.length)return 'मी/आम्ही ____________________'; if(a.length===1)return 'मी, '+esc(a[0]); return 'मी/आम्ही, '+a.map(esc).join(' व ');}
 function render(){if(!csDrawn)return;const a=owners();const ltp=esc(gv('ltp')||'____________________');const siteNums=(typeof gsComposeSite==='function')?gsComposeSite(function(k){return gv(k);}):'';
-const siteFree=String(gv('site')||'').trim();
-const site=esc([siteNums,siteFree].filter(Boolean).join(', ')||'____________________');const addr=esc(gv('addr')||'____________________');const contact=esc(gv('contact')||'____________________');const city=esc(gv('city')||'सोलापूर');
+const locBits=[gv('areaname'),gv('road'),gv('village'),gv('taluka')?('ता- '+gv('taluka')):'',gv('district'),String(gv('site')||'').trim()].filter(Boolean);
+const site=esc([siteNums].concat(locBits).filter(Boolean).join(', ')||'____________________');const addr=esc(gv('addr')||'____________________');const contact=esc(gv('contact')||'____________________');const city=esc(gv('city')||'सोलापूर');
 q('pv').innerHTML=`<div class="cmp-sheet csd"><div class="in cs-frame">
 <div class="cs-title">// स्वयं-घोषणापत्र (मालकाकडून) //</div>
 <div class="cs-to">प्रति,<br>आयुक्त महोदय,<br>सोलापूर महानगरपालिका,<br>${city}.</div>
@@ -25253,7 +25356,14 @@ window.renderClientSelfView=function(){const box=document.getElementById('client
   <div><label>सब प्लॉट नं.</label><input id="cs-subplot" oninput="csRender()"></div>
   <div><label>टी.पी. स्कीम नं.</label><input id="cs-tps" oninput="csRender()"></div>
 </div>
-<label>बांधकामाचा पत्ता (अतिरिक्त)</label><textarea id="cs-site" placeholder="एरिया / सोसायटी / रोड / गाव" oninput="csRender()"></textarea><label>मालकाचा पत्ता</label><textarea id="cs-addr" placeholder="संपूर्ण राहण्याचा पत्ता" oninput="csRender()"></textarea><label>संपर्क क्र.</label><input id="cs-contact" oninput="csRender()"><label>Licensed Technical Person / Architect / Designer</label><input id="cs-ltp" placeholder="नाव" oninput="csRender()"></div></div></div></div><div><div class="cs-pvbox"><div style="display:flex;align-items:center;gap:7px;margin-bottom:9px;font-size:11px;color:var(--mut);font-weight:600"><span>Preview — A4 Portrait</span><label style="margin-left:auto"><input type="checkbox" onchange="csToggleLH(this.checked)"> Letterhead</label></div><div id="cs-pv"></div></div></div></div>`;csDrawn=true;csNew()};
+<div class="cs-f2">
+  <div><label>एरिया / सोसायटी / लेआउट</label><input id="cs-areaname" oninput="csRender()"></div>
+  <div><label>रोड / मार्ग</label><input id="cs-road" oninput="csRender()"></div>
+  <div><label>गाव / पेठ</label><input id="cs-village" oninput="csRender()"></div>
+  <div><label>तालुका</label><input id="cs-taluka" oninput="csRender()"></div>
+  <div><label>जिल्हा</label><input id="cs-district" oninput="csRender()" placeholder="सोलापूर"></div>
+</div>
+<label>बांधकामाचा पत्ता (अतिरिक्त)</label><textarea id="cs-site" placeholder="इतर तपशील" oninput="csRender()"></textarea><label>मालकाचा पत्ता</label><textarea id="cs-addr" placeholder="संपूर्ण राहण्याचा पत्ता" oninput="csRender()"></textarea><label>संपर्क क्र.</label><input id="cs-contact" oninput="csRender()"><label>Licensed Technical Person / Architect / Designer</label><input id="cs-ltp" placeholder="नाव" oninput="csRender()"></div></div></div></div><div><div class="cs-pvbox"><div style="display:flex;align-items:center;gap:7px;margin-bottom:9px;font-size:11px;color:var(--mut);font-weight:600"><span>Preview — A4 Portrait</span><label style="margin-left:auto"><input type="checkbox" onchange="csToggleLH(this.checked)"> Letterhead</label></div><div id="cs-pv"></div></div></div></div>`;csDrawn=true;csNew()};
 if(typeof VIEW_TITLES==='object')VIEW_TITLES.clientself='📄 Client Self Declaration';
 })();
 </script>
@@ -25264,6 +25374,31 @@ if(typeof VIEW_TITLES==='object')VIEW_TITLES.clientself='📄 Client Self Declar
 <script>
 (function(){
 let tpDrawn=false;
+let tpOwners=[''];
+Object.defineProperty(window,'tpOwners',{get:function(){return tpOwners;},set:function(v){tpOwners=v;},configurable:true});
+window.tpDrawOwners=function(){
+  var box=document.getElementById('tp-owners'); if(!box) return;
+  var esc=function(s){return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
+  box.innerHTML=tpOwners.map(function(o,i){
+    return '<div style="display:flex;gap:6px;margin-bottom:7px"><input style="flex:1" value="'+esc(o)+'" placeholder="मालक / अर्जदार '+(i+1)+'" oninput="tpOwnerInput('+i+',this.value)"><button type="button" class="btn btn-sm btn-s" onclick="tpRemoveOwner('+i+')">×</button></div>';
+  }).join('');
+};
+window.tpOwnerInput=function(i,v){
+  tpOwners[i]=v;
+  var h=document.getElementById('tp-applicant');
+  if(h){
+    var a=tpOwners.map(function(x){return String(x||'').trim();}).filter(Boolean);
+    h.value=a.length===2?a.join(' व '):(a.length>2?a.slice(0,-1).join(', ')+' व '+a[a.length-1]:(a[0]||''));
+  }
+  if(typeof tpRender==='function') tpRender();
+};
+window.tpAddOwner=function(){tpOwners.push(''); tpDrawOwners();};
+window.tpRemoveOwner=function(i){
+  if(tpOwners.length<=1){tpOwners=[''];}else tpOwners.splice(i,1);
+  tpDrawOwners();
+  if(typeof window.tpOwnerInput==='function') window.tpOwnerInput(0, tpOwners[0]||'');
+  if(typeof tpRender==='function') tpRender();
+};
 const tq=id=>document.getElementById('tp-'+id);
 const tv=id=>{const e=tq(id);return e?e.value:''};
 const te=s=>String(s==null?'':s).replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -25272,16 +25407,32 @@ const tpDmy=d=>{if(!d)return '';const p=String(d).split('-');return p.length===3
 function tpRender(){
   if(!tpDrawn)return;
   const date=tpDmy(tv('date'))||'____ / ____ / ________';
-  const applicant=te(tv('applicant')||'___________________________');
+  const names=(tpOwners||[]).map(function(s){return String(s||'').trim();}).filter(Boolean);
+  const applicant=te(names.length?(names.length===2?names.join(' व '):(names.length>2?names.slice(0,-1).join(', ')+' व '+names[names.length-1]:names[0])):(tv('applicant')||'___________________________'));
   const mobile=te(tv('mobile')||'__________________');
   const peth=te(tv('peth')||'');
   const nagar=te(tv('nagar')||'');
-  const siteLine=(typeof gsComposeSite==='function')?gsComposeSite(function(k){
-    if(k==='tps') return tv('tps')||tv('scheme')||'';
-    if(k==='surveyno') return tv('surveyno')||tv('sn')||'';
-    if(k==='subplot') return tv('subplot')||tv('allplot')||'';
-    return tv(k)||'';
-  }):'';
+  const areaname=te(tv('areaname')||'');
+  const road=te(tv('road')||'');
+  const village=te(tv('village')||'');
+  const taluka=te(tv('taluka')||'');
+  const district=te(tv('district')||'');
+  const siteLine=(function(){
+    var nums=(typeof gsComposeSite==='function')?gsComposeSite(function(k){
+      if(k==='tps') return tv('tps')||tv('scheme')||'';
+      if(k==='surveyno') return tv('surveyno')||tv('sn')||'';
+      if(k==='subplot') return tv('subplot')||tv('allplot')||'';
+      return tv(k)||'';
+    }):'';
+    var loc=[];
+    if(peth||nagar) loc.push('शहर सोलापूर येथील'+(peth?' '+peth+' पेठ':'')+(nagar?' '+nagar:''));
+    if(areaname) loc.push(areaname);
+    if(road) loc.push(road);
+    if(village) loc.push(village);
+    if(taluka) loc.push('ता- '+taluka);
+    if(district) loc.push(district);
+    return [nums].concat(loc).filter(Boolean).join(', ');
+  })();
   const scheme=te(tv('tps')||tv('scheme')||'');
   const cs=te(tv('oldcts')||tv('newcts')||tv('cs')||'');
   const sn=te(tv('surveyno')||tv('sn')||'');
@@ -25352,19 +25503,26 @@ window.tpRender=function(){try{tpRender();}catch(e){console.error(e);}};
 window.renderTPAbhiprayView=function(){
   const box=document.getElementById('tpabhipray-body');if(!box)return;
   if(tpDrawn){
-    var en=document.getElementById('tp-engname');
-    if(en&&!en.value) en.value='Vijaykumar Prakash Edke';
-    var el=document.getElementById('tp-englic');
-    if(el&&!el.value) el.value='STATE/R/2025/APL/21936';
-    var em=document.getElementById('tp-engmob');
-    if(em&&!em.value) em.value='9175038900';
-    tpRender();return;
+    if(!document.getElementById('tp-owners') || !document.getElementById('tp-areaname')){
+      tpDrawn=false;
+    } else {
+      var en=document.getElementById('tp-engname');
+      if(en&&!en.value) en.value='Vijaykumar Prakash Edke';
+      var el=document.getElementById('tp-englic');
+      if(el&&!el.value) el.value='STATE/R/2025/APL/21936';
+      var em=document.getElementById('tp-engmob');
+      if(em&&!em.value) em.value='9175038900';
+      tpRender();return;
+    }
   }
   box.innerHTML=`<div class="sec-head"><div class="sec-title">🏛️ TP अभिप्राय पत्र</div><div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn btn-sm" onclick="tpNew()">New</button><button class="btn btn-sm" onclick="tpStore()">💾 Save</button><button class="btn btn-gold" onclick="tpPrint()">🖨 Print / PDF</button></div></div>
   <div class="tp-grid"><div>
     <div class="tp-card"><h4 onclick="tpTog(this)">📄 अर्जदार व विषय<span class="ar">▼</span></h4><div class="eb"><div class="tp-f">
       <label>दिनांक</label><input type="date" id="tp-date" oninput="tpRender()">
-      <label>अर्जदार (श्री/श्रीमती/सौ.)</label><input id="tp-applicant" placeholder="पूर्ण नाव" oninput="tpRender()">
+      <label>मालक / अर्जदार — एकापेक्षा जास्त असल्यास + ने add करा</label>
+      <div id="tp-owners"></div>
+      <button type="button" class="btn btn-sm btn-s" onclick="tpAddOwner()" style="margin-bottom:9px">+ आणखी एक मालक</button>
+      <input type="hidden" id="tp-applicant">
       <label>मोबाईल नं.</label><input id="tp-mobile" placeholder="९८xxxxxxxx" oninput="tpRender()">
       <label>मोबाईल फाईल नं. (ऐच्छिक)</label><input id="tp-fileno" oninput="tpRender()">
       <label>विषय</label><input id="tp-purpose" value="बांधकाम परवानगी / एकत्रीकरण / विभागणी / लेआउट / TDR" oninput="tpRender()">
@@ -25381,6 +25539,13 @@ window.renderTPAbhiprayView=function(){
         <div><label>सब प्लॉट नं.</label><input id="tp-subplot" oninput="tpRender()"></div>
         <div><label>टी.पी. स्कीम नं.</label><input id="tp-tps" oninput="tpRender()"></div>
       </div>
+      <div class="tp-f2">
+        <div><label>एरिया / सोसायटी / लेआउट</label><input id="tp-areaname" oninput="tpRender()"></div>
+        <div><label>रोड / मार्ग</label><input id="tp-road" oninput="tpRender()"></div>
+        <div><label>गाव / पेठ</label><input id="tp-village" oninput="tpRender()"></div>
+        <div><label>तालुका</label><input id="tp-taluka" oninput="tpRender()"></div>
+        <div><label>जिल्हा</label><input id="tp-district" oninput="tpRender()" placeholder="सोलापूर"></div>
+      </div>
       <input type="hidden" id="tp-scheme"><input type="hidden" id="tp-cs"><input type="hidden" id="tp-sn"><input type="hidden" id="tp-allplot">
     </div></div></div>
     <div class="tp-card"><h4 onclick="tpTog(this)">👷 इंजिनिअर / आर्किटेक्ट<span class="ar">▼</span></h4><div class="eb"><div class="tp-f">
@@ -25390,18 +25555,18 @@ window.renderTPAbhiprayView=function(){
       <label>अतिरिक्त नोंद (ऐच्छिक)</label><textarea id="tp-extra" placeholder="आवश्यक असल्यास..." oninput="tpRender()"></textarea>
     </div></div></div>
   </div><div><div class="tp-pvbox"><div style="margin-bottom:9px;font-size:11px;color:var(--mut);font-weight:600">Preview — A4 Portrait</div><div id="tp-pv"></div></div></div></div>`;
-  tpDrawn=true;tpNew();
+  tpDrawn=true;tpNew(); try{if(typeof tpDrawOwners==='function')tpDrawOwners();}catch(e){}
 };
 window.tpTog=h=>h.parentElement.classList.toggle('cl');
 window.tpNew=()=>{
   const d=tq('date');if(d)d.value=tpToday();
-  ['applicant','mobile','fileno','peth','nagar','oldcts','newcts','gatno','surveyno','plotno','finalplot','subplot','tps','scheme','cs','sn','allplot','extra'].forEach(id=>{const e=tq(id);if(e)e.value=''});
+  ['applicant','mobile','fileno','peth','nagar','oldcts','newcts','gatno','surveyno','plotno','finalplot','subplot','tps','scheme','cs','sn','allplot','extra','areaname','road','village','taluka','district'].forEach(id=>{const e=tq(id);if(e)e.value=''});
   const purpose=tq('purpose');if(purpose)purpose.value='बांधकाम परवानगी / एकत्रीकरण / विभागणी / लेआउट / TDR';
   const en=tq('engname');if(en)en.value='Vijaykumar Prakash Edke';
   const el=tq('englic');if(el)el.value='STATE/R/2025/APL/21936';
   const em=tq('engmob');if(em)em.value='9175038900';
   var pv=tq('pv'); if(pv) pv.removeAttribute('data-tp-edited');
-  tpRender();
+  try{tpOwners=[''];if(typeof tpDrawOwners==='function')tpDrawOwners();}catch(e){} tpRender();
 };
 window.tpPrint=()=>{
   const body=tq('pv').innerHTML;const w=window.open('','_blank');if(!w)return alert('Pop-up blocked — allow pop-ups to print.');
@@ -25870,31 +26035,64 @@ window.switchView=function(v){
 })();
 </script>
 
-<script>
+<<script>
 (function(){
 let apDrawn=false;
+let apOwners=[''];
+Object.defineProperty(window,'apOwners',{get:function(){return apOwners;},set:function(v){apOwners=v;},configurable:true});
 const pq=id=>document.getElementById('ap-'+id);
 const pv=id=>{const e=pq(id);return e?e.value:''};
 const pe=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const apToday=()=>new Date().toISOString().slice(0,10);
 const apDmy=d=>{if(!d)return '';const p=String(d).split('-');return p.length===3?p[2]+' / '+p[1]+' / '+p[0]:d};
 
+function apOwnerNames(){
+  return apOwners.map(function(s){return String(s||'').trim();}).filter(Boolean);
+}
+function apOwnerText(){
+  var a=apOwnerNames();
+  if(!a.length) return '____________________________';
+  if(a.length===1) return pe(a[0]);
+  if(a.length===2) return pe(a[0])+' व '+pe(a[1]);
+  return a.slice(0,-1).map(pe).join(', ')+' व '+pe(a[a.length-1]);
+}
+function apOwnerPronoun(){
+  return apOwnerNames().length>1 ? 'आम्ही' : 'मी';
+}
+
+window.apDrawOwners=function(){
+  var box=pq('owners'); if(!box) return;
+  box.innerHTML=apOwners.map(function(o,i){
+    return '<div style="display:flex;gap:6px;align-items:center;margin-bottom:7px">'+
+      '<input class="fi" style="flex:1;margin-bottom:0" value="'+pe(o)+'" placeholder="मालक '+(i+1)+' चे पूर्ण नाव" oninput="apOwnerInput('+i+',this.value)">'+
+      '<button type="button" class="btn btn-sm btn-s" onclick="apRemoveOwner('+i+')" title="काढा" style="padding:6px 10px">×</button></div>';
+  }).join('');
+};
+window.apOwnerInput=function(i,v){ apOwners[i]=v; apRender(); };
+window.apAddOwner=function(){ apOwners.push(''); apDrawOwners(); apRender(); };
+window.apRemoveOwner=function(i){
+  if(apOwners.length<=1){ apOwners=['']; apDrawOwners(); apRender(); return; }
+  apOwners.splice(i,1); apDrawOwners(); apRender();
+};
+
 function apRender(){
   if(!apDrawn)return;
-  const applicant=pe(pv('applicant')||'____________________________');
+  const applicant=apOwnerText();
+  const pronoun=apOwnerPronoun();
   const addr=pe(pv('addr')||'____________________________');
   const contact=pe(pv('contact')||'________________');
   const city=pe(pv('city')||'सोलापूर');
-  const peth=pe(pv('peth')||'____________');
-  const nagar=pe(pv('nagar')||'____________');
-  const road=pe(pv('road')||'____________');
-  const oldsn=pe(pv('oldsn')||'________');
-  const newsn=pe(pv('newsn')||'________');
-  const tp=pe(pv('tp')||'________');
-  const finalplot=pe(pv('finalplot')||'________');
-  const subplot=pe(pv('subplot')||'________');
+  const peth=pe(pv('peth')||'');
+  const nagar=pe(pv('nagar')||'');
+  const road=pe(pv('road')||'');
+  const areaName=pe(pv('areaname')||'');
+  const village=pe(pv('village')||'');
+  const taluka=pe(pv('taluka')||'');
+  const district=pe(pv('district')||'');
   const action=pe(pv('action')||'बांधकाम परवानगी / एकत्रीकरण / विभागणी');
   const date=apDmy(pv('date'));
+  const names=apOwnerNames();
+  const sigNames=names.length?names:[''];
 
   const el=pq('pv');
   if(!el)return;
@@ -25903,14 +26101,26 @@ function apRender(){
     '<div class="aw-to">मा. आयुक्त,<br>सोलापूर महानगरपालिका, सोलापूर.</div>'+
     (function(){
       var bits=[];
-      if(peth||nagar) bits.push('शहर सोलापूर येथील'+(peth?' '+peth+' पेठ/नगर':'')+(nagar?' '+nagar:'')+(road?' '+road+' रोड':''));
-      else if(road) bits.push(road);
+      if(peth||nagar||village){
+        var loc='शहर सोलापूर येथील';
+        if(peth) loc+=' '+peth+' पेठ';
+        if(nagar) loc+=' '+nagar+(nagar.indexOf('नगर')>=0?'':' नगर');
+        if(village) loc+=' '+village;
+        if(road) loc+=' '+road+(road.indexOf('रोड')>=0?'':' रोड');
+        if(areaName) loc+=' '+areaName;
+        bits.push(loc);
+      } else {
+        if(areaName) bits.push(areaName);
+        if(road) bits.push(road);
+        if(village) bits.push(village);
+      }
       var nums=(typeof gsComposeSite==='function')?gsComposeSite(function(k){
         if(k==='tps') return pv('tps')||pv('tp')||'';
-        if(k==='surveyno') return pv('surveyno')||pv('oldsn')||'';
         return pv(k)||'';
       }):'';
       if(nums) bits.push(nums);
+      if(taluka) bits.push('ता- '+taluka);
+      if(district) bits.push(district);
       var core=bits.join(', ');
       return '<div class="aw-subject">विषय:- '+(core?core+' या जागेतील ':'')+action+' बाबत.</div>';
     })()+
@@ -25918,13 +26128,15 @@ function apRender(){
     '<div class="aw-meta"><b>रा. संपूर्ण पत्ता:-</b> '+addr+'</div>'+
     '<div class="aw-meta"><b>संपर्क क्र.:-</b> '+contact+'</div>'+
     '<div style="margin-top:18px">महोदय,</div>'+
-    '<p class="aw-sal">मी, '+applicant+', विषयांकित नमूद जागेतील बांधकाम परवानगी मिळणेकरीता म.न.पा. कडे प्रस्ताव सादर केला आहे. सदर जागेत <b>Architectural projection</b> दर्शविलेले असून ती बंदिस्त (Enclose) करणार नाही याची हमी या हमीपत्राद्वारे देत आहे.</p>'+
-    '<p class="aw-sal">तसेच चुकीची / खोटे अथवा दिशाभूल करणारी माहिती देणेकरीता भारतीय दंड संहिता १८६० मधील कलम १९९/२०० प्रमाणे होणाऱ्या कार्यवाहीस मी पात्र असेन तसेच यामुळे मला देणेत आलेली बांधकाम परवानगी UDCPR मधील तरतूद क्र. २.१५ अन्वये रद्द करणेचे अधिकार महानगरपालिकेस राहतील याची मला कल्पना आहे.</p>'+
-    '<p class="aw-sal">वरील प्रमाणे हमीपत्र मी विषयांकित जागेतील बांधकाम परवानगी मिळणेकरीता सादर केलेल्या प्रस्तावाकरिता लिहून देत आहे.</p>'+
+    '<p class="aw-sal">'+pronoun+', '+applicant+', विषयांकित नमूद जागेतील बांधकाम परवानगी मिळणेकरीता म.न.पा. कडे प्रस्ताव सादर केला आहे. सदर जागेत <b>Architectural projection</b> दर्शविलेले असून ती बंदिस्त (Enclose) करणार नाही याची हमी या हमीपत्राद्वारे देत आहे.</p>'+
+    '<p class="aw-sal">तसेच चुकीची / खोटे अथवा दिशाभूल करणारी माहिती देणेकरीता भारतीय दंड संहिता १८६० मधील कलम १९९/२०० प्रमाणे होणाऱ्या कार्यवाहीस '+pronoun+' पात्र असेन/असू तसेच यामुळे देणेत आलेली बांधकाम परवानगी UDCPR मधील तरतूद क्र. २.१५ अन्वये रद्द करणेचे अधिकार महानगरपालिकेस राहतील याची '+pronoun+' कल्पना आहे.</p>'+
+    '<p class="aw-sal">वरील प्रमाणे हमीपत्र '+pronoun+' विषयांकित जागेतील बांधकाम परवानगी मिळणेकरीता सादर केलेल्या प्रस्तावाकरिता लिहून देत आहे/आहोत.</p>'+
     '<div class="aw-sign"><div class="aw-signbox">'+
       '<div style="margin-bottom:8px">आपला,</div>'+
-      '<div class="aw-signline"><b>अर्जदार</b> ______________________________</div>'+
-      '<div style="margin-top:8px">'+applicant+'</div>'+
+      sigNames.map(function(n){
+        return '<div class="aw-signline" style="margin-top:18px"><b>अर्जदार</b> ______________________________</div>'+
+          '<div style="margin-top:4px">'+pe(n||'')+'</div>';
+      }).join('')+
       '<div class="aw-date"><b>दिनांक:</b> '+date+'</div>'+
       '<div><b>ठिकाण:</b> '+city+'</div>'+
     '</div></div>'+
@@ -25935,25 +26147,26 @@ window.apRender=function(){try{apRender();}catch(e){console.error(e);}};
 window.renderArchProjView=function(){
   const box=document.getElementById('archproj-body');
   if(!box)return;
-  if(apDrawn){if(!document.getElementById('ap-oldcts')){apDrawn=false;}else{apRender();return;}}
+  if(apDrawn){
+    if(!document.getElementById('ap-owners') || !document.getElementById('ap-oldcts')){ apDrawn=false; }
+    else { apRender(); return; }
+  }
   box.innerHTML=
     '<div class="sec-head"><div class="sec-title">🏗 Architectural Projection हमीपत्र</div>'+
     '<div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn btn-sm" onclick="apNew()">New</button>'+
-    '<button class="btn btn-sm" onclick="apStore()">💾 Save</button>'+
+    '<button class="btn btn-sm" onclick="apStore&&apStore()">💾 Save</button>'+
     '<button class="btn btn-gold" onclick="apPrint()">🖨 Print / PDF</button></div></div>'+
     '<div class="g2" style="align-items:start;gap:16px">'+
     '<div>'+
-      '<div class="card" style="margin-bottom:12px"><div class="card-head"><div class="card-title">अर्जदार</div></div><div class="card-body">'+
-        '<div class="fg"><label>अर्जदार (श्री/श्रीमती/सौ.)</label><input class="fi" id="ap-applicant" oninput="apRender()" placeholder="पूर्ण नाव"></div>'+
+      '<div class="card" style="margin-bottom:12px"><div class="card-head"><div class="card-title">अर्जदार / मालक</div></div><div class="card-body">'+
+        '<div class="fg"><label>मालकांची नावे — एकापेक्षा जास्त असल्यास + ने add करा</label><div id="ap-owners"></div>'+
+        '<button type="button" class="btn btn-sm btn-s" onclick="apAddOwner()" style="margin-bottom:10px">+ आणखी एक मालक</button></div>'+
         '<div class="fg"><label>संपूर्ण पत्ता</label><textarea class="fi" id="ap-addr" rows="2" oninput="apRender()" placeholder="पत्ता"></textarea></div>'+
         '<div class="form-row c2"><div class="fg"><label>संपर्क क्र.</label><input class="fi" id="ap-contact" oninput="apRender()"></div>'+
         '<div class="fg"><label>दिनांक</label><input class="fi" type="date" id="ap-date" oninput="apRender()"></div></div>'+
         '<div class="fg"><label>ठिकाण</label><input class="fi" id="ap-city" value="सोलापूर" oninput="apRender()"></div>'+
       '</div></div>'+
       '<div class="card"><div class="card-head"><div class="card-title">जागेचा तपशील</div></div><div class="card-body">'+
-        '<div class="form-row c2"><div class="fg"><label>पेठ</label><input class="fi" id="ap-peth" oninput="apRender()"></div>'+
-        '<div class="fg"><label>नगर</label><input class="fi" id="ap-nagar" oninput="apRender()"></div></div>'+
-        '<div class="fg"><label>रोड</label><input class="fi" id="ap-road" oninput="apRender()"></div>'+
         '<div class="form-row c2"><div class="fg"><label>जुना सि.स.नं.</label><input class="fi" id="ap-oldcts" oninput="apRender()"></div>'+
         '<div class="fg"><label>नवीन सि.स.नं.</label><input class="fi" id="ap-newcts" oninput="apRender()"></div></div>'+
         '<div class="form-row c2"><div class="fg"><label>गट नं.</label><input class="fi" id="ap-gatno" oninput="apRender()"></div>'+
@@ -25962,12 +26175,19 @@ window.renderArchProjView=function(){
         '<div class="fg"><label>फायनल प्लॉट नं.</label><input class="fi" id="ap-finalplot" oninput="apRender()"></div></div>'+
         '<div class="form-row c2"><div class="fg"><label>सब प्लॉट नं.</label><input class="fi" id="ap-subplot" oninput="apRender()"></div>'+
         '<div class="fg"><label>टी.पी. स्कीम नं.</label><input class="fi" id="ap-tps" oninput="apRender()"></div></div>'+
+        '<div class="fg"><label>एरिया / सोसायटी / लेआउट</label><input class="fi" id="ap-areaname" oninput="apRender()" placeholder="उदा. शिवशक्ती नगर"></div>'+
+        '<div class="fg"><label>रोड / मार्ग</label><input class="fi" id="ap-road" oninput="apRender()"></div>'+
+        '<div class="form-row c2"><div class="fg"><label>पेठ</label><input class="fi" id="ap-peth" oninput="apRender()"></div>'+
+        '<div class="fg"><label>नगर</label><input class="fi" id="ap-nagar" oninput="apRender()"></div></div>'+
+        '<div class="form-row c2"><div class="fg"><label>गाव / पेठ</label><input class="fi" id="ap-village" oninput="apRender()"></div>'+
+        '<div class="fg"><label>तालुका</label><input class="fi" id="ap-taluka" oninput="apRender()"></div></div>'+
+        '<div class="fg"><label>जिल्हा</label><input class="fi" id="ap-district" oninput="apRender()" placeholder="सोलापूर"></div>'+
         '<div class="fg"><label>विषय / बाबत</label><input class="fi" id="ap-action" value="बांधकाम परवानगी / एकत्रीकरण / विभागणी" oninput="apRender()"></div>'+
-        '<input type="hidden" id="ap-oldsn"><input type="hidden" id="ap-newsn"><input type="hidden" id="ap-tp">'+
+        '<input type="hidden" id="ap-applicant"><input type="hidden" id="ap-oldsn"><input type="hidden" id="ap-newsn"><input type="hidden" id="ap-tp">'+
       '</div></div>'+
     '</div>'+
     '<div><div style="margin-bottom:8px;font-size:11px;color:var(--mut);font-weight:600">Preview — A4</div>'+
-    '<div id="ap-pv" style="transform:scale(0.72);transform-origin:top left;width:210mm"></div></div>'+
+    '<div id="ap-pv" style="transform-origin:top left;width:210mm"></div></div>'+
     '</div>';
   apDrawn=true;
   apNew();
@@ -25975,9 +26195,11 @@ window.renderArchProjView=function(){
 
 window.apNew=function(){
   const d=pq('date');if(d)d.value=apToday();
-  ['applicant','addr','contact','peth','nagar','road','oldcts','newcts','gatno','surveyno','plotno','finalplot','subplot','tps','oldsn','newsn','tp'].forEach(function(id){const e=pq(id);if(e)e.value='';});
+  ['addr','contact','peth','nagar','road','oldcts','newcts','gatno','surveyno','plotno','finalplot','subplot','tps','areaname','village','taluka','district','oldsn','newsn','tp','applicant'].forEach(function(id){const e=pq(id);if(e)e.value='';});
   const city=pq('city');if(city)city.value='सोलापूर';
   const action=pq('action');if(action)action.value='बांधकाम परवानगी / एकत्रीकरण / विभागणी';
+  apOwners=[''];
+  if(typeof apDrawOwners==='function') apDrawOwners();
   apRender();
 };
 
