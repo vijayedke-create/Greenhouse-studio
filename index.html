@@ -31631,7 +31631,83 @@ window.renderLicCertView=function(){
     touchSession();
   };
   window.pvFilter = function(){
-    renderPassVault(true);
+    // Only refresh list — do NOT rebuild search input (keeps focus while typing)
+    if(typeof window.pvRenderList==='function') window.pvRenderList();
+    else renderPassVault(true);
+  };
+
+  window.pvRenderList = function(){
+    if(!isUnlocked()||!window._pvMaster) return;
+    touchSession();
+    var q = '';
+    var qEl = document.getElementById('pv-search');
+    if(qEl) q = qEl.value||'';
+    var list = loadEntries(window._pvMaster);
+    var filtered = list;
+    if(q){
+      var ql = q.toLowerCase();
+      filtered = list.filter(function(e){
+        return [e.title,e.username,e.url,e.notes,e.category].join(' ').toLowerCase().indexOf(ql)>=0;
+      });
+    }
+    var cats = {};
+    filtered.forEach(function(e){
+      var c = e.category || 'Other';
+      if(!cats[c]) cats[c]=[];
+      cats[c].push(e);
+    });
+    var catNames = Object.keys(cats).sort();
+    function esc(s){
+      return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+        return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];
+      });
+    }
+    function fmtDate(iso){
+      if(!iso) return '';
+      try{
+        var d=new Date(iso);
+        return d.toLocaleDateString('en-IN')+' '+d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+      }catch(e){ return iso; }
+    }
+    var cards = catNames.map(function(cat){
+      var rows = cats[cat].map(function(e){
+        return '<div class="pv-card" style="background:var(--surf);border:1px solid var(--bdr);border-radius:12px;padding:14px 16px;margin-bottom:10px">'+
+          '<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap">'+
+            '<div style="min-width:0;flex:1">'+
+              '<div style="font-weight:700;font-size:14px;color:var(--ink)">'+esc(e.title)+'</div>'+
+              (e.url?'<div style="font-size:11px;color:var(--mut);margin-top:2px"><a href="'+esc(e.url)+'" target="_blank" rel="noopener" style="color:var(--grn3)">'+esc(e.url)+'</a></div>':'')+
+            '</div>'+
+            '<div style="display:flex;gap:6px;flex-wrap:wrap">'+
+              '<button class="btn btn-sm btn-s" onclick="pvOpenForm(\''+e.id+'\')">✏️ Edit</button>'+
+              '<button class="btn btn-sm btn-s" style="color:var(--red)" onclick="pvDelete(\''+e.id+'\')">🗑</button>'+
+            '</div>'+
+          '</div>'+
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">'+
+            '<div style="background:var(--surf2);border-radius:8px;padding:10px">'+
+              '<div style="font-size:10px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em">ID / Username</div>'+
+              '<div style="font-size:13px;margin-top:4px;word-break:break-all">'+esc(e.username||'—')+'</div>'+
+              '<button class="btn btn-sm btn-s" style="margin-top:6px" onclick="pvCopy(\''+e.id+'\',\'user\')">📋 Copy ID</button>'+
+            '</div>'+
+            '<div style="background:var(--surf2);border-radius:8px;padding:10px">'+
+              '<div style="font-size:10px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em">Password</div>'+
+              '<div id="pv-pass-'+e.id+'" data-shown="0" style="font-size:13px;margin-top:4px;font-family:monospace;letter-spacing:1px">••••••••</div>'+
+              '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">'+
+                '<button class="btn btn-sm btn-s" id="pv-eye-'+e.id+'" onclick="pvTogglePass(\''+e.id+'\')">👁 View</button>'+
+                '<button class="btn btn-sm btn-s" onclick="pvCopy(\''+e.id+'\',\'pass\')">📋 Copy</button>'+
+              '</div>'+
+            '</div>'+
+          '</div>'+
+          (e.notes?'<div style="font-size:12px;color:var(--mut);margin-top:10px;line-height:1.45">'+esc(e.notes)+'</div>':'')+
+          '<div style="font-size:10px;color:var(--mut);margin-top:8px">Updated: '+esc(fmtDate(e.updated||e.created))+'</div>'+
+        '</div>';
+      }).join('');
+      return '<div style="margin-bottom:18px"><div style="font-size:11px;font-weight:700;color:var(--mut);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px">'+esc(cat)+' · '+cats[cat].length+'</div>'+rows+'</div>';
+    }).join('') || '<div style="text-align:center;padding:40px;color:var(--mut)">काही सापडले नाही</div>';
+
+    var box = document.getElementById('pv-list');
+    if(box) box.innerHTML = cards;
+    var cnt = document.getElementById('pv-count');
+    if(cnt) cnt.textContent = list.length+' saved · showing '+filtered.length+' · auto-lock '+sessionMins+' min';
   };
 
   function fmtDate(iso){
@@ -31777,10 +31853,10 @@ root.innerHTML =
           '<button class="btn btn-sm btn-s" onclick="pvLock()">🔒 Lock</button>'+
         '</div></div>'+
       '<div style="margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">'+
-        '<input id="pv-search" class="fi" style="flex:1;min-width:200px;padding:9px 12px" placeholder="🔍 Website, ID, category शोधा…" value="'+esc(q)+'" oninput="pvFilter()">'+
-        '<span style="font-size:12px;color:var(--mut)">'+list.length+' saved · auto-lock '+sessionMins+' min</span>'+
+        '<input id="pv-search" class="fi" style="flex:1;min-width:200px;padding:9px 12px" placeholder="🔍 Website, ID, category शोधा…" value="'+esc(q)+'" oninput="pvFilter()" autocomplete="off">'+
+        '<span id="pv-count" style="font-size:12px;color:var(--mut)">'+list.length+' saved · auto-lock '+sessionMins+' min</span>'+
       '</div>'+
-      cards + formHtml;
+      '<div id="pv-list">'+cards+'</div>'+formHtml;
 
     // form show helper
     window.pvOpenForm = function(id){
