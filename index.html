@@ -31736,38 +31736,39 @@ window.renderLicCertView=function(){
     }).join('') || '<div style="text-align:center;padding:40px;color:var(--mut)">अजून entries नाहीत — <b>+ Add New</b> दाबा</div>';
 
     var formHtml =
-      '<div id="pv-form-wrap" style="display:none;position:fixed;inset:0;z-index:99950;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px">'+
-        '<div style="background:var(--surf);border-radius:16px;max-width:480px;width:100%;padding:22px;border:1px solid var(--bdr);max-height:90vh;overflow:auto">'+
-          '<div id="pv-form-title" style="font-weight:700;font-size:15px;margin-bottom:14px">➕ New entry</div>'+
-          '<label style="font-size:12px;font-weight:700;color:var(--ink)">कशासाठी? / Title <span style="color:#c0392b">* आवश्यक</span></label>'+
-          '<input id="pv-f-title" class="fi" style="width:100%;margin:4px 0 10px;padding:10px;border:1.5px solid var(--gold)" placeholder="उदा. Gmail, MahaBhulekh, SBI NetBanking, BPMS">'+
-          '<div style="font-size:10px;color:var(--mut);margin:-6px 0 10px">ही entry ओळखण्यासाठी नाव — password नाही</div>'+
+      '<div id="pv-form-wrap" style="display:none;position:fixed;inset:0;z-index:99950;background:rgba(0,0,0,.5);align-items:center;justify-content:center;padding:12px;overflow:auto">'+
+        '<div id="pv-form-card" style="background:var(--surf,#fffcf7);border-radius:16px;max-width:460px;width:100%;padding:20px;border:1px solid var(--bdr);margin:auto;box-shadow:0 20px 50px rgba(0,0,0,.25)">'+
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">'+
+            '<div id="pv-form-title" style="font-weight:800;font-size:16px">➕ New entry</div>'+
+            '<button type="button" onclick="pvCloseForm()" style="border:none;background:var(--surf2);width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:16px">✕</button>'+
+          '</div>'+
+          '<div style="background:#fff8e6;border:1.5px solid #c9a84c;border-radius:10px;padding:12px;margin-bottom:14px">'+
+            '<label style="font-size:12px;font-weight:800;color:#1a3a2a;display:block;margin-bottom:6px">① कशासाठी? / TITLE <span style="color:#c0392b">* आवश्यक</span></label>'+
+            '<input id="pv-f-title" class="fi" style="width:100%;padding:12px;font-size:15px;font-weight:600;border:1.5px solid #c9a84c;border-radius:8px;background:#fff" placeholder="उदा. Gmail · MahaBhulekh · SBI Bank · BPMS">'+
+            '<div style="font-size:11px;color:#7a5a00;margin-top:6px">Website / portal चे नाव इथे लिहा (password नाही)</div>'+
+          '</div>'+
           '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+
             '<div><label style="font-size:11px;font-weight:600;color:var(--mut)">Category</label>'+
             '<select id="pv-f-cat" class="fi" style="width:100%;margin:4px 0 10px;padding:9px">'+
               '<option>Website</option><option>Bank</option><option>Gov Portal</option><option>Email</option><option>Social</option><option>Software</option><option>Other</option>'+
             '</select></div>'+
-            '<div><label style="font-size:11px;font-weight:600;color:var(--mut)">Website URL (optional)</label>'+
+            '<div><label style="font-size:11px;font-weight:600;color:var(--mut)">Website URL</label>'+
             '<input id="pv-f-url" class="fi" style="width:100%;margin:4px 0 10px;padding:9px" placeholder="https://"></div>'+
           '</div>'+
-          '<label style="font-size:11px;font-weight:600;color:var(--mut)">ID / Username / Email</label>'+
-          '<input id="pv-f-user" class="fi" style="width:100%;margin:4px 0 10px;padding:9px" placeholder="login id">'+
-          '<label style="font-size:11px;font-weight:600;color:var(--mut)">Password</label>'+
+          '<label style="font-size:11px;font-weight:600;color:var(--mut)">② ID / Username / Email</label>'+
+          '<input id="pv-f-user" class="fi" style="width:100%;margin:4px 0 10px;padding:9px" placeholder="login id / email">'+
+          '<label style="font-size:11px;font-weight:600;color:var(--mut)">③ Password</label>'+
           '<input id="pv-f-pass" class="fi" type="text" style="width:100%;margin:4px 0 10px;padding:9px;font-family:monospace" placeholder="password">'+
-          '<label style="font-size:11px;font-weight:600;color:var(--mut)">Notes</label>'+
+          '<label style="font-size:11px;font-weight:600;color:var(--mut)">Notes (optional)</label>'+
           '<textarea id="pv-f-notes" class="fi" rows="2" style="width:100%;margin:4px 0 14px;padding:9px" placeholder="security question / extra info"></textarea>'+
           '<div style="display:flex;gap:8px">'+
-            '<button class="btn btn-p" style="flex:1" onclick="pvSaveEntry()">💾 Save</button>'+
-            '<button class="btn btn-s" style="flex:1" onclick="pvCloseForm()">Cancel</button>'+
+            '<button type="button" class="btn btn-p" style="flex:1" onclick="pvSaveEntry()">💾 Save</button>'+
+            '<button type="button" class="btn btn-s" style="flex:1" onclick="pvCloseForm()">Cancel</button>'+
           '</div>'+
         '</div>'+
       '</div>';
 
-    // Fix form display - use class and proper show
-    formHtml = formHtml.replace('style="display:none;position:fixed;inset:0;z-index:99950;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px"',
-      'style="display:none;position:fixed;inset:0;z-index:99950;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:16px"');
-
-    root.innerHTML =
+root.innerHTML =
       '<div class="sec-head"><div class="sec-title">🔐 Password Vault</div>'+
         '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
           '<button class="btn btn-sm btn-gold" onclick="pvOpenForm()">+ Add New</button>'+
@@ -31796,6 +31797,11 @@ window.renderLicCertView=function(){
       document.getElementById('pv-f-cat').value = e ? (e.category||'Website') : 'Website';
       document.getElementById('pv-form-title').textContent = e ? '✏️ Edit entry' : '➕ New entry';
       wrap.style.display = 'flex';
+      try{ wrap.scrollTop = 0; }catch(e){}
+      setTimeout(function(){
+        var t=document.getElementById('pv-f-title');
+        if(t){ t.focus(); try{ t.scrollIntoView({block:'center'}); }catch(e){} }
+      }, 50);
     };
     window.pvCloseForm = function(){
       editId=null;
