@@ -11999,401 +11999,6 @@ ${!pendingProjs.length?'<tr><td colspan="6" style="text-align:center;color:#6b72
 <div class="footer"><span>${officeInfo.name||'Greenhouse Studio'} · Analytics Report · ${date}</span><span>Confidential</span></div>
 <script>window.onload=()=>window.print()<\/script>
 
-<script>
-/* ══════════════════════════════════════════════════════════════
-   PASSWORD VAULT — local encrypted-at-rest (XOR+master PIN hash)
-══════════════════════════════════════════════════════════════ */
-(function(){
-  var STORE_KEY = 'gs_pass_vault_v1';
-  var META_KEY = 'gs_pass_vault_meta';
-  var unlocked = false;
-  var unlockUntil = 0;
-  var sessionMins = 15;
-  var editId = null;
-
-  function toast(m){
-    if(typeof toastOk==='function') return toastOk(m);
-    if(typeof showOk==='function') return showOk(m);
-    if(typeof showToast==='function') return showToast(m);
-  }
-  function esc(s){
-    return String(s==null?'':s).replace(/[&<>"']/g,function(c){
-      return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];
-    });
-  }
-
-  // Simple hash (not crypto-grade; browser-only local deterrent)
-  async function sha256(str){
-    try{
-      var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-      return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
-    }catch(e){
-      // fallback
-      var h=0; for(var i=0;i<str.length;i++){ h=((h<<5)-h)+str.charCodeAt(i); h|=0; }
-      return 'fb_'+Math.abs(h).toString(16)+'_'+str.length;
-    }
-  }
-
-  function xorCrypt(text, key){
-    text = String(text||''); key = String(key||'vault');
-    var out = [];
-    for(var i=0;i<text.length;i++){
-      out.push(String.fromCharCode(text.charCodeAt(i) ^ key.charCodeAt(i % key.length)));
-    }
-    return out.join('');
-  }
-  function b64e(s){ try{ return btoa(unescape(encodeURIComponent(s))); }catch(e){ return btoa(s); } }
-  function b64d(s){ try{ return decodeURIComponent(escape(atob(s))); }catch(e){ try{ return atob(s); }catch(e2){ return ''; } } }
-
-  function loadMeta(){
-    try{ return JSON.parse(localStorage.getItem(META_KEY)||'null') || {}; }catch(e){ return {}; }
-  }
-  function saveMeta(m){ try{ localStorage.setItem(META_KEY, JSON.stringify(m)); }catch(e){} }
-
-  function loadEntries(masterKey){
-    try{
-      var raw = localStorage.getItem(STORE_KEY);
-      if(!raw) return [];
-      var json = xorCrypt(b64d(raw), masterKey);
-      var arr = JSON.parse(json);
-      return Array.isArray(arr) ? arr : [];
-    }catch(e){ return []; }
-  }
-  function saveEntries(list, masterKey){
-    var json = JSON.stringify(list||[]);
-    var enc = b64e(xorCrypt(json, masterKey));
-    try{ localStorage.setItem(STORE_KEY, enc); }catch(e){ alert('Save failed — storage full?'); }
-  }
-
-  function isUnlocked(){
-    if(!unlocked) return false;
-    if(Date.now() > unlockUntil){ unlocked=false; return false; }
-    return true;
-  }
-  function touchSession(){
-    unlockUntil = Date.now() + sessionMins*60*1000;
-  }
-
-  window.pvLock = function(){
-    unlocked=false; unlockUntil=0; window._pvMaster=null; editId=null;
-    renderPassVault();
-    toast('Vault locked');
-  };
-
-  window.pvSetupMaster = async function(){
-    var p1 = (document.getElementById('pv-setup1')||{}).value||'';
-    var p2 = (document.getElementById('pv-setup2')||{}).value||'';
-    if(p1.length < 4){ alert('Master password किमान 4 अक्षरे'); return; }
-    if(p1 !== p2){ alert('दोन्ही password match होत नाहीत'); return; }
-    var h = await sha256(p1 + '|gs_vault');
-    saveMeta({hash:h, created:new Date().toISOString()});
-    window._pvMaster = p1;
-    unlocked=true; touchSession();
-    saveEntries([], p1);
-    toast('Master password set ✓');
-    renderPassVault();
-  };
-
-  window.pvUnlock = async function(){
-    var p = (document.getElementById('pv-unlock')||{}).value||'';
-    if(!p){ alert('Password टाका'); return; }
-    var meta = loadMeta();
-    var h = await sha256(p + '|gs_vault');
-    if(h !== meta.hash){
-      alert('❌ चुकीचा master password');
-      return;
-    }
-    window._pvMaster = p;
-    unlocked=true; touchSession();
-    renderPassVault();
-  };
-
-  window.pvChangeMaster = async function(){
-    if(!isUnlocked() || !window._pvMaster){ alert('आधी unlock करा'); return; }
-    var oldP = prompt('सध्याचा master password:');
-    if(oldP !== window._pvMaster){ alert('चुकीचा password'); return; }
-    var n1 = prompt('नवीन master password (min 4):');
-    if(!n1 || n1.length<4) return;
-    var n2 = prompt('नवीन password पुन्हा:');
-    if(n1!==n2){ alert('Match होत नाही'); return; }
-    var list = loadEntries(window._pvMaster);
-    var h = await sha256(n1 + '|gs_vault');
-    saveMeta({hash:h, created:(loadMeta().created||new Date().toISOString()), changed:new Date().toISOString()});
-    window._pvMaster = n1;
-    saveEntries(list, n1);
-    touchSession();
-    toast('Master password बदलला ✓');
-  };
-
-  function uid(){ return 'PV-'+Date.now()+'-'+Math.random().toString(36).slice(2,7); }
-
-  window.pvOpenForm = function(id){
-    if(!isUnlocked()){ renderPassVault(); return; }
-    editId = id || null;
-    var list = loadEntries(window._pvMaster);
-    var e = id ? list.find(function(x){return x.id===id;}) : null;
-    document.getElementById('pv-form-wrap').style.display = 'block';
-    document.getElementById('pv-f-title').value = e ? (e.title||'') : '';
-    document.getElementById('pv-f-user').value = e ? (e.username||'') : '';
-    document.getElementById('pv-f-pass').value = e ? (e.password||'') : '';
-    document.getElementById('pv-f-url').value = e ? (e.url||'') : '';
-    document.getElementById('pv-f-notes').value = e ? (e.notes||'') : '';
-    document.getElementById('pv-f-cat').value = e ? (e.category||'Website') : 'Website';
-    document.getElementById('pv-form-title').textContent = e ? '✏️ Edit entry' : '➕ New entry';
-    try{ document.getElementById('pv-f-title').focus(); }catch(err){}
-  };
-  window.pvCloseForm = function(){
-    editId=null;
-    var w=document.getElementById('pv-form-wrap');
-    if(w) w.style.display='none';
-  };
-  window.pvSaveEntry = function(){
-    if(!isUnlocked()||!window._pvMaster) return;
-    var title = (document.getElementById('pv-f-title').value||'').trim();
-    var username = (document.getElementById('pv-f-user').value||'').trim();
-    var password = (document.getElementById('pv-f-pass').value||'');
-    var url = (document.getElementById('pv-f-url').value||'').trim();
-    var notes = (document.getElementById('pv-f-notes').value||'').trim();
-    var category = (document.getElementById('pv-f-cat').value||'Website').trim();
-    if(!title){ alert('कशासाठी? (Title) आवश्यक'); return; }
-    if(!username && !password){ alert('ID किंवा Password टाका'); return; }
-    var list = loadEntries(window._pvMaster);
-    if(editId){
-      var e = list.find(function(x){return x.id===editId;});
-      if(e){
-        e.title=title; e.username=username; e.password=password;
-        e.url=url; e.notes=notes; e.category=category;
-        e.updated=new Date().toISOString();
-      }
-    } else {
-      list.unshift({
-        id:uid(), title:title, username:username, password:password,
-        url:url, notes:notes, category:category,
-        created:new Date().toISOString(), updated:new Date().toISOString()
-      });
-    }
-    saveEntries(list, window._pvMaster);
-    touchSession();
-    pvCloseForm();
-    renderPassVault();
-    toast('Saved ✓');
-  };
-  window.pvDelete = function(id){
-    if(!isUnlocked()||!window._pvMaster) return;
-    if(!confirm('ही entry delete करायची?')) return;
-    var list = loadEntries(window._pvMaster).filter(function(x){return x.id!==id;});
-    saveEntries(list, window._pvMaster);
-    touchSession();
-    renderPassVault();
-    toast('Deleted');
-  };
-  window.pvTogglePass = function(id){
-    if(!isUnlocked()) return;
-    var el = document.getElementById('pv-pass-'+id);
-    var btn = document.getElementById('pv-eye-'+id);
-    if(!el) return;
-    if(el.getAttribute('data-shown')==='1'){
-      el.textContent = '••••••••';
-      el.setAttribute('data-shown','0');
-      if(btn) btn.textContent = '👁 View';
-    } else {
-      var list = loadEntries(window._pvMaster);
-      var e = list.find(function(x){return x.id===id;});
-      el.textContent = e ? (e.password||'') : '';
-      el.setAttribute('data-shown','1');
-      if(btn) btn.textContent = '🙈 Hide';
-    }
-    touchSession();
-  };
-  window.pvCopy = function(id, field){
-    if(!isUnlocked()) return;
-    var list = loadEntries(window._pvMaster);
-    var e = list.find(function(x){return x.id===id;});
-    if(!e) return;
-    var val = field==='pass' ? e.password : e.username;
-    if(!val){ toast('रिकामे'); return; }
-    if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(val).then(function(){ toast('Copied ✓'); }).catch(function(){ prompt('Copy:', val); });
-    } else {
-      prompt('Copy:', val);
-    }
-    touchSession();
-  };
-  window.pvFilter = function(){
-    renderPassVault(true);
-  };
-
-  function fmtDate(iso){
-    if(!iso) return '';
-    try{
-      var d=new Date(iso);
-      return d.toLocaleDateString('en-IN')+' '+d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
-    }catch(e){ return iso; }
-  }
-
-  window.renderPassVault = function(keepForm){
-    var root = document.getElementById('pv-root');
-    if(!root) return;
-    var meta = loadMeta();
-    var hasMaster = !!(meta && meta.hash);
-
-    // Setup screen
-    if(!hasMaster){
-      root.innerHTML =
-        '<div class="sec-head"><div class="sec-title">🔐 Password Vault</div></div>'+
-        '<div style="max-width:440px;margin:24px auto;padding:28px;background:var(--surf);border:1px solid var(--bdr);border-radius:16px;box-shadow:var(--sh)">'+
-          '<div style="font-size:15px;font-weight:700;margin-bottom:8px">Master Password सेट करा</div>'+
-          '<p style="font-size:12px;color:var(--mut);line-height:1.55;margin-bottom:16px">सर्व website ID/password या PIN/password ने लॉक होतील. <b>हे विसरू नका</b> — reset करता येत नाही (data wipe होते).</p>'+
-          '<label style="font-size:11px;font-weight:600;color:var(--mut)">Master Password</label>'+
-          '<input id="pv-setup1" type="password" class="fi" style="width:100%;margin:6px 0 12px;padding:10px" placeholder="किमान 4 अक्षरे">'+
-          '<label style="font-size:11px;font-weight:600;color:var(--mut)">Confirm</label>'+
-          '<input id="pv-setup2" type="password" class="fi" style="width:100%;margin:6px 0 16px;padding:10px" placeholder="पुन्हा टाका" onkeydown="if(event.key===\'Enter\')pvSetupMaster()">'+
-          '<button class="btn btn-p" style="width:100%" onclick="pvSetupMaster()">🔒 Vault तयार करा</button>'+
-        '</div>';
-      return;
-    }
-
-    // Unlock screen
-    if(!isUnlocked()){
-      root.innerHTML =
-        '<div class="sec-head"><div class="sec-title">🔐 Password Vault</div></div>'+
-        '<div style="max-width:400px;margin:40px auto;padding:28px;background:var(--surf);border:1px solid var(--bdr);border-radius:16px;text-align:center">'+
-          '<div style="font-size:42px;margin-bottom:10px">🔒</div>'+
-          '<div style="font-size:15px;font-weight:700;margin-bottom:6px">Vault Locked</div>'+
-          '<p style="font-size:12px;color:var(--mut);margin-bottom:16px">Password बघण्यासाठी / edit साठी master password टाका</p>'+
-          '<input id="pv-unlock" type="password" class="fi" style="width:100%;padding:12px;margin-bottom:12px;text-align:center;font-size:16px;letter-spacing:2px" placeholder="Master password" onkeydown="if(event.key===\'Enter\')pvUnlock()">'+
-          '<button class="btn btn-p" style="width:100%" onclick="pvUnlock()">Unlock</button>'+
-        '</div>';
-      setTimeout(function(){ var e=document.getElementById('pv-unlock'); if(e) e.focus(); }, 100);
-      return;
-    }
-
-    touchSession();
-    var q = '';
-    var qEl = document.getElementById('pv-search');
-    if(keepForm && qEl) q = qEl.value||'';
-    var list = loadEntries(window._pvMaster);
-    var filtered = list;
-    if(q){
-      var ql = q.toLowerCase();
-      filtered = list.filter(function(e){
-        return [e.title,e.username,e.url,e.notes,e.category].join(' ').toLowerCase().indexOf(ql)>=0;
-      });
-    }
-    // group by category
-    var cats = {};
-    filtered.forEach(function(e){
-      var c = e.category || 'Other';
-      if(!cats[c]) cats[c]=[];
-      cats[c].push(e);
-    });
-    var catNames = Object.keys(cats).sort();
-
-    var cards = catNames.map(function(cat){
-      var rows = cats[cat].map(function(e){
-        return '<div class="pv-card" style="background:var(--surf);border:1px solid var(--bdr);border-radius:12px;padding:14px 16px;margin-bottom:10px">'+
-          '<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap">'+
-            '<div style="min-width:0;flex:1">'+
-              '<div style="font-weight:700;font-size:14px;color:var(--ink)">'+esc(e.title)+'</div>'+
-              (e.url?'<div style="font-size:11px;color:var(--mut);margin-top:2px"><a href="'+esc(e.url)+'" target="_blank" rel="noopener" style="color:var(--grn3)">'+esc(e.url)+'</a></div>':'')+
-            '</div>'+
-            '<div style="display:flex;gap:6px;flex-wrap:wrap">'+
-              '<button class="btn btn-sm btn-s" onclick="pvOpenForm(\''+e.id+'\')">✏️ Edit</button>'+
-              '<button class="btn btn-sm btn-s" style="color:var(--red)" onclick="pvDelete(\''+e.id+'\')">🗑</button>'+
-            '</div>'+
-          '</div>'+
-          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">'+
-            '<div style="background:var(--surf2);border-radius:8px;padding:10px">'+
-              '<div style="font-size:10px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em">ID / Username</div>'+
-              '<div style="font-size:13px;margin-top:4px;word-break:break-all">'+esc(e.username||'—')+'</div>'+
-              '<button class="btn btn-sm btn-s" style="margin-top:6px" onclick="pvCopy(\''+e.id+'\',\'user\')">📋 Copy ID</button>'+
-            '</div>'+
-            '<div style="background:var(--surf2);border-radius:8px;padding:10px">'+
-              '<div style="font-size:10px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em">Password</div>'+
-              '<div id="pv-pass-'+e.id+'" data-shown="0" style="font-size:13px;margin-top:4px;font-family:monospace;letter-spacing:1px">••••••••</div>'+
-              '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">'+
-                '<button class="btn btn-sm btn-s" id="pv-eye-'+e.id+'" onclick="pvTogglePass(\''+e.id+'\')">👁 View</button>'+
-                '<button class="btn btn-sm btn-s" onclick="pvCopy(\''+e.id+'\',\'pass\')">📋 Copy</button>'+
-              '</div>'+
-            '</div>'+
-          '</div>'+
-          (e.notes?'<div style="font-size:12px;color:var(--mut);margin-top:10px;line-height:1.45">'+esc(e.notes)+'</div>':'')+
-          '<div style="font-size:10px;color:var(--mut);margin-top:8px">Updated: '+esc(fmtDate(e.updated||e.created))+'</div>'+
-        '</div>';
-      }).join('');
-      return '<div style="margin-bottom:18px"><div style="font-size:11px;font-weight:700;color:var(--mut);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px">'+esc(cat)+' · '+cats[cat].length+'</div>'+rows+'</div>';
-    }).join('') || '<div style="text-align:center;padding:40px;color:var(--mut)">अजून entries नाहीत — <b>+ Add New</b> दाबा</div>';
-
-    var formHtml =
-      '<div id="pv-form-wrap" style="display:none;position:fixed;inset:0;z-index:99950;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px">'+
-        '<div style="background:var(--surf);border-radius:16px;max-width:480px;width:100%;padding:22px;border:1px solid var(--bdr);max-height:90vh;overflow:auto">'+
-          '<div id="pv-form-title" style="font-weight:700;font-size:15px;margin-bottom:14px">➕ New entry</div>'+
-          '<label style="font-size:11px;font-weight:600;color:var(--mut)">कशासाठी? (Website / Bank / Portal)</label>'+
-          '<input id="pv-f-title" class="fi" style="width:100%;margin:4px 0 10px;padding:9px" placeholder="उदा. MahaBhulekh / Gmail / Bank Netbanking">'+
-          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+
-            '<div><label style="font-size:11px;font-weight:600;color:var(--mut)">Category</label>'+
-            '<select id="pv-f-cat" class="fi" style="width:100%;margin:4px 0 10px;padding:9px">'+
-              '<option>Website</option><option>Bank</option><option>Gov Portal</option><option>Email</option><option>Social</option><option>Software</option><option>Other</option>'+
-            '</select></div>'+
-            '<div><label style="font-size:11px;font-weight:600;color:var(--mut)">Website URL (optional)</label>'+
-            '<input id="pv-f-url" class="fi" style="width:100%;margin:4px 0 10px;padding:9px" placeholder="https://"></div>'+
-          '</div>'+
-          '<label style="font-size:11px;font-weight:600;color:var(--mut)">ID / Username / Email</label>'+
-          '<input id="pv-f-user" class="fi" style="width:100%;margin:4px 0 10px;padding:9px" placeholder="login id">'+
-          '<label style="font-size:11px;font-weight:600;color:var(--mut)">Password</label>'+
-          '<input id="pv-f-pass" class="fi" type="text" style="width:100%;margin:4px 0 10px;padding:9px;font-family:monospace" placeholder="password">'+
-          '<label style="font-size:11px;font-weight:600;color:var(--mut)">Notes</label>'+
-          '<textarea id="pv-f-notes" class="fi" rows="2" style="width:100%;margin:4px 0 14px;padding:9px" placeholder="security question / extra info"></textarea>'+
-          '<div style="display:flex;gap:8px">'+
-            '<button class="btn btn-p" style="flex:1" onclick="pvSaveEntry()">💾 Save</button>'+
-            '<button class="btn btn-s" style="flex:1" onclick="pvCloseForm()">Cancel</button>'+
-          '</div>'+
-        '</div>'+
-      '</div>';
-
-    // Fix form display - use class and proper show
-    formHtml = formHtml.replace('style="display:none;position:fixed;inset:0;z-index:99950;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px"',
-      'style="display:none;position:fixed;inset:0;z-index:99950;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:16px"');
-
-    root.innerHTML =
-      '<div class="sec-head"><div class="sec-title">🔐 Password Vault</div>'+
-        '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
-          '<button class="btn btn-sm btn-gold" onclick="pvOpenForm()">+ Add New</button>'+
-          '<button class="btn btn-sm btn-s" onclick="pvChangeMaster()">🔑 Change Master</button>'+
-          '<button class="btn btn-sm btn-s" onclick="pvLock()">🔒 Lock</button>'+
-        '</div></div>'+
-      '<div style="margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">'+
-        '<input id="pv-search" class="fi" style="flex:1;min-width:200px;padding:9px 12px" placeholder="🔍 Website, ID, category शोधा…" value="'+esc(q)+'" oninput="pvFilter()">'+
-        '<span style="font-size:12px;color:var(--mut)">'+list.length+' saved · auto-lock '+sessionMins+' min</span>'+
-      '</div>'+
-      cards + formHtml;
-
-    // form show helper
-    window.pvOpenForm = function(id){
-      if(!isUnlocked()){ renderPassVault(); return; }
-      editId = id || null;
-      var list2 = loadEntries(window._pvMaster);
-      var e = id ? list2.find(function(x){return x.id===id;}) : null;
-      var wrap = document.getElementById('pv-form-wrap');
-      if(!wrap){ renderPassVault(); return; }
-      document.getElementById('pv-f-title').value = e ? (e.title||'') : '';
-      document.getElementById('pv-f-user').value = e ? (e.username||'') : '';
-      document.getElementById('pv-f-pass').value = e ? (e.password||'') : '';
-      document.getElementById('pv-f-url').value = e ? (e.url||'') : '';
-      document.getElementById('pv-f-notes').value = e ? (e.notes||'') : '';
-      document.getElementById('pv-f-cat').value = e ? (e.category||'Website') : 'Website';
-      document.getElementById('pv-form-title').textContent = e ? '✏️ Edit entry' : '➕ New entry';
-      wrap.style.display = 'flex';
-    };
-    window.pvCloseForm = function(){
-      editId=null;
-      var w=document.getElementById('pv-form-wrap');
-      if(w) w.style.display='none';
-    };
-  };
-})();
-</script>
-
 </body></html>`);
   w.document.close();
 }
@@ -27126,7 +26731,7 @@ window.switchView=function(v){
 })();
 </script>
 
-<<script>
+<script>
 (function(){
 let apDrawn=false;
 let apOwners=[''];
@@ -31786,6 +31391,401 @@ window.renderLicCertView=function(){
   }
   setInterval(forceSave, 30000);
   window.addEventListener('beforeunload', forceSave);
+})();
+</script>
+
+<script>
+/* ══════════════════════════════════════════════════════════════
+   PASSWORD VAULT — local encrypted-at-rest (XOR+master PIN hash)
+══════════════════════════════════════════════════════════════ */
+(function(){
+  var STORE_KEY = 'gs_pass_vault_v1';
+  var META_KEY = 'gs_pass_vault_meta';
+  var unlocked = false;
+  var unlockUntil = 0;
+  var sessionMins = 15;
+  var editId = null;
+
+  function toast(m){
+    if(typeof toastOk==='function') return toastOk(m);
+    if(typeof showOk==='function') return showOk(m);
+    if(typeof showToast==='function') return showToast(m);
+  }
+  function esc(s){
+    return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+      return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];
+    });
+  }
+
+  // Simple hash (not crypto-grade; browser-only local deterrent)
+  async function sha256(str){
+    try{
+      var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
+    }catch(e){
+      // fallback
+      var h=0; for(var i=0;i<str.length;i++){ h=((h<<5)-h)+str.charCodeAt(i); h|=0; }
+      return 'fb_'+Math.abs(h).toString(16)+'_'+str.length;
+    }
+  }
+
+  function xorCrypt(text, key){
+    text = String(text||''); key = String(key||'vault');
+    var out = [];
+    for(var i=0;i<text.length;i++){
+      out.push(String.fromCharCode(text.charCodeAt(i) ^ key.charCodeAt(i % key.length)));
+    }
+    return out.join('');
+  }
+  function b64e(s){ try{ return btoa(unescape(encodeURIComponent(s))); }catch(e){ return btoa(s); } }
+  function b64d(s){ try{ return decodeURIComponent(escape(atob(s))); }catch(e){ try{ return atob(s); }catch(e2){ return ''; } } }
+
+  function loadMeta(){
+    try{ return JSON.parse(localStorage.getItem(META_KEY)||'null') || {}; }catch(e){ return {}; }
+  }
+  function saveMeta(m){ try{ localStorage.setItem(META_KEY, JSON.stringify(m)); }catch(e){} }
+
+  function loadEntries(masterKey){
+    try{
+      var raw = localStorage.getItem(STORE_KEY);
+      if(!raw) return [];
+      var json = xorCrypt(b64d(raw), masterKey);
+      var arr = JSON.parse(json);
+      return Array.isArray(arr) ? arr : [];
+    }catch(e){ return []; }
+  }
+  function saveEntries(list, masterKey){
+    var json = JSON.stringify(list||[]);
+    var enc = b64e(xorCrypt(json, masterKey));
+    try{ localStorage.setItem(STORE_KEY, enc); }catch(e){ alert('Save failed — storage full?'); }
+  }
+
+  function isUnlocked(){
+    if(!unlocked) return false;
+    if(Date.now() > unlockUntil){ unlocked=false; return false; }
+    return true;
+  }
+  function touchSession(){
+    unlockUntil = Date.now() + sessionMins*60*1000;
+  }
+
+  window.pvLock = function(){
+    unlocked=false; unlockUntil=0; window._pvMaster=null; editId=null;
+    renderPassVault();
+    toast('Vault locked');
+  };
+
+  window.pvSetupMaster = async function(){
+    var p1 = (document.getElementById('pv-setup1')||{}).value||'';
+    var p2 = (document.getElementById('pv-setup2')||{}).value||'';
+    if(p1.length < 4){ alert('Master password किमान 4 अक्षरे'); return; }
+    if(p1 !== p2){ alert('दोन्ही password match होत नाहीत'); return; }
+    var h = await sha256(p1 + '|gs_vault');
+    saveMeta({hash:h, created:new Date().toISOString()});
+    window._pvMaster = p1;
+    unlocked=true; touchSession();
+    saveEntries([], p1);
+    toast('Master password set ✓');
+    renderPassVault();
+  };
+
+  window.pvUnlock = async function(){
+    var p = (document.getElementById('pv-unlock')||{}).value||'';
+    if(!p){ alert('Password टाका'); return; }
+    var meta = loadMeta();
+    var h = await sha256(p + '|gs_vault');
+    if(h !== meta.hash){
+      alert('❌ चुकीचा master password');
+      return;
+    }
+    window._pvMaster = p;
+    unlocked=true; touchSession();
+    renderPassVault();
+  };
+
+  window.pvChangeMaster = async function(){
+    if(!isUnlocked() || !window._pvMaster){ alert('आधी unlock करा'); return; }
+    var oldP = prompt('सध्याचा master password:');
+    if(oldP !== window._pvMaster){ alert('चुकीचा password'); return; }
+    var n1 = prompt('नवीन master password (min 4):');
+    if(!n1 || n1.length<4) return;
+    var n2 = prompt('नवीन password पुन्हा:');
+    if(n1!==n2){ alert('Match होत नाही'); return; }
+    var list = loadEntries(window._pvMaster);
+    var h = await sha256(n1 + '|gs_vault');
+    saveMeta({hash:h, created:(loadMeta().created||new Date().toISOString()), changed:new Date().toISOString()});
+    window._pvMaster = n1;
+    saveEntries(list, n1);
+    touchSession();
+    toast('Master password बदलला ✓');
+  };
+
+  function uid(){ return 'PV-'+Date.now()+'-'+Math.random().toString(36).slice(2,7); }
+
+  window.pvOpenForm = function(id){
+    if(!isUnlocked()){ renderPassVault(); return; }
+    editId = id || null;
+    var list = loadEntries(window._pvMaster);
+    var e = id ? list.find(function(x){return x.id===id;}) : null;
+    document.getElementById('pv-form-wrap').style.display = 'block';
+    document.getElementById('pv-f-title').value = e ? (e.title||'') : '';
+    document.getElementById('pv-f-user').value = e ? (e.username||'') : '';
+    document.getElementById('pv-f-pass').value = e ? (e.password||'') : '';
+    document.getElementById('pv-f-url').value = e ? (e.url||'') : '';
+    document.getElementById('pv-f-notes').value = e ? (e.notes||'') : '';
+    document.getElementById('pv-f-cat').value = e ? (e.category||'Website') : 'Website';
+    document.getElementById('pv-form-title').textContent = e ? '✏️ Edit entry' : '➕ New entry';
+    try{ document.getElementById('pv-f-title').focus(); }catch(err){}
+  };
+  window.pvCloseForm = function(){
+    editId=null;
+    var w=document.getElementById('pv-form-wrap');
+    if(w) w.style.display='none';
+  };
+  window.pvSaveEntry = function(){
+    if(!isUnlocked()||!window._pvMaster) return;
+    var title = (document.getElementById('pv-f-title').value||'').trim();
+    var username = (document.getElementById('pv-f-user').value||'').trim();
+    var password = (document.getElementById('pv-f-pass').value||'');
+    var url = (document.getElementById('pv-f-url').value||'').trim();
+    var notes = (document.getElementById('pv-f-notes').value||'').trim();
+    var category = (document.getElementById('pv-f-cat').value||'Website').trim();
+    if(!title){ alert('कशासाठी? (Title) आवश्यक'); return; }
+    if(!username && !password){ alert('ID किंवा Password टाका'); return; }
+    var list = loadEntries(window._pvMaster);
+    if(editId){
+      var e = list.find(function(x){return x.id===editId;});
+      if(e){
+        e.title=title; e.username=username; e.password=password;
+        e.url=url; e.notes=notes; e.category=category;
+        e.updated=new Date().toISOString();
+      }
+    } else {
+      list.unshift({
+        id:uid(), title:title, username:username, password:password,
+        url:url, notes:notes, category:category,
+        created:new Date().toISOString(), updated:new Date().toISOString()
+      });
+    }
+    saveEntries(list, window._pvMaster);
+    touchSession();
+    pvCloseForm();
+    renderPassVault();
+    toast('Saved ✓');
+  };
+  window.pvDelete = function(id){
+    if(!isUnlocked()||!window._pvMaster) return;
+    if(!confirm('ही entry delete करायची?')) return;
+    var list = loadEntries(window._pvMaster).filter(function(x){return x.id!==id;});
+    saveEntries(list, window._pvMaster);
+    touchSession();
+    renderPassVault();
+    toast('Deleted');
+  };
+  window.pvTogglePass = function(id){
+    if(!isUnlocked()) return;
+    var el = document.getElementById('pv-pass-'+id);
+    var btn = document.getElementById('pv-eye-'+id);
+    if(!el) return;
+    if(el.getAttribute('data-shown')==='1'){
+      el.textContent = '••••••••';
+      el.setAttribute('data-shown','0');
+      if(btn) btn.textContent = '👁 View';
+    } else {
+      var list = loadEntries(window._pvMaster);
+      var e = list.find(function(x){return x.id===id;});
+      el.textContent = e ? (e.password||'') : '';
+      el.setAttribute('data-shown','1');
+      if(btn) btn.textContent = '🙈 Hide';
+    }
+    touchSession();
+  };
+  window.pvCopy = function(id, field){
+    if(!isUnlocked()) return;
+    var list = loadEntries(window._pvMaster);
+    var e = list.find(function(x){return x.id===id;});
+    if(!e) return;
+    var val = field==='pass' ? e.password : e.username;
+    if(!val){ toast('रिकामे'); return; }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(val).then(function(){ toast('Copied ✓'); }).catch(function(){ prompt('Copy:', val); });
+    } else {
+      prompt('Copy:', val);
+    }
+    touchSession();
+  };
+  window.pvFilter = function(){
+    renderPassVault(true);
+  };
+
+  function fmtDate(iso){
+    if(!iso) return '';
+    try{
+      var d=new Date(iso);
+      return d.toLocaleDateString('en-IN')+' '+d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+    }catch(e){ return iso; }
+  }
+
+  window.renderPassVault = function(keepForm){
+    var root = document.getElementById('pv-root');
+    if(!root) return;
+    var meta = loadMeta();
+    var hasMaster = !!(meta && meta.hash);
+
+    // Setup screen
+    if(!hasMaster){
+      root.innerHTML =
+        '<div class="sec-head"><div class="sec-title">🔐 Password Vault</div></div>'+
+        '<div style="max-width:440px;margin:24px auto;padding:28px;background:var(--surf);border:1px solid var(--bdr);border-radius:16px;box-shadow:var(--sh)">'+
+          '<div style="font-size:15px;font-weight:700;margin-bottom:8px">Master Password सेट करा</div>'+
+          '<p style="font-size:12px;color:var(--mut);line-height:1.55;margin-bottom:16px">सर्व website ID/password या PIN/password ने लॉक होतील. <b>हे विसरू नका</b> — reset करता येत नाही (data wipe होते).</p>'+
+          '<label style="font-size:11px;font-weight:600;color:var(--mut)">Master Password</label>'+
+          '<input id="pv-setup1" type="password" class="fi" style="width:100%;margin:6px 0 12px;padding:10px" placeholder="किमान 4 अक्षरे">'+
+          '<label style="font-size:11px;font-weight:600;color:var(--mut)">Confirm</label>'+
+          '<input id="pv-setup2" type="password" class="fi" style="width:100%;margin:6px 0 16px;padding:10px" placeholder="पुन्हा टाका" onkeydown="if(event.key===\'Enter\')pvSetupMaster()">'+
+          '<button class="btn btn-p" style="width:100%" onclick="pvSetupMaster()">🔒 Vault तयार करा</button>'+
+        '</div>';
+      return;
+    }
+
+    // Unlock screen
+    if(!isUnlocked()){
+      root.innerHTML =
+        '<div class="sec-head"><div class="sec-title">🔐 Password Vault</div></div>'+
+        '<div style="max-width:400px;margin:40px auto;padding:28px;background:var(--surf);border:1px solid var(--bdr);border-radius:16px;text-align:center">'+
+          '<div style="font-size:42px;margin-bottom:10px">🔒</div>'+
+          '<div style="font-size:15px;font-weight:700;margin-bottom:6px">Vault Locked</div>'+
+          '<p style="font-size:12px;color:var(--mut);margin-bottom:16px">Password बघण्यासाठी / edit साठी master password टाका</p>'+
+          '<input id="pv-unlock" type="password" class="fi" style="width:100%;padding:12px;margin-bottom:12px;text-align:center;font-size:16px;letter-spacing:2px" placeholder="Master password" onkeydown="if(event.key===\'Enter\')pvUnlock()">'+
+          '<button class="btn btn-p" style="width:100%" onclick="pvUnlock()">Unlock</button>'+
+        '</div>';
+      setTimeout(function(){ var e=document.getElementById('pv-unlock'); if(e) e.focus(); }, 100);
+      return;
+    }
+
+    touchSession();
+    var q = '';
+    var qEl = document.getElementById('pv-search');
+    if(keepForm && qEl) q = qEl.value||'';
+    var list = loadEntries(window._pvMaster);
+    var filtered = list;
+    if(q){
+      var ql = q.toLowerCase();
+      filtered = list.filter(function(e){
+        return [e.title,e.username,e.url,e.notes,e.category].join(' ').toLowerCase().indexOf(ql)>=0;
+      });
+    }
+    // group by category
+    var cats = {};
+    filtered.forEach(function(e){
+      var c = e.category || 'Other';
+      if(!cats[c]) cats[c]=[];
+      cats[c].push(e);
+    });
+    var catNames = Object.keys(cats).sort();
+
+    var cards = catNames.map(function(cat){
+      var rows = cats[cat].map(function(e){
+        return '<div class="pv-card" style="background:var(--surf);border:1px solid var(--bdr);border-radius:12px;padding:14px 16px;margin-bottom:10px">'+
+          '<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap">'+
+            '<div style="min-width:0;flex:1">'+
+              '<div style="font-weight:700;font-size:14px;color:var(--ink)">'+esc(e.title)+'</div>'+
+              (e.url?'<div style="font-size:11px;color:var(--mut);margin-top:2px"><a href="'+esc(e.url)+'" target="_blank" rel="noopener" style="color:var(--grn3)">'+esc(e.url)+'</a></div>':'')+
+            '</div>'+
+            '<div style="display:flex;gap:6px;flex-wrap:wrap">'+
+              '<button class="btn btn-sm btn-s" onclick="pvOpenForm(\''+e.id+'\')">✏️ Edit</button>'+
+              '<button class="btn btn-sm btn-s" style="color:var(--red)" onclick="pvDelete(\''+e.id+'\')">🗑</button>'+
+            '</div>'+
+          '</div>'+
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">'+
+            '<div style="background:var(--surf2);border-radius:8px;padding:10px">'+
+              '<div style="font-size:10px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em">ID / Username</div>'+
+              '<div style="font-size:13px;margin-top:4px;word-break:break-all">'+esc(e.username||'—')+'</div>'+
+              '<button class="btn btn-sm btn-s" style="margin-top:6px" onclick="pvCopy(\''+e.id+'\',\'user\')">📋 Copy ID</button>'+
+            '</div>'+
+            '<div style="background:var(--surf2);border-radius:8px;padding:10px">'+
+              '<div style="font-size:10px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em">Password</div>'+
+              '<div id="pv-pass-'+e.id+'" data-shown="0" style="font-size:13px;margin-top:4px;font-family:monospace;letter-spacing:1px">••••••••</div>'+
+              '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">'+
+                '<button class="btn btn-sm btn-s" id="pv-eye-'+e.id+'" onclick="pvTogglePass(\''+e.id+'\')">👁 View</button>'+
+                '<button class="btn btn-sm btn-s" onclick="pvCopy(\''+e.id+'\',\'pass\')">📋 Copy</button>'+
+              '</div>'+
+            '</div>'+
+          '</div>'+
+          (e.notes?'<div style="font-size:12px;color:var(--mut);margin-top:10px;line-height:1.45">'+esc(e.notes)+'</div>':'')+
+          '<div style="font-size:10px;color:var(--mut);margin-top:8px">Updated: '+esc(fmtDate(e.updated||e.created))+'</div>'+
+        '</div>';
+      }).join('');
+      return '<div style="margin-bottom:18px"><div style="font-size:11px;font-weight:700;color:var(--mut);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px">'+esc(cat)+' · '+cats[cat].length+'</div>'+rows+'</div>';
+    }).join('') || '<div style="text-align:center;padding:40px;color:var(--mut)">अजून entries नाहीत — <b>+ Add New</b> दाबा</div>';
+
+    var formHtml =
+      '<div id="pv-form-wrap" style="display:none;position:fixed;inset:0;z-index:99950;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px">'+
+        '<div style="background:var(--surf);border-radius:16px;max-width:480px;width:100%;padding:22px;border:1px solid var(--bdr);max-height:90vh;overflow:auto">'+
+          '<div id="pv-form-title" style="font-weight:700;font-size:15px;margin-bottom:14px">➕ New entry</div>'+
+          '<label style="font-size:11px;font-weight:600;color:var(--mut)">कशासाठी? (Website / Bank / Portal)</label>'+
+          '<input id="pv-f-title" class="fi" style="width:100%;margin:4px 0 10px;padding:9px" placeholder="उदा. MahaBhulekh / Gmail / Bank Netbanking">'+
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+
+            '<div><label style="font-size:11px;font-weight:600;color:var(--mut)">Category</label>'+
+            '<select id="pv-f-cat" class="fi" style="width:100%;margin:4px 0 10px;padding:9px">'+
+              '<option>Website</option><option>Bank</option><option>Gov Portal</option><option>Email</option><option>Social</option><option>Software</option><option>Other</option>'+
+            '</select></div>'+
+            '<div><label style="font-size:11px;font-weight:600;color:var(--mut)">Website URL (optional)</label>'+
+            '<input id="pv-f-url" class="fi" style="width:100%;margin:4px 0 10px;padding:9px" placeholder="https://"></div>'+
+          '</div>'+
+          '<label style="font-size:11px;font-weight:600;color:var(--mut)">ID / Username / Email</label>'+
+          '<input id="pv-f-user" class="fi" style="width:100%;margin:4px 0 10px;padding:9px" placeholder="login id">'+
+          '<label style="font-size:11px;font-weight:600;color:var(--mut)">Password</label>'+
+          '<input id="pv-f-pass" class="fi" type="text" style="width:100%;margin:4px 0 10px;padding:9px;font-family:monospace" placeholder="password">'+
+          '<label style="font-size:11px;font-weight:600;color:var(--mut)">Notes</label>'+
+          '<textarea id="pv-f-notes" class="fi" rows="2" style="width:100%;margin:4px 0 14px;padding:9px" placeholder="security question / extra info"></textarea>'+
+          '<div style="display:flex;gap:8px">'+
+            '<button class="btn btn-p" style="flex:1" onclick="pvSaveEntry()">💾 Save</button>'+
+            '<button class="btn btn-s" style="flex:1" onclick="pvCloseForm()">Cancel</button>'+
+          '</div>'+
+        '</div>'+
+      '</div>';
+
+    // Fix form display - use class and proper show
+    formHtml = formHtml.replace('style="display:none;position:fixed;inset:0;z-index:99950;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px"',
+      'style="display:none;position:fixed;inset:0;z-index:99950;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:16px"');
+
+    root.innerHTML =
+      '<div class="sec-head"><div class="sec-title">🔐 Password Vault</div>'+
+        '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+          '<button class="btn btn-sm btn-gold" onclick="pvOpenForm()">+ Add New</button>'+
+          '<button class="btn btn-sm btn-s" onclick="pvChangeMaster()">🔑 Change Master</button>'+
+          '<button class="btn btn-sm btn-s" onclick="pvLock()">🔒 Lock</button>'+
+        '</div></div>'+
+      '<div style="margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">'+
+        '<input id="pv-search" class="fi" style="flex:1;min-width:200px;padding:9px 12px" placeholder="🔍 Website, ID, category शोधा…" value="'+esc(q)+'" oninput="pvFilter()">'+
+        '<span style="font-size:12px;color:var(--mut)">'+list.length+' saved · auto-lock '+sessionMins+' min</span>'+
+      '</div>'+
+      cards + formHtml;
+
+    // form show helper
+    window.pvOpenForm = function(id){
+      if(!isUnlocked()){ renderPassVault(); return; }
+      editId = id || null;
+      var list2 = loadEntries(window._pvMaster);
+      var e = id ? list2.find(function(x){return x.id===id;}) : null;
+      var wrap = document.getElementById('pv-form-wrap');
+      if(!wrap){ renderPassVault(); return; }
+      document.getElementById('pv-f-title').value = e ? (e.title||'') : '';
+      document.getElementById('pv-f-user').value = e ? (e.username||'') : '';
+      document.getElementById('pv-f-pass').value = e ? (e.password||'') : '';
+      document.getElementById('pv-f-url').value = e ? (e.url||'') : '';
+      document.getElementById('pv-f-notes').value = e ? (e.notes||'') : '';
+      document.getElementById('pv-f-cat').value = e ? (e.category||'Website') : 'Website';
+      document.getElementById('pv-form-title').textContent = e ? '✏️ Edit entry' : '➕ New entry';
+      wrap.style.display = 'flex';
+    };
+    window.pvCloseForm = function(){
+      editId=null;
+      var w=document.getElementById('pv-form-wrap');
+      if(w) w.style.display='none';
+    };
+  };
 })();
 </script>
 </body>
