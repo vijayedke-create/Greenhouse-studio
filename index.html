@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
-<title>Greenhouse Studio - Permission Docs — Vijay Edke, Solapur</title>
+<title>Greenhouse Studio — Creative Architecture Group</title>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <!-- Charts + PDF -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -16,40 +16,71 @@
 
 <style>
 :root{
-  /* Modern Architecture Studio */
-  --bg:#f7f5f0;
-  --surf:#fffcf7;
-  --surf2:#f3f0ea;
-  --bdr:#e4dfd6;
-  --bdr2:#d0c9bc;
-  --ink:#1c1b19;
-  --ink2:#3a3632;
-  --mut:#6e6960;
-  --dim:#b0a89c;
-  --grn:#2c3e2d;
-  --grn2:#3d5340;
-  --grn3:#5a7260;
-  --gold:#b8975a;
-  --gold2:#d4b87a;
-  --gold-bg:rgba(184,151,90,.12);
-  --red:#a63d32;--rgreen:#4a7c59;--blue:#3d5a6c;--orange:#a67c52;
-  --sh:0 1px 2px rgba(28,27,25,.03),0 4px 14px rgba(28,27,25,.045),0 12px 32px rgba(28,27,25,.03);
-  --sh2:0 4px 12px rgba(28,27,25,.05),0 16px 40px rgba(28,27,25,.07);
-  --sh-hover:0 8px 20px rgba(28,27,25,.07),0 20px 48px rgba(28,27,25,.08);
-  --glass:rgba(255,252,247,.72);
+  /* ═══════════════════════════════════════════════
+     GREENHOUSE STUDIO — Luxury UI Design System v1.0
+     Brand: Creative Architecture Group
+     Applied to existing app tokens (backward-compatible names)
+  ═══════════════════════════════════════════════ */
+  /* Surfaces */
+  --bg:#F5F2EB;           /* Ivory page background */
+  --surf:#FFFFFF;         /* Card / panel */
+  --surf2:#EBE7DF;        /* Soft ivory secondary */
+  --bdr:#E5E1D8;
+  --bdr2:#D5CFC4;
+  /* Ink */
+  --ink:#171717;
+  --ink2:#3A3632;
+  --mut:#777777;
+  --dim:#A09A90;
+  /* Chrome — sidebar uses --grn historically; now charcoal */
+  --grn:#202020;
+  --grn2:#2A2A2A;
+  --grn3:#3A3A3A;
+  /* Champagne gold */
+  --gold:#C5A04B;
+  --gold2:#D4B36A;
+  --gold-bg:rgba(197,160,75,.14);
+  /* Semantic */
+  --red:#A63D32;
+  --rgreen:#4A7C59;
+  --blue:#3D5A6C;
+  --orange:#A67C52;
+  /* Elevation */
+  --sh:0 1px 2px rgba(23,23,23,.04),0 2px 8px rgba(23,23,23,.04);
+  --sh2:0 2px 4px rgba(23,23,23,.04),0 8px 24px rgba(23,23,23,.06);
+  --sh-hover:0 4px 12px rgba(23,23,23,.06),0 16px 40px rgba(23,23,23,.08);
+  --glass:rgba(255,255,255,.78);
   --glass-bdr:rgba(255,255,255,.55);
-  --rad:8px;
-  --rad-lg:12px;
-  --transition:all .28s cubic-bezier(.22,1,.36,1);
+  /* Geometry */
+  --rad:6px;
+  --rad-lg:10px;
+  --transition:all .22s cubic-bezier(.22,1,.36,1);
+  /* Type */
   --font-display:'Playfair Display',Georgia,serif;
   --font-body:'Plus Jakarta Sans',system-ui,sans-serif;
   --font-mono:'JetBrains Mono',ui-monospace,monospace;
+  /* Design-system aliases */
+  --gs-bg:#171717;
+  --gs-sidebar:#202020;
+  --gs-gold:#C5A04B;
+  --gs-gold-hover:#D4B36A;
+  --gs-gold-soft:rgba(197,160,75,.14);
+  --gs-ivory:#F5F2EB;
+  --gs-surface:#FFFFFF;
+  --gs-muted:#777777;
+  --gs-radius:10px;
+  --gs-radius-sm:6px;
+  --gs-radius-lg:14px;
+  --gs-header-h:56px;
+  --gs-sidebar-w:260px;
+  --gs-ease:cubic-bezier(.22,1,.36,1);
+  --gs-duration:.22s;
 }
 [data-theme="dark"]{
-  --bg:#121410;--surf:#1a1c18;--surf2:#22251f;--bdr:#2e322b;--bdr2:#3a4036;
-  --ink:#eceae4;--ink2:#c4c0b6;--mut:#8a8680;--dim:#555850;
-  --grn:#1e2e22;--grn2:#2a3f30;--grn3:#4a6552;
-  --gold:#c4a66a;--gold2:#d9bc84;--gold-bg:rgba(196,166,106,.12);
+  --bg:#171717;--surf:#202020;--surf2:#2A2A2A;--bdr:#2A2A2A;--bdr2:#3A3A3A;
+  --ink:#F5F2EB;--ink2:#C8C4BA;--mut:#A09A90;--dim:#6E6A64;
+  --grn:#171717;--grn2:#202020;--grn3:#2A2A2A;
+  --gold:#C5A04B;--gold2:#D4B36A;--gold-bg:rgba(197,160,75,.16);
   --sh:0 1px 2px rgba(0,0,0,.4),0 4px 16px rgba(0,0,0,.25);
   --sh2:0 8px 28px rgba(0,0,0,.4);
 }
@@ -68,6 +99,312 @@ h1,h2,h3,.sec-title,.card-title,.logo-name{
 ::-webkit-scrollbar{width:3px;height:3px}
 ::-webkit-scrollbar-thumb{background:var(--dim);border-radius:2px}
 ::-webkit-scrollbar-track{background:transparent}
+
+
+/* ═══════════════════════════════════════════════════════════
+   LUXURY UI DESIGN SYSTEM v1.0 — APPLIED LAYER
+   Greenhouse Studio · Creative Architecture Group
+   Maps approved tokens onto existing component classes.
+   Does not alter IDs, data-view, or JS behavior.
+═══════════════════════════════════════════════════════════ */
+
+/* Page chrome */
+body{
+  background:var(--bg) !important;
+  color:var(--ink) !important;
+  font-family:var(--font-body) !important;
+  font-size:14px !important;
+  letter-spacing:.01em;
+}
+h1,h2,h3,.sec-title,.card-title,.logo-name,.pd-ws-title,.pc-name{
+  font-family:var(--font-display) !important;
+  font-weight:600 !important;
+  letter-spacing:-.02em !important;
+  color:var(--ink) !important;
+}
+.sec-title{font-size:26px !important;line-height:1.2 !important}
+.card-title{font-size:15px !important}
+
+/* Sidebar — charcoal + champagne */
+aside{
+  background:var(--gs-sidebar,#202020) !important;
+  border-right:1px solid #2A2A2A !important;
+  color:#F5F2EB !important;
+}
+aside .logo-name,
+.logo-name{color:var(--gold) !important}
+.logo-badge{
+  background:var(--gold) !important;
+  color:var(--gs-bg,#171717) !important;
+  border-radius:4px !important;
+  box-shadow:none !important;
+}
+.nav-sec{
+  color:#A09A90 !important;
+  font-size:9px !important;
+  letter-spacing:.12em !important;
+  text-transform:uppercase !important;
+  font-weight:700 !important;
+}
+.nav-btn{
+  color:rgba(245,242,235,.55) !important;
+  border-radius:6px !important;
+  font-weight:500 !important;
+  font-size:13px !important;
+  transition:background .22s var(--gs-ease,ease), color .22s ease !important;
+}
+.nav-btn:hover{
+  background:rgba(255,255,255,.06) !important;
+  color:#F5F2EB !important;
+}
+.nav-btn.active{
+  background:rgba(197,160,75,.14) !important;
+  color:var(--gold) !important;
+  font-weight:600 !important;
+  box-shadow:none !important;
+}
+.nav-btn.active::before{
+  background:var(--gold) !important;
+}
+.nav-btn.active .nav-icon svg{stroke:var(--gold) !important}
+.sidebar-footer,
+.user-row{border-top:1px solid #2A2A2A !important}
+.user-info p{color:#F5F2EB !important}
+.user-info span{color:#A09A90 !important}
+.user-av{
+  background:var(--gold) !important;
+  color:#171717 !important;
+  font-weight:700 !important;
+}
+
+/* Header */
+header,
+.main-wrap > header{
+  background:var(--surf) !important;
+  border-bottom:1px solid var(--bdr) !important;
+  box-shadow:none !important;
+  height:56px !important;
+  min-height:56px !important;
+}
+#page-title{
+  font-family:var(--font-display) !important;
+  font-weight:600 !important;
+  font-size:18px !important;
+  color:var(--ink) !important;
+}
+
+/* Cards */
+.card,
+.kpi-card,
+.proj-card,
+.pc-premium,
+.dv2-card,
+.dv2-kpi{
+  background:var(--surf) !important;
+  border:1px solid var(--bdr) !important;
+  border-radius:var(--rad-lg,10px) !important;
+  box-shadow:var(--sh) !important;
+}
+.card:hover,
+.proj-card:hover,
+.pc-premium:hover,
+.dv2-kpi:hover{
+  box-shadow:var(--sh2) !important;
+  border-color:var(--bdr2) !important;
+  transform:translateY(-2px) !important;
+}
+.card-head{
+  border-bottom:1px solid var(--bdr) !important;
+  background:transparent !important;
+}
+
+/* Buttons — luxury */
+.btn,
+.btn-p,
+.btn-s,
+.btn-gold,
+button.btn-p{
+  border-radius:6px !important;
+  font-weight:600 !important;
+  font-family:var(--font-body) !important;
+  transition:background .22s ease, border-color .22s ease, color .22s ease, transform .12s ease, box-shadow .22s ease !important;
+}
+.btn:active,
+.btn-p:active,
+.btn-s:active,
+.btn-gold:active,
+button[class*="btn"]:active{
+  transform:scale(.97) !important;
+}
+.btn-p,
+button.btn-p,
+.btn-gold{
+  background:var(--gold) !important;
+  color:#171717 !important;
+  border:1px solid var(--gold) !important;
+}
+.btn-p:hover,
+.btn-gold:hover{
+  background:var(--gold2) !important;
+  border-color:var(--gold2) !important;
+  box-shadow:0 4px 20px rgba(197,160,75,.18) !important;
+}
+.btn-s,
+.btn{
+  background:var(--surf) !important;
+  color:var(--ink) !important;
+  border:1px solid var(--bdr) !important;
+}
+.btn-s:hover,
+.btn:hover{
+  border-color:var(--gold) !important;
+  color:var(--gold) !important;
+}
+.btn-wa{
+  background:#1a2e22 !important;
+  color:#6bcf7a !important;
+  border:1px solid #2a4a34 !important;
+}
+
+/* Forms */
+.fi,input.fi,select.fi,textarea.fi,.fi-sel{
+  border:1px solid var(--bdr) !important;
+  border-radius:6px !important;
+  background:var(--surf) !important;
+  color:var(--ink) !important;
+  font-family:var(--font-body) !important;
+  box-shadow:none !important;
+}
+.fi:focus,input.fi:focus,select.fi:focus,textarea.fi:focus{
+  border-color:var(--gold) !important;
+  box-shadow:0 0 0 3px rgba(197,160,75,.14) !important;
+  outline:none !important;
+}
+label,.fg label{
+  font-size:10px !important;
+  font-weight:700 !important;
+  letter-spacing:.08em !important;
+  text-transform:uppercase !important;
+  color:var(--mut) !important;
+}
+
+/* Tables */
+.tbl-wrap{
+  border-radius:var(--rad-lg,10px) !important;
+  border:1px solid var(--bdr) !important;
+  box-shadow:var(--sh) !important;
+  background:var(--surf) !important;
+  overflow:hidden;
+}
+table th{
+  font-size:10px !important;
+  letter-spacing:.08em !important;
+  text-transform:uppercase !important;
+  font-weight:700 !important;
+  color:var(--mut) !important;
+  background:var(--surf2) !important;
+  border-bottom:1px solid var(--bdr) !important;
+}
+table td{
+  border-bottom:1px solid var(--bdr) !important;
+  font-size:13px !important;
+  color:var(--ink) !important;
+}
+table tr:hover td{background:rgba(197,160,75,.04) !important}
+
+/* Progress bars — gold fill */
+.pc-progress-fill,
+.prog-fill,
+.dv2-kpi-bar>i,
+.dv2-bar>i,
+.cp-home-bar-fill,
+.gs-progress-fill,
+[class*="progress-fill"]{
+  background:linear-gradient(90deg,var(--gold),var(--gold2)) !important;
+}
+
+/* Mobile bottom nav */
+.mob-bottom-nav,
+#mob-bottom-nav{
+  background:var(--surf) !important;
+  border-top:1px solid var(--bdr) !important;
+  box-shadow:0 -4px 20px rgba(23,23,23,.06) !important;
+}
+.mob-nav-item{color:var(--mut) !important}
+.mob-nav-item.active{color:var(--gold) !important}
+.mob-nav-fab-btn,
+.mob-nav-fab{
+  background:var(--gold) !important;
+  color:#171717 !important;
+  box-shadow:0 4px 20px rgba(197,160,75,.25) !important;
+}
+
+/* Role gate / login overlays — charcoal + gold */
+#role-gate-overlay{
+  background:#171717 !important;
+}
+.rg-card{
+  border-color:rgba(197,160,75,.35) !important;
+}
+.rg-card:hover{
+  border-color:var(--gold) !important;
+}
+
+/* Client portal topbar align */
+.cp-dash-root .cp-topbar,
+#cp-topbar.cp-topbar{
+  background:#171717 !important;
+  border-bottom:2px solid var(--gold) !important;
+}
+
+/* Main content padding rhythm */
+main{padding:28px 32px 96px !important}
+@media(max-width:768px){
+  main{padding:16px 14px 88px !important}
+}
+
+/* Status pills / badges soft gold */
+.pc-type-pill,
+.dv2-stage-pill,
+.cp-status-pill{
+  background:rgba(197,160,75,.14) !important;
+  color:#8B7030 !important;
+  border:1px solid rgba(197,160,75,.35) !important;
+}
+
+/* Modals */
+.modal-box,
+.modal-bg .modal-box{
+  border-radius:14px !important;
+  border:1px solid var(--bdr) !important;
+  box-shadow:var(--sh2) !important;
+  background:var(--surf) !important;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar-thumb{background:var(--dim) !important;border-radius:2px}
+
+
+/* Luxury: remap former green accents on light surfaces to champagne gold */
+.dv2-link,
+a.dv2-link,
+.cp-tab.active,
+.tab-btn.active,
+.btn-pdf{
+  color:var(--gold) !important;
+}
+.tab-btn.active{
+  border-bottom-color:var(--gold) !important;
+}
+/* Nav badge */
+.nav-badge{
+  background:rgba(197,160,75,.2) !important;
+  color:var(--gold) !important;
+}
+/* Sync / live dots keep success green */
+.sync-dot.on,
+#cp-live-dot,
+.gs-header-live i{background:#4A7C59 !important}
 
 /* ── MODERN ARCHITECTURE STUDIO LAYER ── */
 main{padding:28px 32px 96px !important}
@@ -1186,6 +1523,392 @@ aside.collapsed .user-row.gs-glass-user{padding:6px;border-radius:8px}
 
 
 /* Client Portal home dashboard */
+
+/* ══ Client Dashboard — user-friendly dark studio ══ */
+.cp-dash-root{
+  background:#141614 !important;
+  color:#eceae4;
+  font-family:var(--font-body),'Plus Jakarta Sans',system-ui,sans-serif;
+}
+
+.cp-dash-root .cp-topbar #cp-studio-name{color:#d4b87a !important;font-family:var(--font-display),serif !important}
+.cp-dash-root .cp-topbar #cp-client-name-bar{color:rgba(255,255,255,.45) !important;font-size:10px !important}
+.cp-dash-root #cp-live-dot{background:#4ade80 !important;box-shadow:0 0 0 3px rgba(74,222,128,.2)}
+
+.cp-dash-root .cp-topbar{
+  background:#0f1210 !important;
+  padding:0 18px;height:56px;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;
+  border-bottom:2px solid #b8975a;
+  box-shadow:0 8px 24px rgba(0,0,0,.35);
+}
+.cp-dash-root #cp-tabs{
+  background:#1a1c18 !important;
+  border-bottom:1px solid #2a2e28 !important;
+  padding:0 8px !important;
+  gap:0 !important;
+  scrollbar-width:none;
+}
+.cp-dash-root #cp-tabs::-webkit-scrollbar{display:none}
+.cp-dash-root .cp-tab{
+  color:#8a8680 !important;
+  border-bottom:2px solid transparent !important;
+  padding:14px 12px !important;
+  font-size:12px !important;
+  font-weight:600 !important;
+  background:none !important;
+}
+.cp-dash-root .cp-tab.active{
+  color:#d4b87a !important;
+  border-bottom-color:#d4b87a !important;
+}
+.cp-dash-root #cp-content{
+  max-width:640px !important;
+  margin:0 auto !important;
+  padding:20px 16px 100px !important;
+}
+/* Home — dark cards */
+.cp-dash-root .cp-home{max-width:100%;padding:4px 0 32px}
+.cp-dash-root .cp-home-greet{
+  color:#eceae4 !important;
+  font-size:15px !important;
+  font-weight:500 !important;
+  font-family:var(--font-body),sans-serif !important;
+  letter-spacing:.02em !important;
+  margin-bottom:4px !important;
+  opacity:.85;
+}
+.cp-dash-root .cp-home-proj-name{
+  color:#f7f5f0 !important;
+  font-size:28px !important;
+  margin:0 0 2px !important;
+  text-transform:none !important;
+}
+.cp-dash-root .cp-home-proj-loc{
+  color:#8a8680 !important;
+  margin:0 0 22px !important;
+}
+.cp-dash-root .cp-tl-wrap{
+  background:#1c1f1a !important;
+  border:1px solid #2e322b !important;
+  border-radius:16px !important;
+  padding:18px 14px 14px !important;
+  margin-bottom:16px !important;
+  box-shadow:0 8px 28px rgba(0,0,0,.25);
+}
+.cp-dash-root .cp-tl-title{
+  color:#8a8680 !important;
+  font-size:10px !important;
+  letter-spacing:.12em !important;
+  margin-bottom:14px !important;
+}
+.cp-dash-root .cp-tl-track{background:#2e322b !important}
+.cp-dash-root .cp-tl-node{
+  background:#22251f !important;
+  border-color:#3a4036 !important;
+  color:#8a8680 !important;
+}
+.cp-dash-root .cp-tl-step.done .cp-tl-node{
+  background:#2c3e2d !important;
+  border-color:#3d5340 !important;
+  color:#f7f5f0 !important;
+}
+.cp-dash-root .cp-tl-step.current .cp-tl-node{
+  background:#b8975a !important;
+  border-color:#d4b87a !important;
+  color:#141614 !important;
+  box-shadow:0 0 0 4px rgba(184,151,90,.28) !important;
+}
+.cp-dash-root .cp-tl-label{color:#6e6960 !important}
+.cp-dash-root .cp-tl-step.done .cp-tl-label,
+.cp-dash-root .cp-tl-step.current .cp-tl-label{color:#eceae4 !important}
+.cp-dash-root .cp-tl-now{color:#d4b87a !important}
+.cp-dash-root .cp-tl-step.done::before,
+.cp-dash-root .cp-tl-step.current::before{background:#3d5340 !important}
+.cp-dash-root .cp-tl-step.current::before{
+  background:linear-gradient(90deg,#3d5340,#b8975a) !important;
+}
+.cp-dash-root .cp-home-grid{gap:12px;margin-bottom:18px}
+.cp-dash-root .cp-home-card{
+  background:#1c1f1a !important;
+  border:1px solid #2e322b !important;
+  border-radius:14px !important;
+  padding:16px !important;
+  box-shadow:0 4px 16px rgba(0,0,0,.2) !important;
+}
+.cp-dash-root .cp-home-card-lbl{color:#8a8680 !important}
+.cp-dash-root .cp-home-card-val{color:#f7f5f0 !important}
+.cp-dash-root .cp-home-card-sub{color:#8a8680 !important}
+.cp-dash-root .cp-home-bar{
+  background:#22251f !important;
+  border-color:#2e322b !important;
+}
+.cp-dash-root .cp-home-more-title{color:#8a8680 !important;margin-top:8px}
+.cp-dash-root .cp-home-proj-row{
+  background:#1c1f1a !important;
+  border:1px solid #2e322b !important;
+  border-radius:12px !important;
+  padding:14px 16px !important;
+  margin-bottom:8px !important;
+  cursor:pointer;
+  transition:border-color .15s, transform .15s;
+}
+.cp-dash-root .cp-home-proj-row:hover{
+  border-color:#b8975a !important;
+  transform:translateY(-1px);
+}
+.cp-dash-root .cp-home-proj-row-name{color:#f7f5f0 !important}
+.cp-dash-root .cp-home-proj-row-meta{color:#8a8680 !important}
+.cp-dash-root .cp-home-proj-row-bal{color:#d4b87a !important}
+.cp-dash-root .cp-home-summary{
+  background:#1c1f1a !important;
+  border:1px solid #2e322b !important;
+  border-radius:14px !important;
+}
+.cp-dash-root .cp-home-summary span{color:#8a8680 !important}
+.cp-dash-root .cp-home-summary b{color:#eceae4 !important}
+.cp-dash-root .cp-home-summary b.ok{color:#6bcf7a !important}
+.cp-dash-root .cp-home-summary b.due{color:#e07a6a !important}
+.cp-dash-root .cp-home-foot{
+  color:#6e6960 !important;
+  text-align:center;
+  margin-top:28px;
+  padding-top:16px;
+  border-top:1px solid #2e322b;
+}
+.cp-dash-root .cp-home-foot b{color:#a8a49a !important}
+.cp-dash-root .cp-feed{
+  margin-top:20px;
+  background:#1c1f1a;
+  border:1px solid #2e322b;
+  border-radius:14px;
+  padding:16px;
+}
+.cp-dash-root .cp-feed-title{
+  font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:#8a8680;margin-bottom:12px;
+}
+.cp-dash-root .cp-feed-item{
+  display:grid;grid-template-columns:64px 12px 1fr;gap:10px;
+  padding:10px 0;border-bottom:1px solid #2e322b;font-size:12px;
+}
+.cp-dash-root .cp-feed-item:last-child{border-bottom:none}
+.cp-dash-root .cp-feed-date{color:#6e6960;font-size:11px}
+.cp-dash-root .cp-feed-dot{
+  width:8px;height:8px;border-radius:50%;background:#b8975a;
+  margin-top:4px;box-shadow:0 0 0 3px rgba(184,151,90,.2);
+}
+.cp-dash-root .cp-feed-body{color:#c4c0b6;line-height:1.45}
+/* Quick actions */
+.cp-qa{
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;
+  margin:0 0 18px;
+}
+.cp-qa a,.cp-qa button{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:12px 14px;border-radius:12px;font-size:13px;font-weight:600;
+  font-family:inherit;cursor:pointer;text-decoration:none;border:1px solid #2e322b;
+  background:#1c1f1a;color:#eceae4;transition:border-color .15s,background .15s;
+}
+.cp-qa a:hover,.cp-qa button:hover{border-color:#b8975a;background:#22251f}
+.cp-qa .cp-qa-wa{background:#1a2e22;border-color:#2a4a34;color:#6bcf7a}
+.cp-qa .cp-qa-call{background:#1c2430;border-color:#2a3a4a;color:#7ab0d4}
+.cp-status-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:11px;font-weight:700;letter-spacing:.04em;
+  padding:5px 10px;border-radius:20px;
+  background:rgba(184,151,90,.15);color:#d4b87a;
+  border:1px solid rgba(184,151,90,.3);
+  margin-bottom:14px;
+}
+.cp-status-pill i{
+  width:6px;height:6px;border-radius:50%;background:#d4b87a;
+  display:inline-block;animation:pulse 2s infinite;
+}
+.cp-empty-nice{
+  text-align:center;padding:48px 20px;
+  background:#1c1f1a;border:1px dashed #3a4036;border-radius:16px;
+}
+.cp-empty-nice h3{font-family:var(--font-display),serif;font-size:20px;color:#f7f5f0;margin:0 0 8px}
+.cp-empty-nice p{font-size:13px;color:#8a8680;margin:0 0 16px;line-height:1.5}
+/* Bottom safe area for mobile nav */
+@media(max-width:720px){
+  .cp-dash-root #cp-content{padding-bottom:88px !important}
+  .cp-dash-root .cp-home-proj-name{font-size:24px !important}
+  .cp-qa{grid-template-columns:1fr 1fr}
+}
+
+
+/* ── New client portal widgets ── */
+.cp-cover{
+  position:relative;border-radius:16px;overflow:hidden;height:180px;
+  background-size:cover;background-position:center;margin-bottom:16px;
+  box-shadow:0 12px 32px rgba(0,0,0,.35);
+}
+.cp-cover-shade{
+  position:absolute;inset:0;
+  background:linear-gradient(to top,rgba(8,12,10,.92) 0%,rgba(8,12,10,.35) 55%,transparent 100%);
+}
+.cp-cover-body{position:absolute;left:16px;right:16px;bottom:14px;z-index:1}
+.cp-cover-name{
+  font-family:var(--font-display),serif;font-size:24px;font-weight:600;
+  color:#f7f5f0;letter-spacing:-.02em;line-height:1.2;
+}
+.cp-cover-meta{font-size:12px;color:rgba(255,255,255,.7);margin-top:4px}
+.cp-cover-pct{
+  position:absolute;top:12px;right:12px;z-index:1;
+  font-family:var(--font-display),serif;font-size:22px;font-weight:600;
+  color:#fff;background:rgba(0,0,0,.35);backdrop-filter:blur(6px);
+  padding:6px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);
+}
+.cp-qa{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 16px}
+.cp-qa a,.cp-qa button{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  padding:11px 10px;border-radius:12px;font-size:12px;font-weight:600;
+  font-family:inherit;cursor:pointer;text-decoration:none;border:1px solid #2e322b;
+  background:#1c1f1a;color:#eceae4;transition:border-color .15s,background .15s;
+}
+.cp-qa a:hover,.cp-qa button:hover{border-color:#b8975a}
+.cp-qa .cp-qa-wa{background:#1a2e22;border-color:#2a4a34;color:#6bcf7a}
+.cp-qa .cp-qa-call{background:#1c2430;border-color:#2a3a4a;color:#7ab0d4}
+.cp-qa .cp-qa-share,.cp-qa .cp-qa-meet{color:#d4b87a}
+.cp-ms-check{
+  background:#1c1f1a;border:1px solid #2e322b;border-radius:14px;
+  padding:14px 16px;margin-bottom:16px;
+}
+.cp-ms-check-title{
+  font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:#8a8680;margin-bottom:10px;
+}
+.cp-ms-check-list{display:flex;flex-direction:column;gap:6px}
+.cp-ms-item{
+  display:flex;align-items:center;gap:10px;font-size:13px;color:#6e6960;
+  padding:6px 8px;border-radius:8px;
+}
+.cp-ms-item.done{color:#c4c0b6}
+.cp-ms-item.cur{background:rgba(184,151,90,.12);color:#f7f5f0;font-weight:600}
+.cp-ms-tick{
+  width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;border:1.5px solid #3a4036;color:#8a8680;flex-shrink:0;
+}
+.cp-ms-item.done .cp-ms-tick{background:#2c3e2d;border-color:#3d5340;color:#6bcf7a}
+.cp-ms-item.cur .cp-ms-tick{background:#b8975a;border-color:#d4b87a;color:#141614}
+.cp-pay-remind{
+  background:linear-gradient(145deg,#1c1f1a,#241c18);
+  border:1px solid #4a3a28;border-radius:14px;padding:16px;margin-bottom:16px;
+}
+.cp-pay-remind-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.cp-pay-remind-lbl{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#c4a66a}
+.cp-pay-remind-amt{font-family:var(--font-display),serif;font-size:26px;font-weight:600;color:#f7f5f0}
+.cp-pay-remind-btn{
+  background:rgba(184,151,90,.2);border:1px solid rgba(184,151,90,.4);color:#d4b87a;
+  border-radius:8px;padding:8px 12px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;
+}
+.cp-pay-remind-body{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.cp-pay-qr{border-radius:10px;background:#fff;padding:6px;flex-shrink:0}
+.cp-pay-remind-hint{font-size:12px;color:#a8a49a;margin-bottom:6px}
+.cp-pay-upi-id{font-family:var(--font-mono),monospace;font-size:13px;color:#d4b87a;margin-bottom:8px}
+.cp-pay-upi-open,.cp-pay-wa-remind{
+  display:inline-block;font-size:12px;font-weight:600;color:#6bcf7a;margin-right:12px;margin-top:4px;
+}
+.cp-approve{
+  background:#1c1f1a;border:1px solid #2e322b;border-radius:14px;padding:14px 16px;margin-bottom:16px;
+}
+.cp-approve-title{font-size:13px;font-weight:700;color:#f7f5f0;margin-bottom:2px}
+.cp-approve-sub{font-size:11px;color:#8a8680;margin-bottom:12px}
+.cp-approve-row{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:12px 0;border-bottom:1px solid #2e322b;
+}
+.cp-approve-row:last-child{border-bottom:none}
+.cp-approve-name{font-size:13px;font-weight:600;color:#eceae4}
+.cp-approve-hint{font-size:11px;color:#8a8680;margin-top:2px}
+.cp-approve-acts{display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap}
+.cp-approve-yes{
+  background:#2c3e2d;color:#6bcf7a;border:1px solid #3d5340;border-radius:8px;
+  padding:7px 12px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;
+}
+.cp-approve-no{
+  background:#2a1c1a;color:#e07a6a;border:1px solid #4a3028;border-radius:8px;
+  padding:7px 12px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;
+}
+.cp-approve-badge{
+  font-size:11px;font-weight:700;padding:5px 10px;border-radius:8px;
+}
+.cp-approve-badge.ok{background:rgba(107,207,122,.15);color:#6bcf7a}
+.cp-approve-badge.ch{background:rgba(224,122,106,.15);color:#e07a6a}
+.cp-photo-strip{margin-bottom:16px}
+.cp-photo-strip-head{
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  color:#8a8680;margin-bottom:10px;
+}
+.cp-linkish{background:none;border:none;color:#d4b87a;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit}
+.cp-photo-strip-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.cp-photo-thumb{
+  width:88px;height:88px;border-radius:10px;flex-shrink:0;border:none;cursor:pointer;
+  background-size:cover;background-position:center;background-color:#22251f;
+}
+.cp-arch-card{
+  display:flex;align-items:center;gap:12px;
+  background:#1c1f1a;border:1px solid #2e322b;border-radius:14px;
+  padding:14px;margin-bottom:16px;
+}
+.cp-arch-avatar{
+  width:52px;height:52px;border-radius:50%;background:#2c3e2d;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  font-family:var(--font-display),serif;font-size:22px;color:#d4b87a;font-weight:600;
+}
+.cp-arch-avatar img{width:100%;height:100%;object-fit:cover}
+.cp-arch-role{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8a8680}
+.cp-arch-name{font-size:15px;font-weight:700;color:#f7f5f0}
+.cp-arch-studio{font-size:11px;color:#8a8680;margin-top:2px}
+.cp-arch-acts{margin-left:auto;display:flex;gap:8px}
+.cp-arch-acts a{
+  width:36px;height:36px;border-radius:10px;background:#22251f;border:1px solid #2e322b;
+  display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:16px;
+}
+.cp-meet-form{
+  background:#1c1f1a;border:1px solid #b8975a;border-radius:14px;padding:16px;margin-bottom:16px;
+}
+.cp-meet-title{font-weight:700;color:#f7f5f0;margin-bottom:12px;font-size:14px}
+.cp-meet-form label{
+  display:block;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  color:#8a8680;margin:8px 0 4px;
+}
+.cp-meet-form .fi{
+  width:100%;background:#141614;border:1px solid #2e322b;color:#eceae4;
+  border-radius:8px;padding:10px;font-size:13px;font-family:inherit;box-sizing:border-box;
+}
+.cp-meet-acts{display:flex;gap:8px;margin-top:12px}
+.cp-meet-acts .btn-p{
+  background:#b8975a;color:#141614;border:none;border-radius:8px;padding:10px 16px;
+  font-weight:700;cursor:pointer;font-family:inherit;
+}
+.cp-meet-acts .btn-s{
+  background:#22251f;color:#c4c0b6;border:1px solid #2e322b;border-radius:8px;padding:10px 16px;
+  cursor:pointer;font-family:inherit;
+}
+.cp-docs-dl-all{
+  display:inline-flex;align-items:center;gap:6px;
+  background:#b8975a;color:#141614;border:none;border-radius:8px;
+  padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;
+}
+/* Pan-zoom viewer enhancements */
+.cp-gal-lightbox .cp-gal-lb-stage{
+  touch-action:none;overflow:hidden;cursor:grab;
+}
+.cp-gal-lightbox .cp-gal-lb-stage:active{cursor:grabbing}
+.cp-gal-lightbox #cp-gal-lb-img{
+  transition:transform .05s linear;transform-origin:center center;
+  max-width:90vw;max-height:75vh;user-select:none;-webkit-user-drag:none;
+}
+.cp-gal-zoom-hint{
+  position:absolute;bottom:70px;left:50%;transform:translateX(-50%);
+  font-size:11px;color:rgba(255,255,255,.5);pointer-events:none;
+}
+
 .cp-home{max-width:560px;margin:0 auto;padding:8px 0 24px}
 .cp-home-greet{
   font-family:var(--font-display),'Playfair Display',serif;
@@ -1392,6 +2115,30 @@ aside.collapsed .user-row.gs-glass-user{padding:6px;border-radius:8px}
 }
 
 
+
+/* Client portal — other tabs on dark root */
+.cp-dash-root .cp-stat,
+.cp-dash-root .cp-sv-card,
+.cp-dash-root .cp-dwg .card,
+.cp-dash-root [class*="cp-"] .card{
+  background:#1c1f1a !important;
+  border-color:#2e322b !important;
+  color:#eceae4 !important;
+}
+.cp-dash-root .cp-stat .cp-sv{color:#d4b87a !important}
+.cp-dash-root .cp-stat .cp-sl{color:#8a8680 !important}
+.cp-dash-root .cp-pay-row{border-color:#2e322b !important;color:#c4c0b6}
+.cp-dash-root h2,.cp-dash-root h3,.cp-dash-root .cp-dwg-title{color:#f7f5f0 !important}
+.cp-dash-root p,.cp-dash-root .muted{color:#8a8680 !important}
+.cp-dash-root table th{background:#22251f !important;color:#8a8680 !important;border-color:#2e322b !important}
+.cp-dash-root table td{border-color:#2e322b !important;color:#c4c0b6 !important}
+.cp-dash-root .btn,.cp-dash-root button.btn-s{
+  background:#22251f;border:1px solid #3a4036;color:#eceae4;
+}
+.cp-dash-root .btn-p,.cp-dash-root .btn-gold{
+  background:#b8975a !important;color:#141614 !important;border:none !important;
+}
+
 /* Client Drawings UI */
 .cp-dwg{max-width:560px;margin:0 auto}
 .cp-dwg-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;gap:10px}
@@ -1563,6 +2310,142 @@ aside.collapsed .user-row.gs-glass-user{padding:6px;border-radius:8px}
 .cp-gal-tile:active{transform:scale(.98)}
 .cp-gal-empty{text-align:center;padding:48px 16px;color:var(--mut)}
 .cp-gal-empty-sub{font-size:12px;margin-top:6px}
+
+
+/* ═══════════════════════════════════════════════════════════
+   PREMIUM MODULES — 3D Gallery + Site Updates (Luxury UI)
+═══════════════════════════════════════════════════════════ */
+.gs-mod{max-width:720px;margin:0 auto}
+.gs-mod-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px}
+.gs-mod-title{font-family:var(--font-display),serif;font-size:24px;font-weight:600;letter-spacing:-.02em;color:var(--ink);margin:0}
+.gs-mod-sub{font-size:12px;color:var(--mut);margin-top:4px}
+.gs-mod-count{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.gs-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.gs-chip{
+  border:1px solid var(--bdr);background:var(--surf);color:var(--ink2);
+  font-size:11px;font-weight:700;padding:7px 14px;border-radius:999px;cursor:pointer;
+  font-family:inherit;transition:all .18s ease;
+}
+.gs-chip:hover{border-color:var(--gold);color:var(--gold)}
+.gs-chip.on{background:var(--ink);color:#f7f5f0;border-color:var(--ink)}
+.gs-chip .n{opacity:.7;margin-left:4px;font-weight:600}
+.gs-gal-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(min-width:560px){.gs-gal-grid{grid-template-columns:repeat(3,1fr)}}
+.gs-gal-card{
+  position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--bdr);
+  background:var(--surf2);cursor:pointer;aspect-ratio:4/3;
+  transition:transform .2s ease, box-shadow .22s ease;
+}
+.gs-gal-card:hover{transform:translateY(-3px);box-shadow:var(--sh2)}
+.gs-gal-card img,.gs-gal-card .gs-gal-media{
+  width:100%;height:100%;object-fit:cover;display:block;
+}
+.gs-gal-card .gs-gal-vid{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(145deg,#1a1f1c,#2a3228);
+  color:#d4b87a;font-size:28px;
+}
+.gs-gal-shade{
+  position:absolute;inset:0;
+  background:linear-gradient(to top,rgba(15,18,14,.88) 0%,rgba(15,18,14,.2) 50%,transparent 75%);
+  pointer-events:none;
+}
+.gs-gal-meta{position:absolute;left:12px;right:12px;bottom:12px;z-index:1;color:#f7f5f0}
+.gs-gal-meta b{display:block;font-size:13px;font-weight:700;letter-spacing:-.01em;line-height:1.25}
+.gs-gal-meta span{font-size:10px;opacity:.8;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.gs-gal-badge{
+  position:absolute;top:10px;left:10px;z-index:1;
+  font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+  padding:4px 8px;border-radius:6px;background:rgba(197,160,75,.92);color:#171717;
+}
+.gs-gal-badge.vid{background:rgba(61,90,108,.92);color:#fff}
+.gs-empty{
+  text-align:center;padding:48px 20px;color:var(--mut);
+  background:var(--surf);border:1px dashed var(--bdr2);border-radius:16px;
+}
+.gs-empty .ico{font-size:36px;opacity:.45;margin-bottom:8px}
+.gs-empty p{font-size:14px;font-weight:600;color:var(--ink2);margin:0 0 4px}
+.gs-empty small{font-size:12px;color:var(--mut)}
+
+/* Lightbox premium */
+.gs-lb{display:none;position:fixed;inset:0;z-index:10050;background:rgba(10,12,11,.96);flex-direction:column}
+.gs-lb.open{display:flex}
+.gs-lb-top{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;gap:10px}
+.gs-lb-top h3{font-family:var(--font-display),serif;font-size:16px;color:#f5f2eb;margin:0;font-weight:600}
+.gs-lb-top .meta{font-size:11px;color:rgba(255,255,255,.55)}
+.gs-lb-actions{display:flex;gap:8px;align-items:center}
+.gs-lb-btn{
+  width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.18);
+  background:rgba(255,255,255,.08);color:#fff;cursor:pointer;font-size:16px;
+  display:flex;align-items:center;justify-content:center;
+}
+.gs-lb-stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:8px 48px 12px;position:relative}
+.gs-lb-stage img,.gs-lb-stage video{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;box-shadow:0 16px 48px rgba(0,0,0,.45)}
+.gs-lb-nav{
+  position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.08);color:#fff;
+  font-size:26px;cursor:pointer;z-index:2;
+}
+.gs-lb-nav.prev{left:10px}.gs-lb-nav.next{right:10px}
+.gs-lb-foot{padding:10px 18px 20px;text-align:center}
+.gs-lb-desc{font-size:13px;color:rgba(255,255,255,.75);max-width:560px;margin:0 auto 12px;line-height:1.5}
+.gs-lb-fb{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+.gs-lb-fb textarea{
+  width:min(420px,90vw);min-height:64px;border-radius:10px;border:1px solid rgba(255,255,255,.15);
+  background:rgba(255,255,255,.06);color:#fff;padding:10px 12px;font-family:inherit;font-size:13px;resize:vertical;
+}
+.gs-lb-fb button{
+  border:none;border-radius:8px;padding:10px 16px;font-weight:700;font-size:12px;cursor:pointer;
+  background:var(--gold);color:#171717;font-family:inherit;
+}
+
+/* Site Updates premium */
+.gs-sv-card{
+  background:var(--surf);border:1px solid var(--bdr);border-radius:16px;
+  padding:16px 18px;margin-bottom:14px;box-shadow:var(--sh);
+}
+.gs-sv-card.featured{border-color:rgba(197,160,75,.4);box-shadow:0 8px 28px rgba(197,160,75,.08)}
+.gs-sv-date{font-family:var(--font-display),serif;font-size:18px;font-weight:600;color:var(--ink)}
+.gs-sv-proj{font-size:12px;color:var(--mut);font-weight:600;margin-top:2px}
+.gs-sv-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+@media(max-width:520px){.gs-sv-grid{grid-template-columns:1fr}}
+.gs-sv-box{background:var(--surf2);border:1px solid var(--bdr);border-radius:12px;padding:12px}
+.gs-sv-box h5{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:0 0 6px}
+.gs-sv-box p,.gs-sv-box ul{font-size:13px;color:var(--ink2);margin:0;line-height:1.5}
+.gs-sv-box ul{padding-left:16px}
+.gs-sv-photos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+@media(max-width:520px){.gs-sv-photos{grid-template-columns:repeat(3,1fr)}}
+.gs-sv-photos button{
+  aspect-ratio:1;border:none;border-radius:10px;background-size:cover;background-position:center;
+  cursor:pointer;padding:0;border:1px solid var(--bdr);
+}
+.gs-sv-next{
+  display:inline-flex;align-items:center;gap:6px;margin-top:10px;
+  font-size:12px;font-weight:700;color:#8B7030;background:rgba(197,160,75,.14);
+  border:1px solid rgba(197,160,75,.35);padding:6px 12px;border-radius:999px;
+}
+.gs-sv-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.gs-sv-actions .btn{font-size:12px}
+
+/* Admin manager panels */
+.gs-admin-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0 14px}
+.gs-admin-tab{
+  border:1px solid var(--bdr);background:var(--surf);color:var(--ink2);
+  border-radius:999px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;
+}
+.gs-admin-tab.on{background:var(--ink);color:#f7f5f0;border-color:var(--ink)}
+.gs-admin-panel{background:var(--surf);border:1px solid var(--bdr);border-radius:16px;padding:16px;margin-bottom:16px}
+.gs-admin-row{
+  display:grid;grid-template-columns:72px 1fr auto;gap:12px;align-items:center;
+  padding:10px 0;border-bottom:1px solid var(--bdr);
+}
+.gs-admin-row:last-child{border-bottom:none}
+.gs-admin-thumb{width:72px;height:54px;border-radius:8px;object-fit:cover;background:var(--surf2);border:1px solid var(--bdr)}
+.gs-pub{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:999px}
+.gs-pub.on{background:rgba(74,124,89,.15);color:var(--rgreen)}
+.gs-pub.off{background:rgba(166,61,50,.12);color:var(--red)}
+.gs-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:640px){.gs-form-grid{grid-template-columns:1fr}}
 
 /* Full-screen lightbox */
 .cp-gal-lightbox{
@@ -4025,8 +4908,8 @@ header,.topbar{position:relative;z-index:15}
       <div class="setting-section" id="roles-pins-section">
         <h3>🔐 Roles &amp; PINs</h3>
         <p style="font-size:12px;color:var(--mut);margin:0 0 12px;line-height:1.6">
-          Admin / Engineer / Staff साठी 4-digit shared PIN — app उघडताना role निवडून PIN टाकावा लागतो.
-          Engineer: Dashboard, Projects, reports. Staff: Dashboard, Contacts, Projects, Payments, Estimates. Admin: सर्व.
+          Admin / Engineer / Staff साठी 4-digit PIN — app उघडताना role निवडा → PIN टाका.
+          Admin = सर्व tabs. Engineer / Staff = खालील matrix नुसार. Client = वेगळा Client Portal.
         </p>
         <div class="form-row c2">
           <div class="fg"><label>🛡️ Admin PIN</label><input class="fi" id="s-pin-admin" maxlength="4" inputmode="numeric" placeholder="4-digit" autocomplete="off"></div>
@@ -4036,6 +4919,18 @@ header,.topbar{position:relative;z-index:15}
           <div class="fg"><label>🗂️ Staff PIN</label><input class="fi" id="s-pin-staff" maxlength="4" inputmode="numeric" placeholder="4-digit" autocomplete="off"></div>
         </div>
         <button type="button" class="btn btn-gold" onclick="saveRolePins()" style="margin-top:4px">Save PINs</button>
+
+        <h3 style="margin-top:22px">🔑 Tab authority (Engineer / Staff)</h3>
+        <p style="font-size:12px;color:var(--mut);margin:0 0 12px;line-height:1.55">
+          Admin ला सर्व tabs दिसतात. Engineer आणि Staff साठी खाली tick करा — कोणते tab login नंतर दिसावे.
+          Client वेगळ्या Client Portal (PIN) ने login होतो.
+        </p>
+        <div id="role-perm-matrix" style="overflow-x:auto;border:1px solid var(--bdr);border-radius:12px;background:var(--surf)"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button type="button" class="btn btn-gold" onclick="saveRolePermissions()">Save tab permissions</button>
+          <button type="button" class="btn btn-s" onclick="resetRolePermissions()">Reset defaults</button>
+        </div>
+        <p style="font-size:11px;color:var(--mut);margin-top:8px">Saved permissions sync होते Firebase / local storage सोबत (officeInfo.roleAccess).</p>
       </div>
     </div>
 
@@ -5675,6 +6570,7 @@ async function syncFirebase(){
     if(!db.expenses) db.expenses=[];
     if(!db.estimates) db.estimates=[];
     if(!db.siteVisits) db.siteVisits=[];
+  if(!db.gallery) db.gallery=[];
     if(!db.activities) db.activities=[];
     var payload={db:db,officeInfo:officeInfo,savedAt:new Date().toISOString()};
     var body=JSON.stringify(payload);
@@ -5812,6 +6708,7 @@ async function connectFirebaseInline(){
   if(!db.expenses) db.expenses=[];
   if(!db.estimates) db.estimates=[];
   if(!db.siteVisits) db.siteVisits=[];
+  if(!db.gallery) db.gallery=[];
   if(!db.activities) db.activities=[];
 
   try{
@@ -5885,6 +6782,7 @@ async function loadSavedFirebaseConfig(){
     if(!db.expenses) db.expenses=[];
     if(!db.estimates) db.estimates=[];
     if(!db.siteVisits) db.siteVisits=[];
+  if(!db.gallery) db.gallery=[];
     if(!db.activities) db.activities=[];
     await fbPoll();
     if(fbPollTimer) clearInterval(fbPollTimer);
@@ -8666,6 +9564,13 @@ function renderSettings(){
     badge.className=isConnected?'sync-status active':'sync-status inactive';
     badge.textContent=isConnected?'🟢 Firebase Connected':'⚫ Not Connected';
   }
+  // Role permission matrix (admin settings)
+  try{ if(typeof renderRolePermMatrix==='function') renderRolePermMatrix(); }catch(e){}
+  // Only admin can edit PINs / permissions UI
+  var rolesSec=document.getElementById('roles-pins-section');
+  if(rolesSec){
+    rolesSec.style.display = (window.CURRENT_ROLE && window.CURRENT_ROLE!=='admin') ? 'none' : '';
+  }
 }
 function saveRolePins(){
   const clean=v=>String(v||'').trim().replace(/\D/g,'').slice(0,4);
@@ -8677,6 +9582,71 @@ function saveRolePins(){
   saveAll();
   alert('PINs saved!');
 }
+
+/* ── Role tab permission matrix ── */
+window.renderRolePermMatrix=function(){
+  var box=document.getElementById('role-perm-matrix');
+  if(!box) return;
+  var access=(typeof loadRoleAccess==='function') ? loadRoleAccess() : (window.ROLE_ACCESS||{});
+  var views=window.ROLE_ALL_VIEWS||[];
+  var labels=window.ROLE_VIEW_LABELS||{};
+  var eng=access.engineer||[];
+  var stf=access.staff||[];
+  var rows=views.map(function(v){
+    var lab=labels[v]||v;
+    var eOn=eng.indexOf(v)>-1;
+    var sOn=stf.indexOf(v)>-1;
+    return '<tr>'+
+      '<td style="padding:8px 12px;border-bottom:1px solid var(--bdr);font-size:12px;color:var(--ink)">'+lab+'</td>'+
+      '<td style="padding:8px;border-bottom:1px solid var(--bdr);text-align:center;color:var(--rgreen);font-weight:700">✓</td>'+
+      '<td style="padding:8px;border-bottom:1px solid var(--bdr);text-align:center"><input type="checkbox" data-role="engineer" data-view="'+v+'" '+(eOn?'checked':'')+'></td>'+
+      '<td style="padding:8px;border-bottom:1px solid var(--bdr);text-align:center"><input type="checkbox" data-role="staff" data-view="'+v+'" '+(sOn?'checked':'')+'></td>'+
+    '</tr>';
+  }).join('');
+  box.innerHTML=
+    '<table style="width:100%;border-collapse:collapse;min-width:420px">'+
+      '<thead><tr style="background:var(--surf2)">'+
+        '<th style="text-align:left;padding:10px 12px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)">Tab</th>'+
+        '<th style="padding:10px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)">Admin</th>'+
+        '<th style="padding:10px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)">Engineer</th>'+
+        '<th style="padding:10px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)">Staff</th>'+
+      '</tr></thead><tbody>'+rows+'</tbody></table>';
+};
+window.saveRolePermissions=function(){
+  if(window.CURRENT_ROLE && window.CURRENT_ROLE!=='admin'){
+    alert('फक्त Admin tab permissions बदलू शकतो.');
+    return;
+  }
+  var box=document.getElementById('role-perm-matrix');
+  if(!box) return;
+  var eng=[], stf=[];
+  box.querySelectorAll('input[type=checkbox]').forEach(function(cb){
+    if(!cb.checked) return;
+    var role=cb.getAttribute('data-role');
+    var view=cb.getAttribute('data-view');
+    if(role==='engineer') eng.push(view);
+    if(role==='staff') stf.push(view);
+  });
+  // Always keep dashboard
+  if(eng.indexOf('dashboard')===-1) eng.unshift('dashboard');
+  if(stf.indexOf('dashboard')===-1) stf.unshift('dashboard');
+  officeInfo=Object.assign({},officeInfo,{roleAccess:{engineer:eng,staff:stf}});
+  if(typeof saveAll==='function') saveAll();
+  if(typeof window.reloadRoleAccess==='function') window.reloadRoleAccess();
+  if(typeof applyRoleAccess==='function' && window.CURRENT_ROLE) applyRoleAccess(window.CURRENT_ROLE);
+  if(typeof showOk==='function') showOk('Tab permissions saved ✓');
+  else alert('Tab permissions saved ✓');
+};
+window.resetRolePermissions=function(){
+  if(!confirm('Engineer / Staff permissions default वर reset करायचे?')) return;
+  if(officeInfo && officeInfo.roleAccess) delete officeInfo.roleAccess;
+  if(typeof saveAll==='function') saveAll();
+  if(typeof window.reloadRoleAccess==='function') window.reloadRoleAccess();
+  renderRolePermMatrix();
+  if(typeof applyRoleAccess==='function' && window.CURRENT_ROLE) applyRoleAccess(window.CURRENT_ROLE);
+  alert('Defaults restored');
+};
+
 function saveOfficeInfo(){
   officeInfo=Object.assign({},officeInfo,{
     name:document.getElementById('s-office-name').value.trim()||'Greenhouse Studio',
@@ -9977,12 +10947,211 @@ function stageTrackHTML(pid,currentStage){
 }
 function setStage(pid,idx){
   const p=gp(pid);if(!p)return;
+  const prev=p.stage;
   p.stage=STAGES[idx];
+  // Keep client portal stage path in sync when possible
+  if(typeof gsSyncTimelineOnStageChange==='function'){
+    try{ gsSyncTimelineOnStageChange(p, prev, p.stage); }catch(e){}
+  }
   saveAll();renderProjects();
-  // Re-render if detail modal open
   const pdTitle=document.getElementById('pd-title');
   if(pdTitle&&pdTitle.textContent===p.name) openPD(pid);
+  if(typeof renderTimelineView==='function' && document.getElementById('tl-body')){
+    try{ renderTimelineView(); }catch(e){}
+  }
 }
+
+/* ═══════════════════════════════════════════════════════════
+   GS PROJECT TIMELINE MODULE
+   Stages stored on project doc: p.timeline (no new collection)
+   Client stages: Brief → Concept → Design → 3D → Working Drawing → Approval → Site
+═══════════════════════════════════════════════════════════ */
+window.GS_CLIENT_STAGES=['Brief','Concept','Design','3D','Working Drawing','Approval','Site'];
+
+window.gsMapLegacyStageToClient=function(stage){
+  const s=String(stage||'Concept').toLowerCase();
+  if(/brief|enquiry|lead|new/.test(s)) return 'Brief';
+  if(/concept/.test(s)) return 'Concept';
+  if(/layout|design/.test(s) && !/working/.test(s)) return 'Design';
+  if(/^3d$|3-d|three|render/.test(s)) return '3D';
+  if(/working/.test(s)) return 'Working Drawing';
+  if(/submission|approv|sanction|permit/.test(s)) return 'Approval';
+  if(/site|construct|execution|completed|complete|done|handover/.test(s)) return 'Site';
+  // legacy STAGES map
+  if(/layout/.test(s)) return 'Design';
+  if(/submission/.test(s)) return 'Approval';
+  if(/completed/.test(s)) return 'Site';
+  return 'Concept';
+};
+
+window.gsEnsureTimeline=function(p){
+  if(!p) return null;
+  if(!p.timeline || typeof p.timeline!=='object') p.timeline={ stages:{} };
+  if(!p.timeline.stages) p.timeline.stages={};
+  const stages=window.GS_CLIENT_STAGES;
+  stages.forEach(function(name){
+    if(!p.timeline.stages[name]) p.timeline.stages[name]={};
+  });
+  return p.timeline;
+};
+
+window.gsSyncTimelineOnStageChange=function(p, prevStage, newStage){
+  const tl=gsEnsureTimeline(p);
+  const stages=GS_CLIENT_STAGES;
+  const cur=gsMapLegacyStageToClient(newStage);
+  const idx=stages.indexOf(cur);
+  const today=new Date().toISOString().slice(0,10);
+  stages.forEach(function(name,i){
+    const row=tl.stages[name]||(tl.stages[name]={});
+    if(i<idx){
+      if(!row.actualEnd) row.actualEnd=today;
+      row.status='done';
+    } else if(i===idx){
+      row.status='current';
+      if(!row.plannedStart) row.plannedStart=today;
+    } else {
+      row.status='upcoming';
+    }
+  });
+  tl.updatedAt=new Date().toISOString();
+};
+
+window.gsTimelineProgress=function(p){
+  if(p && p.progress!=null && !isNaN(Number(p.progress))){
+    return Math.max(0, Math.min(100, Math.round(Number(p.progress))));
+  }
+  const stages=GS_CLIENT_STAGES;
+  const cur=gsMapLegacyStageToClient(p && p.stage);
+  const idx=Math.max(0, stages.indexOf(cur));
+  return Math.min(100, Math.round(((idx+0.35)/stages.length)*100));
+};
+
+/** Build view-model for one project timeline from Firestore/local project doc */
+window.gsBuildTimelineModel=function(p){
+  const stages=GS_CLIENT_STAGES;
+  const tl=gsEnsureTimeline(p);
+  const curName=gsMapLegacyStageToClient(p && p.stage);
+  const curIdx=Math.max(0, stages.indexOf(curName));
+  const pct=gsTimelineProgress(p);
+  // Deliverables from project files (client-visible)
+  const files=(p.files||[]).filter(function(f){ return f.clientVisible!==false; });
+  const items=stages.map(function(name,i){
+    const row=tl.stages[name]||{};
+    let status=row.status;
+    if(!status){
+      if(i<curIdx) status='done';
+      else if(i===curIdx) status='current';
+      else status='upcoming';
+    }
+    // Attach files tagged with this stage or all files on current
+    const deliverables=(row.deliverables||[]).slice();
+    files.forEach(function(f){
+      const tag=String(f.stage||f.timelineStage||'').toLowerCase();
+      if(tag && tag.indexOf(name.toLowerCase().split(' ')[0])>=0){
+        deliverables.push({ name:f.name||f.title||'File', url:f.url||f.link||f.data||'', id:f.id });
+      }
+    });
+    return {
+      name:name,
+      index:i,
+      status:status,
+      plannedStart:row.plannedStart||'',
+      plannedEnd:row.plannedEnd||'',
+      actualEnd:row.actualEnd||'',
+      remark:row.remark||row.remarks||'',
+      deliverables:deliverables
+    };
+  });
+  const next=items.find(function(x){ return x.status==='upcoming'; })||items[Math.min(curIdx+1, items.length-1)];
+  return {
+    projectId:p.id,
+    projectName:p.name||'Project',
+    stage:curName,
+    progress:pct,
+    items:items,
+    nextMilestone: next ? { name: next.name, plannedStart: next.plannedStart, plannedEnd: next.plannedEnd } : null,
+    deadline:p.deadline||'',
+    updatedAt:(tl && tl.updatedAt)||p.updatedAt||''
+  };
+};
+
+window.gsSaveTimelineStage=function(pid, stageName, fields){
+  const p=typeof gp==='function'?gp(pid):(db.projects||[]).find(function(x){return x.id===pid;});
+  if(!p){ alert('Project not found'); return; }
+  const tl=gsEnsureTimeline(p);
+  const row=tl.stages[stageName]||(tl.stages[stageName]={});
+  Object.keys(fields||{}).forEach(function(k){ row[k]=fields[k]; });
+  tl.updatedAt=new Date().toISOString();
+  // If marking current, update p.stage roughly
+  if(fields && fields.status==='current'){
+    p.stage=stageName;
+  }
+  if(fields && fields.progress!=null) p.progress=Number(fields.progress);
+  try{ if(typeof saveAll==='function') saveAll(); else saveLocal(); }catch(e){}
+  if(typeof showOk==='function') showOk('Timeline updated');
+  if(typeof renderTimelineView==='function') renderTimelineView();
+  if(typeof renderCpContent==='function' && window.cpCurrentClient) renderCpContent();
+};
+
+/** Admin inline editor HTML for one project timeline */
+window.gsAdminTimelineEditorHTML=function(p){
+  const model=gsBuildTimelineModel(p);
+  const pid=p.id;
+  let rows=model.items.map(function(it){
+    return '<tr data-stage="'+it.name+'">'+
+      '<td style="padding:8px;font-weight:600;font-size:12px">'+it.name+'</td>'+
+      '<td style="padding:6px"><select class="fi" data-f="status" style="font-size:11px;padding:4px 6px">'+
+        ['done','current','upcoming'].map(function(s){ return '<option value="'+s+'"'+(it.status===s?' selected':'')+'>'+s+'</option>'; }).join('')+
+      '</select></td>'+
+      '<td style="padding:6px"><input class="fi" type="date" data-f="plannedStart" value="'+(it.plannedStart||'')+'" style="font-size:11px;padding:4px"></td>'+
+      '<td style="padding:6px"><input class="fi" type="date" data-f="plannedEnd" value="'+(it.plannedEnd||'')+'" style="font-size:11px;padding:4px"></td>'+
+      '<td style="padding:6px"><input class="fi" type="date" data-f="actualEnd" value="'+(it.actualEnd||'')+'" style="font-size:11px;padding:4px"></td>'+
+      '<td style="padding:6px"><input class="fi" data-f="remark" value="'+(String(it.remark||'').replace(/"/g,'&quot;'))+'" placeholder="Remark" style="font-size:11px;padding:4px;min-width:120px"></td>'+
+    '</tr>';
+  }).join('');
+  return '<div class="gs-tl-admin" data-pid="'+pid+'" style="margin-top:12px;border:1px solid var(--bdr);border-radius:12px;overflow:hidden">'+
+    '<div style="padding:10px 12px;background:var(--surf2);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'+
+      '<div style="font-size:12px;font-weight:700">Edit timeline · <span style="color:var(--mut)">'+String(p.name||'').replace(/</g,'')+'</span></div>'+
+      '<div style="display:flex;gap:8px;align-items:center">'+
+        '<label style="font-size:11px;color:var(--mut)">Progress %</label>'+
+        '<input class="fi" type="number" min="0" max="100" id="gs-tl-prog-'+pid+'" value="'+model.progress+'" style="width:72px;padding:4px 8px;font-size:12px">'+
+        '<button type="button" class="btn btn-gold btn-sm" onclick="gsAdminSaveTimeline(\''+pid+'\')">Save timeline</button>'+
+      '</div>'+
+    '</div>'+
+    '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">'+
+      '<thead><tr style="background:var(--surf2)">'+
+        '<th style="text-align:left;padding:8px">Stage</th><th>Status</th><th>Plan start</th><th>Plan end</th><th>Actual end</th><th>Remark</th>'+
+      '</tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+};
+
+window.gsAdminSaveTimeline=function(pid){
+  const root=document.querySelector('.gs-tl-admin[data-pid="'+pid+'"]');
+  if(!root) return;
+  const p=typeof gp==='function'?gp(pid):(db.projects||[]).find(function(x){return x.id===pid;});
+  if(!p) return;
+  const tl=gsEnsureTimeline(p);
+  root.querySelectorAll('tbody tr').forEach(function(tr){
+    const name=tr.getAttribute('data-stage');
+    const row=tl.stages[name]||(tl.stages[name]={});
+    tr.querySelectorAll('[data-f]').forEach(function(inp){
+      row[inp.getAttribute('data-f')]=inp.value;
+    });
+  });
+  const progEl=document.getElementById('gs-tl-prog-'+pid);
+  if(progEl && progEl.value!==''){
+    p.progress=Math.max(0, Math.min(100, parseInt(progEl.value,10)||0));
+  }
+  // Derive p.stage from current status
+  const cur=GS_CLIENT_STAGES.find(function(n){ return tl.stages[n] && tl.stages[n].status==='current'; });
+  if(cur) p.stage=cur;
+  tl.updatedAt=new Date().toISOString();
+  try{ if(typeof saveAll==='function') saveAll(); else saveLocal(); }catch(e){}
+  if(typeof showOk==='function') showOk('Timeline saved ✓');
+  else alert('Timeline saved');
+  if(typeof renderTimelineView==='function') renderTimelineView();
+  if(typeof renderProjects==='function') renderProjects();
+};
+
 
 // ════════════════════════════════════════════════
 // PAYMENT REMINDERS
@@ -11998,6 +13167,8 @@ ${!pendingProjs.length?'<tr><td colspan="6" style="text-align:center;color:#6b72
 </div>
 <div class="footer"><span>${officeInfo.name||'Greenhouse Studio'} · Analytics Report · ${date}</span><span>Confidential</span></div>
 <script>window.onload=()=>window.print()<\/script>
+
+
 
 </body></html>`);
   w.document.close();
@@ -16457,7 +17628,12 @@ function renderTimelineView(){
       </div>
     </div>
     ${alertHtml}
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${timelineHtml}</div>`;
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${timelineHtml}</div>
+    <div style="margin-top:18px">
+      <h3 style="font-family:var(--font-display),serif;font-size:16px;margin-bottom:8px">Admin · Edit stage timeline</h3>
+      <p style="font-size:12px;color:var(--mut);margin-bottom:12px">Update progress, planned/actual dates and remarks. Saved on the project document (synced with Firebase).</p>
+      ${(projs||[]).map(function(p){ return (typeof gsAdminTimelineEditorHTML==='function'?gsAdminTimelineEditorHTML(p):''); }).join('')}
+    </div>`;
 }
 
 function tlSendBulkReminders(){
@@ -20035,74 +21211,152 @@ Estimated execution timeline: 30–45 days after final design approval.</textare
   </div>
 
   <!-- CLIENT DASHBOARD -->
-  <div id="cp-dashboard-screen" style="display:none;min-height:100vh;background:var(--cream)">
+  <div id="cp-dashboard-screen" class="cp-dash-root" style="display:none">
 
-    <!-- Top bar -->
-    <div id="cp-topbar" style="background:var(--grn);padding:0 20px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;border-bottom:3px solid var(--gold)">
-      <div>
-        <div style="display:flex;align-items:center;gap:8px">
-          <img id="cp-logo-img" src="" style="width:28px;height:28px;object-fit:contain;filter:brightness(0) invert(1);display:none" alt="">
-          <div style="font-family:'Playfair Display',serif;color:var(--gold);font-size:16px" id="cp-studio-name">Greenhouse Studio</div>
+    <!-- TOP HEADER -->
+    <header class="cp-lux-header" id="cp-topbar">
+      <div class="cp-lux-header-left">
+        <button type="button" class="cp-lux-menu-btn" id="cp-sidebar-toggle" onclick="cpToggleSidebar()" aria-label="Menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <div class="cp-lux-brand">
+          <img id="cp-logo-img" src="" alt="" class="cp-lux-logo">
+          <div>
+            <div class="cp-lux-studio" id="cp-studio-name">Greenhouse Studio</div>
+            <div class="cp-lux-tag">Creative Architecture Group</div>
+          </div>
         </div>
-        <div style="color:rgba(255,255,255,.5);font-size:10px" id="cp-client-name-bar">Client Dashboard</div>
       </div>
-      <div style="display:flex;align-items:center;gap:10px">
-        <div id="cp-live-dot" style="width:8px;height:8px;background:#4ade80;border-radius:50%;animation:pulse 2s infinite" title="Live Data"></div>
-        <span style="color:rgba(255,255,255,.5);font-size:10px">LIVE</span>
-        <button onclick="cpLogout()" style="background:rgba(255,255,255,.1);color:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:6px 12px;font-size:11px;cursor:pointer">Logout</button>
+      <div class="cp-lux-header-center">
+        <div class="cp-lux-welcome" id="cp-welcome-msg">Welcome</div>
+        <div class="cp-lux-welcome-sub" id="cp-client-name-bar">Client Dashboard</div>
       </div>
+      <div class="cp-lux-header-right">
+        <div class="cp-lux-live" title="Live data"><i id="cp-live-dot"></i><span>LIVE</span></div>
+        <button type="button" class="cp-lux-icon-btn" onclick="cpToggleNotif()" aria-label="Notifications" id="cp-notif-btn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 9a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>
+          <span class="cp-lux-notif-dot" id="cp-notif-dot" style="display:none"></span>
+        </button>
+        <div class="cp-lux-profile" id="cp-profile-menu-wrap">
+          <button type="button" class="cp-lux-avatar" id="cp-avatar-btn" onclick="cpToggleProfileMenu()">C</button>
+          <div class="cp-lux-profile-drop" id="cp-profile-drop" style="display:none">
+            <button type="button" onclick="cpTab('brief');cpCloseMenus()">Profile &amp; Settings</button>
+            <button type="button" onclick="cpTab('request');cpCloseMenus()">Approvals &amp; Requests</button>
+            <button type="button" class="danger" onclick="cpLogout()">Logout</button>
+          </div>
+        </div>
+        <button type="button" class="cp-lux-logout" onclick="cpLogout()">Logout</button>
+      </div>
+    </header>
+
+    <!-- Notif dropdown -->
+    <div class="cp-lux-notif-panel" id="cp-notif-panel" style="display:none"></div>
+
+    <div class="cp-lux-body">
+      <!-- LEFT SIDEBAR -->
+      <aside class="cp-lux-sidebar" id="cp-sidebar">
+        <nav class="cp-lux-nav" id="cp-tabs">
+          <div class="cp-lux-nav-sec">Main</div>
+          <button type="button" class="cp-tab cp-lux-nav-btn active" data-cp-tab="overview" onclick="cpTab('overview')">
+            <span class="cp-lux-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="8" height="8" rx="0.5"/><rect x="13" y="3" width="8" height="5" rx="0.5"/><rect x="13" y="10" width="8" height="11" rx="0.5"/><rect x="3" y="13" width="8" height="8" rx="0.5"/></svg></span>
+            Overview
+          </button>
+          <button type="button" class="cp-tab cp-lux-nav-btn" data-cp-tab="project" onclick="cpTab('project')">
+            <span class="cp-lux-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg></span>
+            My Project
+          </button>
+          <button type="button" class="cp-tab cp-lux-nav-btn" data-cp-tab="timeline" onclick="cpTab('timeline')">
+            <span class="cp-lux-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+            Project Timeline
+          </button>
+          <div class="cp-lux-nav-sec">Project files</div>
+          <button type="button" class="cp-tab cp-lux-nav-btn" data-cp-tab="drawings" onclick="cpTab('drawings')">
+            <span class="cp-lux-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 3h8l4 4v14H7V3z"/><path d="M15 3v4h4"/><path d="M10 12h6M10 16h6"/></svg></span>
+            Drawings &amp; Revisions
+          </button>
+          <button type="button" class="cp-tab cp-lux-nav-btn" data-cp-tab="gallery" onclick="cpTab('gallery')">
+            <span class="cp-lux-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="14" rx="1"/><circle cx="9" cy="11" r="2"/><path d="M3 16l5-4 4 3 5-5 4 4"/></svg></span>
+            3D Gallery
+          </button>
+          <button type="button" class="cp-tab cp-lux-nav-btn" data-cp-tab="sitevisits" onclick="cpTab('sitevisits')">
+            <span class="cp-lux-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 14h6"/></svg></span>
+            Site Updates
+          </button>
+          <div class="cp-lux-nav-sec">Actions</div>
+          <button type="button" class="cp-tab cp-lux-nav-btn" data-cp-tab="request" onclick="cpTab('request')">
+            <span class="cp-lux-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+            Approvals &amp; Requests
+          </button>
+          <button type="button" class="cp-tab cp-lux-nav-btn" data-cp-tab="payments" onclick="cpTab('payments')">
+            <span class="cp-lux-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3v3M8 21h8"/><path d="M5 9h14"/></svg></span>
+            Payments &amp; Invoices
+          </button>
+          <button type="button" class="cp-tab cp-lux-nav-btn" data-cp-tab="documents" onclick="cpTab('documents')">
+            <span class="cp-lux-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 3h8l4 4v14H7V3z"/><path d="M15 3v4h4"/></svg></span>
+            Document Centre
+          </button>
+          <button type="button" class="cp-tab cp-lux-nav-btn" data-cp-tab="agreement" onclick="cpTab('agreement')">
+            <span class="cp-lux-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span>
+            Agreement
+          </button>
+          <button type="button" class="cp-tab cp-lux-nav-btn" data-cp-tab="communication" onclick="cpTab('communication')">
+            <span class="cp-lux-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 21l1.9-5.6A8.5 8.5 0 1 1 21 11.5z"/></svg></span>
+            Communication
+          </button>
+          <div class="cp-lux-nav-sec">Account</div>
+          <button type="button" class="cp-tab cp-lux-nav-btn" data-cp-tab="brief" onclick="cpTab('brief')">
+            <span class="cp-lux-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.5-3.5 4-5 7-5s5.5 1.5 7 5"/></svg></span>
+            Profile &amp; Settings
+          </button>
+        </nav>
+      </aside>
+      <div class="cp-lux-sidebar-backdrop" id="cp-sidebar-backdrop" onclick="cpCloseSidebar()"></div>
+
+      <!-- MAIN CONTENT -->
+      <main class="cp-lux-main">
+        <div id="cp-content" class="cp-lux-content">
+          <div class="cp-lux-loading">
+            <div class="cp-lux-spinner"></div>
+            <p>Loading your projects…</p>
+          </div>
+        </div>
+      </main>
     </div>
 
-    <!-- Tab bar -->
-    <div style="background:#fff;border-bottom:1px solid var(--bdr);padding:0 16px;display:flex;gap:0;overflow-x:auto;-webkit-overflow-scrolling:touch" id="cp-tabs">
-      <button class="cp-tab active" onclick="cpTab('overview')">📊 Overview</button>
-      <button class="cp-tab" onclick="cpTab('agreement')">📜 Agreement</button>
-        <button class="cp-tab" onclick="cpTab('payments')">💰 Payments</button>
-      <button class="cp-tab" onclick="cpTab('sitevisits')">🏗️ Site Visits</button>
-      <button class="cp-tab" onclick="cpTab('drawings')">📐 Drawings</button>
-      <button class="cp-tab" onclick="cpTab('documents')">📁 Documents</button>
-      <button class="cp-tab" onclick="cpTab('gallery')">🖼 3D / Renders</button>
-      <button class="cp-tab" onclick="cpTab('brief')">➕ Add New Project</button>
-      <button class="cp-tab" onclick="cpTab('request')">✏️ Drawing Request</button>
-    </div>
-
-    <!-- Content area -->
-    <div style="padding:20px 16px;max-width:700px;margin:0 auto" id="cp-content">
-      <div style="text-align:center;padding:40px;color:var(--mut)">Loading...</div>
-    </div>
-
-    <!-- Client mobile bottom nav -->
+    <!-- Mobile bottom nav -->
     <nav id="cp-bottom-nav" class="cp-bottom-nav" aria-label="Client navigation">
       <button type="button" class="cp-bnav active" data-cp="overview" onclick="cpMobNav('overview')">
-        <span class="cp-bnav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="0.5"/><rect x="13" y="3" width="8" height="5" rx="0.5"/><rect x="13" y="10" width="8" height="11" rx="0.5"/><rect x="3" y="13" width="8" height="8" rx="0.5"/></svg></span>
+        <span class="cp-bnav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="8" height="8" rx="0.5"/><rect x="13" y="3" width="8" height="5" rx="0.5"/><rect x="13" y="10" width="8" height="11" rx="0.5"/><rect x="3" y="13" width="8" height="8" rx="0.5"/></svg></span>
         <span>Home</span>
       </button>
-      <button type="button" class="cp-bnav" data-cp="project" onclick="cpMobNav('project')">
-        <span class="cp-bnav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg></span>
-        <span>Project</span>
-      </button>
       <button type="button" class="cp-bnav" data-cp="drawings" onclick="cpMobNav('drawings')">
-        <span class="cp-bnav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h8l4 4v14H7V3z"/><path d="M15 3v4h4"/><path d="M10 12h6M10 16h6"/></svg></span>
+        <span class="cp-bnav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 3h8l4 4v14H7V3z"/><path d="M15 3v4h4"/></svg></span>
         <span>Drawings</span>
       </button>
+      <button type="button" class="cp-bnav" data-cp="gallery" onclick="cpMobNav('gallery')">
+        <span class="cp-bnav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="14" rx="1"/></svg></span>
+        <span>3D</span>
+      </button>
       <button type="button" class="cp-bnav" data-cp="payments" onclick="cpMobNav('payments')">
-        <span class="cp-bnav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M8 21h8"/><path d="M5 9h14"/><path d="M7 9l-2 6h4L7 9zM17 9l-2 6h4l-2-6z"/></svg></span>
-        <span>Payments</span>
+        <span class="cp-bnav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3v3M8 21h8"/><path d="M5 9h14"/></svg></span>
+        <span>Pay</span>
       </button>
       <button type="button" class="cp-bnav" data-cp="more" onclick="cpMobNav('more')">
-        <span class="cp-bnav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="18" cy="12" r="1.5" fill="currentColor"/></svg></span>
+        <span class="cp-bnav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="18" cy="12" r="1.5" fill="currentColor"/></svg></span>
         <span>More</span>
       </button>
     </nav>
     <div id="cp-more-sheet" class="cp-more-sheet" onclick="if(event.target===this)this.classList.remove('open')">
       <div class="cp-more-inner">
         <div class="cp-more-title">More</div>
-        <button type="button" onclick="cpMobNav('agreement');document.getElementById('cp-more-sheet').classList.remove('open')">Agreement</button>
+        <button type="button" onclick="cpMobNav('project');document.getElementById('cp-more-sheet').classList.remove('open')">My Project</button>
+        <button type="button" onclick="cpMobNav('timeline');document.getElementById('cp-more-sheet').classList.remove('open')">Timeline</button>
+        <button type="button" onclick="cpMobNav('sitevisits');document.getElementById('cp-more-sheet').classList.remove('open')">Site Updates</button>
         <button type="button" onclick="cpMobNav('documents');document.getElementById('cp-more-sheet').classList.remove('open')">Documents</button>
-        <button type="button" onclick="cpMobNav('sitevisits');document.getElementById('cp-more-sheet').classList.remove('open')">Site Visits</button>
-        <button type="button" onclick="cpMobNav('brief');document.getElementById('cp-more-sheet').classList.remove('open')">Add New Project</button>
-        <button type="button" onclick="cpMobNav('request');document.getElementById('cp-more-sheet').classList.remove('open')">Drawing Request</button>
-        <button type="button" onclick="cpMobNav('gallery');document.getElementById('cp-more-sheet').classList.remove('open')">3D / Renders</button>
+        <button type="button" onclick="cpMobNav('agreement');document.getElementById('cp-more-sheet').classList.remove('open')">Agreement</button>
+        <button type="button" onclick="cpMobNav('request');document.getElementById('cp-more-sheet').classList.remove('open')">Approvals &amp; Requests</button>
+        <button type="button" onclick="cpMobNav('communication');document.getElementById('cp-more-sheet').classList.remove('open')">Communication</button>
+        <button type="button" onclick="cpMobNav('brief');document.getElementById('cp-more-sheet').classList.remove('open')">Profile &amp; Settings</button>
         <button type="button" class="cp-more-logout" onclick="cpLogout()">Logout</button>
         <button type="button" class="cp-more-cancel" onclick="document.getElementById('cp-more-sheet').classList.remove('open')">Cancel</button>
       </div>
@@ -20111,6 +21365,443 @@ Estimated execution timeline: 30–45 days after final design approval.</textare
   </div>
 </div>
 
+<style>
+
+/* ═══════════════════════════════════════════════════════════
+   CLIENT DASHBOARD — Luxury layout (Design System v1.0)
+═══════════════════════════════════════════════════════════ */
+.cp-dash-root{
+  display:flex;flex-direction:column;
+  min-height:100vh;height:100%;
+  background:#F5F2EB !important;
+  color:#171717;
+  font-family:var(--font-body),'Plus Jakarta Sans',system-ui,sans-serif;
+}
+.cp-lux-header{
+  height:56px;flex-shrink:0;
+  background:#171717;
+  border-bottom:2px solid #C5A04B;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 16px 0 12px;gap:12px;
+  position:sticky;top:0;z-index:100;
+}
+.cp-lux-header-left{display:flex;align-items:center;gap:10px;min-width:0}
+.cp-lux-menu-btn{
+  display:none;background:transparent;border:1px solid rgba(255,255,255,.15);
+  color:#F5F2EB;border-radius:6px;width:36px;height:36px;
+  align-items:center;justify-content:center;cursor:pointer;
+}
+.cp-lux-brand{display:flex;align-items:center;gap:10px;min-width:0}
+.cp-lux-logo{width:28px;height:28px;object-fit:contain;display:none;border-radius:4px}
+.cp-lux-studio{
+  font-family:var(--font-display),'Playfair Display',serif;
+  font-size:15px;color:#C5A04B;letter-spacing:.02em;white-space:nowrap;
+}
+.cp-lux-tag{
+  font-size:9px;letter-spacing:.12em;text-transform:uppercase;
+  color:rgba(245,242,235,.45);margin-top:1px;
+}
+.cp-lux-header-center{flex:1;min-width:0;text-align:center}
+.cp-lux-welcome{
+  font-family:var(--font-display),'Playfair Display',serif;
+  font-size:14px;color:#F5F2EB;font-weight:600;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.cp-lux-welcome-sub{font-size:11px;color:rgba(245,242,235,.5);margin-top:1px}
+.cp-lux-header-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.cp-lux-live{
+  display:flex;align-items:center;gap:6px;
+  font-size:10px;font-weight:700;letter-spacing:.08em;color:rgba(245,242,235,.5);
+}
+.cp-lux-live i{
+  width:7px;height:7px;border-radius:50%;background:#4A7C59;
+  box-shadow:0 0 0 3px rgba(74,124,89,.25);display:inline-block;
+}
+.cp-lux-icon-btn{
+  position:relative;width:36px;height:36px;border-radius:8px;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+  color:#F5F2EB;display:flex;align-items:center;justify-content:center;cursor:pointer;
+}
+.cp-lux-notif-dot{
+  position:absolute;top:8px;right:8px;width:7px;height:7px;border-radius:50%;
+  background:#C5A04B;box-shadow:0 0 0 2px #171717;
+}
+.cp-lux-avatar{
+  width:34px;height:34px;border-radius:50%;border:none;cursor:pointer;
+  background:#C5A04B;color:#171717;font-weight:700;font-size:13px;
+  font-family:var(--font-display),serif;
+}
+.cp-lux-profile{position:relative}
+.cp-lux-profile-drop{
+  position:absolute;right:0;top:calc(100% + 8px);z-index:120;
+  background:#FFFFFF;border:1px solid #E5E1D8;border-radius:12px;
+  box-shadow:0 8px 28px rgba(23,23,23,.12);min-width:200px;overflow:hidden;
+}
+.cp-lux-profile-drop button{
+  display:block;width:100%;text-align:left;padding:12px 14px;
+  border:none;background:none;font-size:13px;font-weight:500;
+  color:#171717;cursor:pointer;font-family:inherit;
+  border-bottom:1px solid #E5E1D8;
+}
+.cp-lux-profile-drop button:last-child{border-bottom:none}
+.cp-lux-profile-drop button:hover{background:#F5F2EB}
+.cp-lux-profile-drop button.danger{color:#A63D32}
+.cp-lux-logout{
+  background:rgba(255,255,255,.08);color:rgba(245,242,235,.75);
+  border:1px solid rgba(255,255,255,.15);border-radius:20px;
+  padding:6px 14px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;
+}
+.cp-lux-logout:hover{border-color:#C5A04B;color:#C5A04B}
+.cp-lux-notif-panel{
+  position:fixed;right:16px;top:64px;z-index:130;width:min(340px,92vw);
+  background:#fff;border:1px solid #E5E1D8;border-radius:14px;
+  box-shadow:0 12px 40px rgba(23,23,23,.12);max-height:70vh;overflow:auto;
+}
+.cp-lux-notif-panel .n-head{
+  padding:14px 16px;border-bottom:1px solid #E5E1D8;
+  font-family:var(--font-display),serif;font-size:15px;font-weight:600;
+}
+.cp-lux-notif-panel .n-item{
+  padding:12px 16px;border-bottom:1px solid #E5E1D8;font-size:13px;
+}
+.cp-lux-notif-panel .n-item:last-child{border-bottom:none}
+.cp-lux-notif-panel .n-time{font-size:11px;color:#777;margin-top:3px}
+
+.cp-lux-body{display:flex;flex:1;min-height:0;position:relative}
+.cp-lux-sidebar{
+  width:250px;flex-shrink:0;
+  background:#202020;color:#F5F2EB;
+  border-right:1px solid #2A2A2A;
+  overflow-y:auto;padding:12px 0 24px;
+}
+.cp-lux-nav-sec{
+  font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+  color:#A09A90;padding:14px 18px 6px;
+}
+.cp-lux-nav-btn{
+  display:flex;align-items:center;gap:10px;width:calc(100% - 16px);
+  margin:2px 8px;padding:10px 12px;border:none;border-radius:6px;
+  background:transparent;color:rgba(245,242,235,.55);
+  font-size:13px;font-weight:500;font-family:inherit;cursor:pointer;text-align:left;
+  transition:background .2s,color .2s;position:relative;
+}
+.cp-lux-nav-btn:hover{background:rgba(255,255,255,.06);color:#F5F2EB}
+.cp-lux-nav-btn.active{
+  background:rgba(197,160,75,.14);color:#C5A04B;font-weight:600;
+}
+.cp-lux-nav-btn.active::before{
+  content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);
+  width:2px;height:60%;background:#C5A04B;border-radius:0 2px 2px 0;
+}
+.cp-lux-nav-ico{
+  width:18px;height:18px;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+}
+.cp-lux-nav-ico svg{width:16px;height:16px;stroke:currentColor}
+.cp-lux-sidebar-backdrop{
+  display:none;position:fixed;inset:56px 0 0 0;background:rgba(23,23,23,.45);z-index:80;
+}
+.cp-lux-main{
+  flex:1;min-width:0;overflow-y:auto;
+  background:#F5F2EB;
+}
+.cp-lux-content{
+  max-width:960px;margin:0 auto;
+  padding:24px 24px 100px;
+}
+.cp-lux-loading{
+  text-align:center;padding:64px 20px;color:#777;
+}
+.cp-lux-spinner{
+  width:32px;height:32px;border:2px solid #E5E1D8;border-top-color:#C5A04B;
+  border-radius:50%;margin:0 auto 14px;
+  animation:cpSpin .7s linear infinite;
+}
+@keyframes cpSpin{to{transform:rotate(360deg)}}
+
+/* Dashboard content blocks */
+.cp-lux-hero{
+  margin-bottom:20px;
+}
+.cp-lux-hero-greet{
+  font-size:13px;color:#777;font-weight:500;margin-bottom:4px;
+}
+.cp-lux-hero-name{
+  font-family:var(--font-display),'Playfair Display',serif;
+  font-size:28px;font-weight:600;color:#171717;letter-spacing:-.02em;
+  line-height:1.15;margin-bottom:6px;
+}
+.cp-lux-hero-meta{
+  font-size:13px;color:#777;display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+}
+.cp-lux-hero-meta .sep{opacity:.4}
+.cp-lux-kpis{
+  display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px;
+}
+.cp-lux-kpi{
+  background:#fff;border:1px solid #E5E1D8;border-radius:12px;
+  padding:14px 16px;box-shadow:0 1px 2px rgba(23,23,23,.04);
+}
+.cp-lux-kpi-lbl{
+  font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:#777;margin-bottom:8px;
+}
+.cp-lux-kpi-val{
+  font-family:var(--font-display),serif;font-size:22px;font-weight:600;
+  color:#171717;letter-spacing:-.02em;line-height:1.1;
+}
+.cp-lux-kpi-val.gold{color:#C5A04B}
+.cp-lux-kpi-val.due{color:#A63D32}
+.cp-lux-kpi-val.ok{color:#4A7C59}
+.cp-lux-kpi-sub{font-size:11px;color:#777;margin-top:4px}
+.cp-lux-panel{
+  background:#fff;border:1px solid #E5E1D8;border-radius:14px;
+  padding:18px 20px;margin-bottom:16px;
+  box-shadow:0 1px 2px rgba(23,23,23,.04);
+}
+.cp-lux-panel-title{
+  font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:#777;margin-bottom:14px;
+}
+.cp-lux-panel-head{
+  display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px;
+}
+.cp-lux-qa{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;
+}
+.cp-lux-qa button,.cp-lux-qa a{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  padding:16px 10px;border-radius:12px;border:1px solid #E5E1D8;
+  background:#fff;color:#171717;font-size:12px;font-weight:600;
+  font-family:inherit;cursor:pointer;text-decoration:none;
+  transition:border-color .2s,box-shadow .2s;
+}
+.cp-lux-qa button:hover,.cp-lux-qa a:hover{
+  border-color:#C5A04B;box-shadow:0 4px 16px rgba(197,160,75,.12);
+}
+.cp-lux-qa span.ico{font-size:18px}
+.cp-lux-action-row{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:12px 0;border-bottom:1px solid #E5E1D8;font-size:13px;
+}
+.cp-lux-action-row:last-child{border-bottom:none}
+.cp-lux-action-row .muted{color:#777;font-size:12px;margin-top:2px}
+.cp-lux-empty{
+  text-align:center;padding:28px 12px;color:#777;font-size:13px;
+}
+.cp-lux-pay-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:12px;
+}
+.cp-lux-pay-cell{text-align:center;padding:8px}
+.cp-lux-pay-cell span{
+  display:block;font-size:10px;font-weight:700;letter-spacing:.08em;
+  text-transform:uppercase;color:#777;margin-bottom:6px;
+}
+.cp-lux-pay-cell b{
+  font-family:var(--font-mono),monospace;font-size:15px;color:#171717;
+}
+.cp-lux-pay-cell b.ok{color:#4A7C59}
+.cp-lux-pay-cell b.due{color:#A63D32}
+.cp-lux-feed-item{
+  display:grid;grid-template-columns:72px 10px 1fr;gap:10px;
+  padding:10px 0;border-bottom:1px solid #E5E1D8;font-size:13px;
+}
+.cp-lux-feed-item:last-child{border-bottom:none}
+.cp-lux-feed-date{font-size:11px;color:#777}
+.cp-lux-feed-dot{
+  width:8px;height:8px;border-radius:50%;background:#C5A04B;margin-top:5px;
+  box-shadow:0 0 0 3px rgba(197,160,75,.15);
+}
+.cp-lux-cover{
+  border-radius:14px;overflow:hidden;height:160px;margin-bottom:16px;
+  background:#171717;background-size:cover;background-position:center;position:relative;
+}
+.cp-lux-cover-shade{
+  position:absolute;inset:0;
+  background:linear-gradient(to top,rgba(23,23,23,.85),transparent 60%);
+}
+.cp-lux-cover-body{position:absolute;left:16px;right:16px;bottom:14px;color:#F5F2EB}
+.cp-lux-cover-body b{
+  font-family:var(--font-display),serif;font-size:22px;font-weight:600;display:block;
+}
+.cp-lux-cover-body span{font-size:12px;opacity:.75}
+
+@media(max-width:960px){
+  .cp-lux-kpis{grid-template-columns:repeat(2,1fr)}
+  .cp-lux-qa{grid-template-columns:repeat(2,1fr)}
+  .cp-lux-pay-grid{grid-template-columns:1fr}
+}
+@media(max-width:820px){
+  .cp-lux-menu-btn{display:flex}
+  .cp-lux-sidebar{
+    position:fixed;left:0;top:56px;bottom:0;z-index:90;
+    transform:translateX(-105%);transition:transform .28s cubic-bezier(.22,1,.36,1);
+  }
+  .cp-dash-root.sidebar-open .cp-lux-sidebar{transform:translateX(0)}
+  .cp-dash-root.sidebar-open .cp-lux-sidebar-backdrop{display:block}
+  .cp-lux-header-center{display:none}
+  .cp-lux-logout{display:none}
+  .cp-lux-content{padding:16px 14px 96px}
+  .cp-lux-hero-name{font-size:24px}
+}
+@media(min-width:821px){
+  .cp-bottom-nav{display:none !important}
+}
+
+
+
+/* Timeline on ivory client dashboard */
+.cp-dash-root .cp-tl-wrap,
+.cp-lux-panel .cp-tl{
+  position:relative;
+}
+.cp-dash-root .cp-tl-track{background:#E5E1D8 !important}
+.cp-dash-root .cp-tl-node{
+  background:#F5F2EB !important;border-color:#E5E1D8 !important;color:#777 !important;
+}
+.cp-dash-root .cp-tl-step.done .cp-tl-node{
+  background:#171717 !important;border-color:#171717 !important;color:#C5A04B !important;
+}
+.cp-dash-root .cp-tl-step.current .cp-tl-node{
+  background:#C5A04B !important;border-color:#C5A04B !important;color:#171717 !important;
+  box-shadow:0 0 0 4px rgba(197,160,75,.2) !important;
+}
+.cp-dash-root .cp-tl-label{color:#777 !important}
+.cp-dash-root .cp-tl-step.done .cp-tl-label,
+.cp-dash-root .cp-tl-step.current .cp-tl-label{color:#171717 !important}
+.cp-dash-root .cp-tl-now{color:#C5A04B !important}
+.cp-dash-root .cp-tl-step.done::before,
+.cp-dash-root .cp-tl-step.current::before{background:#C5A04B !important}
+</style>
+<style>
+
+/* ══ Premium Client Project Timeline ══ */
+.gs-ptl-wrap{max-width:820px;margin:0 auto}
+.gs-ptl-page-head{margin-bottom:18px}
+.gs-ptl-page-title{
+  font-family:var(--font-display),'Playfair Display',serif;
+  font-size:26px;font-weight:600;color:#171717;letter-spacing:-.02em;
+}
+.gs-ptl-page-sub{font-size:13px;color:#777;margin-top:4px}
+.gs-ptl-card{
+  background:#fff;border:1px solid #E5E1D8;border-radius:14px;
+  padding:20px;margin-bottom:16px;
+  box-shadow:0 1px 2px rgba(23,23,23,.04);
+}
+.gs-ptl-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.gs-ptl-proj{
+  font-family:var(--font-display),serif;font-size:20px;font-weight:600;color:#171717;
+}
+.gs-ptl-meta{font-size:12px;color:#777;margin-top:4px}
+.gs-ptl-meta b{color:#C5A04B}
+.gs-ptl-pct{text-align:right}
+.gs-ptl-pct span{
+  font-family:var(--font-display),serif;font-size:28px;font-weight:600;color:#C5A04B;display:block;line-height:1;
+}
+.gs-ptl-pct small{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#777}
+.gs-ptl-bar{
+  height:6px;border-radius:3px;background:#EBE7DF;overflow:hidden;margin-bottom:20px;
+}
+.gs-ptl-bar-fill{
+  height:100%;border-radius:3px;background:linear-gradient(90deg,#C5A04B,#D4B36A);
+  transition:width .45s cubic-bezier(.22,1,.36,1);
+}
+/* Horizontal */
+.gs-ptl-h{
+  display:flex;align-items:flex-start;position:relative;padding:6px 0 8px;margin-bottom:8px;
+}
+.gs-ptl-h-track{
+  position:absolute;left:6%;right:6%;top:14px;height:2px;background:#E5E1D8;z-index:0;
+}
+.gs-ptl-h-step{
+  flex:1;display:flex;flex-direction:column;align-items:center;position:relative;z-index:1;min-width:0;
+}
+.gs-ptl-h-node{
+  width:22px;height:22px;border-radius:50%;
+  background:#F5F2EB;border:2px solid #D5CFC4;
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;color:#777;margin-bottom:8px;
+}
+.gs-ptl-h-label{
+  font-size:9px;font-weight:600;text-align:center;color:#A09A90;line-height:1.25;padding:0 2px;
+}
+.gs-ptl-h-step.done .gs-ptl-h-node{
+  background:#4A7C59;border-color:#4A7C59;color:#fff;
+}
+.gs-ptl-h-step.done .gs-ptl-h-label{color:#171717}
+.gs-ptl-h-step.current .gs-ptl-h-node{
+  background:#C5A04B;border-color:#C5A04B;color:#171717;
+  box-shadow:0 0 0 4px rgba(197,160,75,.22);
+}
+.gs-ptl-h-step.current .gs-ptl-h-label{color:#171717;font-weight:700}
+/* Vertical detail */
+.gs-ptl-v{margin-top:8px}
+.gs-ptl-v-item{display:flex;gap:12px;min-height:64px}
+.gs-ptl-v-rail{
+  width:24px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;position:relative;
+}
+.gs-ptl-v-rail::after{
+  content:'';position:absolute;top:22px;bottom:-8px;width:2px;background:#E5E1D8;
+}
+.gs-ptl-v-item:last-child .gs-ptl-v-rail::after{display:none}
+.gs-ptl-v-dot{
+  width:20px;height:20px;border-radius:50%;background:#F5F2EB;border:2px solid #D5CFC4;
+  display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;
+  z-index:1;position:relative;
+}
+.gs-ptl-v-item.done .gs-ptl-v-dot{background:#4A7C59;border-color:#4A7C59}
+.gs-ptl-v-item.current .gs-ptl-v-dot{
+  background:#C5A04B;border-color:#C5A04B;box-shadow:0 0 0 3px rgba(197,160,75,.2);
+}
+.gs-ptl-v-item.done .gs-ptl-v-rail::after{background:#4A7C59}
+.gs-ptl-v-body{flex:1;padding-bottom:16px}
+.gs-ptl-v-title{font-size:14px;font-weight:600;color:#171717}
+.gs-ptl-badge{
+  display:inline-block;font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  padding:2px 8px;border-radius:20px;background:rgba(197,160,75,.15);color:#8B7030;margin-left:6px;
+}
+.gs-ptl-badge.done{background:rgba(74,124,89,.12);color:#4A7C59}
+.gs-ptl-v-dates{font-size:11px;color:#777;margin-top:4px;display:flex;flex-wrap:wrap;gap:10px}
+.gs-ptl-v-dates .act{color:#4A7C59;font-weight:600}
+.gs-ptl-remark{
+  margin-top:8px;font-size:13px;color:#3A3632;font-style:italic;line-height:1.45;
+  padding:8px 10px;background:#F5F2EB;border-radius:8px;border-left:3px solid #C5A04B;
+}
+.gs-ptl-files{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.gs-ptl-file{
+  font-size:11px;font-weight:600;padding:5px 10px;border-radius:6px;
+  background:#fff;border:1px solid #E5E1D8;color:#171717;text-decoration:none;
+}
+.gs-ptl-file:hover{border-color:#C5A04B;color:#C5A04B}
+.gs-ptl-file.muted{color:#A09A90;cursor:default}
+.gs-ptl-next{
+  margin-top:12px;padding:14px 16px;border-radius:12px;
+  background:linear-gradient(135deg,#171717,#2A2A2A);color:#F5F2EB;
+}
+.gs-ptl-next-lbl{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#C5A04B}
+.gs-ptl-next-name{font-family:var(--font-display),serif;font-size:18px;font-weight:600;margin-top:4px}
+.gs-ptl-next-dates{font-size:12px;color:rgba(245,242,235,.6);margin-top:4px}
+.gs-ptl-footnote{text-align:center;font-size:12px;color:#777;padding:8px 0 20px}
+.gs-ptl-empty{text-align:center;padding:48px 20px;background:#fff;border:1px dashed #D5CFC4;border-radius:14px}
+.gs-ptl-empty-ico{font-size:32px;opacity:.4;margin-bottom:10px}
+.gs-ptl-empty h3{font-family:var(--font-display),serif;font-size:18px;color:#171717;margin:0 0 6px}
+.gs-ptl-empty p{font-size:13px;color:#777;margin:0}
+@media(max-width:720px){
+  .gs-ptl-h{display:none}
+  .gs-ptl-card-head{flex-direction:column}
+  .gs-ptl-pct{text-align:left}
+}
+@media(min-width:721px){
+  .gs-ptl-v{display:none}
+  .gs-ptl-card .gs-ptl-v.force,
+  .gs-ptl-detail-open .gs-ptl-v{display:block}
+}
+/* Always show vertical detail under horizontal for remarks/files */
+@media(min-width:721px){
+  .gs-ptl-v{display:block;margin-top:16px;padding-top:8px;border-top:1px solid #E5E1D8}
+}
+
+
+</style>
 <!-- CSS for client portal -->
 <style>
 .cp-dot{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:transparent;transition:all .2s}
@@ -20316,14 +22007,61 @@ async function cpSubmit() {
 function cpTab(tab) {
   cpCurrentTab = tab;
   document.querySelectorAll('.cp-tab').forEach(t => t.classList.remove('active'));
-  const activeTab = document.querySelector('.cp-tab[onclick*="' + tab + '"]');
+  let activeTab = document.querySelector('.cp-tab[data-cp-tab="' + tab + '"]');
+  if (!activeTab) activeTab = document.querySelector('.cp-tab[onclick*="\'' + tab + '\'"]');
   if (activeTab) activeTab.classList.add('active');
   document.querySelectorAll('.cp-bnav').forEach(b => {
     const m = b.getAttribute('data-cp');
     b.classList.toggle('active', m === tab || (tab === 'overview' && m === 'overview') || (tab === 'project' && m === 'project'));
   });
+  cpCloseSidebar();
+  cpCloseMenus();
   renderCpContent();
 }
+window.cpToggleSidebar = function() {
+  var root = document.getElementById('cp-dashboard-screen');
+  if (root) root.classList.toggle('sidebar-open');
+};
+window.cpCloseSidebar = function() {
+  var root = document.getElementById('cp-dashboard-screen');
+  if (root) root.classList.remove('sidebar-open');
+};
+window.cpToggleProfileMenu = function() {
+  var d = document.getElementById('cp-profile-drop');
+  var n = document.getElementById('cp-notif-panel');
+  if (n) n.style.display = 'none';
+  if (d) d.style.display = d.style.display === 'none' || !d.style.display ? 'block' : 'none';
+};
+window.cpToggleNotif = function() {
+  var d = document.getElementById('cp-profile-drop');
+  if (d) d.style.display = 'none';
+  var n = document.getElementById('cp-notif-panel');
+  if (!n) return;
+  if (n.style.display === 'block') { n.style.display = 'none'; return; }
+  // Build from activity if client loaded
+  var items = [];
+  try {
+    if (cpCurrentClient && typeof buildCpActivityFeed === 'function') {
+      var projs = (db.projects || []).filter(function(p){ return p.clientId === cpCurrentClient.id; });
+      items = buildCpActivityFeed(cpCurrentClient, projs).slice(0, 8);
+    }
+  } catch (e) {}
+  n.innerHTML = '<div class="n-head">Notifications</div>' + (
+    items.length
+      ? items.map(function(ev){
+          return '<div class="n-item">' + (ev.text || '') +
+            '<div class="n-time">' + (ev.dateLabel || '') + '</div></div>';
+        }).join('')
+      : '<div class="n-item" style="color:#777">No new notifications</div>'
+  );
+  n.style.display = 'block';
+};
+window.cpCloseMenus = function() {
+  var d = document.getElementById('cp-profile-drop');
+  var n = document.getElementById('cp-notif-panel');
+  if (d) d.style.display = 'none';
+  if (n) n.style.display = 'none';
+};
 function cpMobNav(tab) {
   if (tab === 'more') {
     const sheet = document.getElementById('cp-more-sheet');
@@ -20338,18 +22076,49 @@ function cpMobNav(tab) {
 // ── RENDER CLIENT CONTENT ──
 function renderCpContent() {
   const el = document.getElementById('cp-content');
-  if (!cpCurrentClient) return;
+  if (!el) return;
+  if (!cpCurrentClient) {
+    el.innerHTML = '<div class="cp-lux-loading"><p>Session expired. Please login again.</p></div>';
+    return;
+  }
   const c = cpCurrentClient;
   const projs = (db.projects || []).filter(p => p.clientId === c.id);
-  if (cpCurrentTab === 'overview' || cpCurrentTab === 'project') el.innerHTML = renderCpOverview(c, projs);
-  else if (cpCurrentTab === 'payments') el.innerHTML = renderCpPayments(c, projs);
-  else if (cpCurrentTab === 'sitevisits') el.innerHTML = renderCpSiteVisits(c, projs);
-  else if (cpCurrentTab === 'agreement') el.innerHTML = renderCpAgreement(c, projs);
-  else if (cpCurrentTab === 'drawings') el.innerHTML = renderCpDrawings(c, projs);
-  else if (cpCurrentTab === 'documents') el.innerHTML = renderCpDocuments(c, projs);
-  else if (cpCurrentTab === 'gallery') el.innerHTML = renderCpGallery(c, projs);
-  else if (cpCurrentTab === 'brief') { el.innerHTML = renderCpBrief(c, projs); initCpBrief(); }
-  else if (cpCurrentTab === 'request') { el.innerHTML = renderCpRequest(c, projs); }
+  try {
+    if (cpCurrentTab === 'timeline') {
+      el.innerHTML = (typeof renderCpTimeline === 'function') ? renderCpTimeline(c, projs) : renderCpOverview(c, projs, 'timeline');
+    } else if (cpCurrentTab === 'overview' || cpCurrentTab === 'project') {
+      el.innerHTML = renderCpOverview(c, projs, cpCurrentTab);
+    } else if (cpCurrentTab === 'payments') el.innerHTML = renderCpPayments(c, projs);
+    else if (cpCurrentTab === 'sitevisits') el.innerHTML = renderCpSiteVisits(c, projs);
+    else if (cpCurrentTab === 'agreement') el.innerHTML = renderCpAgreement(c, projs);
+    else if (cpCurrentTab === 'drawings') el.innerHTML = renderCpDrawings(c, projs);
+    else if (cpCurrentTab === 'documents') el.innerHTML = renderCpDocuments(c, projs);
+    else if (cpCurrentTab === 'gallery') el.innerHTML = renderCpGallery(c, projs);
+    else if (cpCurrentTab === 'brief') { el.innerHTML = renderCpBrief(c, projs); if (typeof initCpBrief === 'function') initCpBrief(); }
+    else if (cpCurrentTab === 'request') { el.innerHTML = renderCpRequest(c, projs); }
+    else if (cpCurrentTab === 'communication') { el.innerHTML = renderCpCommunication(c, projs); }
+    else el.innerHTML = renderCpOverview(c, projs, 'overview');
+  } catch (err) {
+    console.error('renderCpContent', err);
+    el.innerHTML = '<div class="cp-lux-empty">Unable to load this section. Please try again.</div>';
+  }
+}
+function renderCpCommunication(c, projs) {
+  const phone = String((officeInfo && officeInfo.phone) || '').replace(/\D/g, '');
+  const wa = phone ? ('https://wa.me/' + (phone.length === 10 ? '91' : '') + phone + '?text=' + encodeURIComponent('Hi, this is ' + (c.name || 'Client') + ' regarding my project.')) : '#';
+  const call = phone ? ('tel:+' + (phone.length === 10 ? '91' : '') + phone) : '#';
+  return '<div class="cp-lux-panel"><div class="cp-lux-panel-title">Communication</div>' +
+    '<p style="font-size:13px;color:#777;margin-bottom:16px;line-height:1.55">Reach Greenhouse Studio for design queries, site visits, or document status.</p>' +
+    '<div class="cp-lux-qa" style="grid-template-columns:1fr 1fr">' +
+    '<a href="' + wa + '" target="_blank" rel="noopener"><span class="ico">💬</span>WhatsApp studio</a>' +
+    '<a href="' + call + '"><span class="ico">📞</span>Call office</a>' +
+    '<button type="button" onclick="cpTab(\'request\')"><span class="ico">✏️</span>Drawing request</button>' +
+    '<button type="button" onclick="cpTab(\'overview\')"><span class="ico">📅</span>Dashboard</button>' +
+    '</div>' +
+    '<div style="font-size:12px;color:#777;margin-top:8px">' +
+    (officeInfo && officeInfo.arch ? ('Architect: <b style="color:#171717">' + officeInfo.arch + '</b><br>') : '') +
+    (officeInfo && officeInfo.addr ? officeInfo.addr : '') +
+    '</div></div>';
 }
 
 function fmtCp(n) { return '₹' + Number(n || 0).toLocaleString('en-IN'); }
@@ -20918,172 +22687,369 @@ function buildCpActivityFeed(c, projs) {
   return out.slice(0, 20);
 }
 
-function renderCpOverview(c, projs) {
-  // Client-facing progress path
+
+function renderCpTimeline(c, projs) {
+  const esc = function(s){
+    return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  };
+  const fmtD = function(d){
+    if(!d) return '—';
+    try {
+      const dt = new Date(d);
+      if (isNaN(dt.getTime())) return d;
+      return dt.toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' });
+    } catch(e){ return d; }
+  };
+
+  if (!projs || !projs.length) {
+    return '<div class="gs-ptl-wrap"><div class="gs-ptl-empty">' +
+      '<div class="gs-ptl-empty-ico">⏱</div>' +
+      '<h3>No project timeline yet</h3>' +
+      '<p>When the studio links a project to your account, stage progress will appear here.</p>' +
+      '</div></div>';
+  }
+
+  let html = '<div class="gs-ptl-wrap">';
+  html += '<div class="gs-ptl-page-head"><div class="gs-ptl-page-title">Project Timeline</div>' +
+    '<div class="gs-ptl-page-sub">Live stages from your project · view only</div></div>';
+
+  projs.forEach(function(p) {
+    const model = (typeof gsBuildTimelineModel === 'function') ? gsBuildTimelineModel(p) : null;
+    if (!model) return;
+    html += '<section class="gs-ptl-card">';
+    html += '<div class="gs-ptl-card-head">' +
+      '<div><div class="gs-ptl-proj">' + esc(model.projectName) + '</div>' +
+      '<div class="gs-ptl-meta">Current: <b>' + esc(model.stage) + '</b></div></div>' +
+      '<div class="gs-ptl-pct"><span>' + model.progress + '%</span><small>complete</small></div>' +
+      '</div>';
+
+    // Progress bar
+    html += '<div class="gs-ptl-bar"><div class="gs-ptl-bar-fill" style="width:' + model.progress + '%"></div></div>';
+
+    // Horizontal timeline (desktop)
+    html += '<div class="gs-ptl-h" role="list" aria-label="Project stages">';
+    html += '<div class="gs-ptl-h-track" aria-hidden="true"></div>';
+    model.items.forEach(function(it) {
+      html += '<div class="gs-ptl-h-step ' + it.status + '" role="listitem" title="' + esc(it.name) + '">' +
+        '<div class="gs-ptl-h-node">' + (it.status === 'done' ? '✓' : (it.status === 'current' ? '●' : '')) + '</div>' +
+        '<div class="gs-ptl-h-label">' + esc(it.name) + '</div></div>';
+    });
+    html += '</div>';
+
+    // Vertical timeline (mobile + detail)
+    html += '<div class="gs-ptl-v">';
+    model.items.forEach(function(it) {
+      html += '<div class="gs-ptl-v-item ' + it.status + '">' +
+        '<div class="gs-ptl-v-rail"><div class="gs-ptl-v-dot">' + (it.status === 'done' ? '✓' : '') + '</div></div>' +
+        '<div class="gs-ptl-v-body">' +
+          '<div class="gs-ptl-v-title">' + esc(it.name) +
+            (it.status === 'current' ? ' <span class="gs-ptl-badge">Current</span>' : '') +
+            (it.status === 'done' ? ' <span class="gs-ptl-badge done">Done</span>' : '') +
+          '</div>' +
+          '<div class="gs-ptl-v-dates">' +
+            '<span>Plan: ' + fmtD(it.plannedStart) + ' → ' + fmtD(it.plannedEnd) + '</span>' +
+            (it.actualEnd ? '<span class="act">Actual: ' + fmtD(it.actualEnd) + '</span>' : '') +
+          '</div>' +
+          (it.remark ? '<div class="gs-ptl-remark">“' + esc(it.remark) + '”</div>' : '') +
+          (it.deliverables && it.deliverables.length ? (
+            '<div class="gs-ptl-files">' + it.deliverables.map(function(f){
+              const url = f.url || '';
+              const name = esc(f.name || 'Deliverable');
+              return url
+                ? '<a class="gs-ptl-file" href="' + esc(url) + '" target="_blank" rel="noopener">' + name + '</a>'
+                : '<span class="gs-ptl-file muted">' + name + '</span>';
+            }).join('') + '</div>'
+          ) : '') +
+        '</div></div>';
+    });
+    html += '</div>';
+
+    // Next milestone
+    if (model.nextMilestone) {
+      html += '<div class="gs-ptl-next">' +
+        '<div class="gs-ptl-next-lbl">Next milestone</div>' +
+        '<div class="gs-ptl-next-name">' + esc(model.nextMilestone.name) + '</div>' +
+        '<div class="gs-ptl-next-dates">' +
+          (model.nextMilestone.plannedStart || model.nextMilestone.plannedEnd
+            ? (fmtD(model.nextMilestone.plannedStart) + ' → ' + fmtD(model.nextMilestone.plannedEnd))
+            : 'Schedule will be updated by the studio') +
+        '</div></div>';
+    }
+
+    html += '</section>';
+  });
+
+  html += '<p class="gs-ptl-footnote">Timeline is updated by Greenhouse Studio. Contact the architect for schedule changes.</p>';
+  html += '</div>';
+  return html;
+}
+
+function renderCpOverview(c, projs, mode) {
+  mode = mode || 'overview';
   const CP_PATH = ['Brief', 'Concept', 'Design', '3D', 'Working Drawing', 'Approval', 'Site'];
-  // Map internal studio stages → client path index
   function pathIndexFromStage(stage) {
     const s = String(stage || 'Concept').toLowerCase();
     if (/brief|enquiry|lead|new/.test(s)) return 0;
     if (/concept/.test(s)) return 1;
     if (/layout|design/.test(s)) return 2;
-    if (/^3d$|3-d|three/.test(s)) return 3;
+    if (/^3d$|3-d|three|render/.test(s)) return 3;
     if (/working/.test(s)) return 4;
     if (/submission|approv|sanction|permit/.test(s)) return 5;
     if (/site|construct|execution|completed|complete|done|handover/.test(s)) return 6;
     return 1;
   }
+  function realProgress(p) {
+    if (p && p.progress != null && !isNaN(Number(p.progress))) {
+      return Math.max(0, Math.min(100, Math.round(Number(p.progress))));
+    }
+    const idx = pathIndexFromStage(p && p.stage);
+    return Math.min(100, Math.round(((idx + 0.4) / CP_PATH.length) * 100));
+  }
   function stageMeta(p) {
     const stage = (p && p.stage) || 'Concept';
     const idx = pathIndexFromStage(stage);
-    const pct = Math.round((idx + 1) / CP_PATH.length * 100);
-    const next = idx < CP_PATH.length - 1 ? CP_PATH[idx + 1] : 'Complete';
-    return { stage, idx, pct, next, label: CP_PATH[idx] };
+    return { stage, idx, pct: realProgress(p), next: idx < CP_PATH.length - 1 ? CP_PATH[idx + 1] : 'Complete', label: CP_PATH[idx] };
   }
-  function progressTimelineHTML(currentIdx) {
-    return `<div class="cp-tl" role="list" aria-label="Project progress">
-      <div class="cp-tl-track" aria-hidden="true"></div>
-      ${CP_PATH.map((label, i) => {
-        let cls = 'cp-tl-step';
-        if (i < currentIdx) cls += ' done';
-        else if (i === currentIdx) cls += ' current';
-        else cls += ' future';
-        const mark = i < currentIdx ? '✓' : (i === currentIdx ? String(i + 1) : '');
-        return `<div class="${cls}" role="listitem" title="${label}">
-          <div class="cp-tl-node">${i < currentIdx ? '✓' : ''}</div>
-          <div class="cp-tl-label">${label}</div>
-        </div>`;
-      }).join('')}
-    </div>
-    <div class="cp-tl-caption"><span class="cp-tl-now">Now: ${CP_PATH[Math.min(currentIdx, CP_PATH.length - 1)]}</span></div>`;
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function fmtMoney(n) {
+    return (typeof fmtCp === 'function') ? fmtCp(n) : ('₹' + Number(n || 0).toLocaleString('en-IN'));
+  }
+  function coverSrc(p) {
+    if (!p) return '';
+    if (p.cover || p.coverUrl || p.image || p.photo) return p.cover || p.coverUrl || p.image || p.photo;
+    const f = (p.files || []).find(x => {
+      if (x.clientVisible === false) return false;
+      const u = x.url || x.data || x.src || x.thumb || '';
+      return /^data:image|\.(jpg|jpeg|png|webp)/i.test(u) || x.cat === 'site_photo' || x.cat === '3d_view';
+    });
+    return f ? (f.thumb || f.url || f.data || f.src || '') : '';
   }
 
-  const now = new Date();
-  const hr = now.getHours();
-  const greet = hr < 12 ? 'Good Morning' : (hr < 17 ? 'Good Afternoon' : 'Good Evening');
-  const firstName = (c.name || 'Client').trim().split(/\s+/)[0];
-  const primary = projs[0] || null;
-
-  const totalContract = projs.reduce((a, p) => a + (p.total || 0), 0);
-  const totalPaid = projs.reduce((a, p) => a + ppaid(p.id), 0);
-  const totalBal = Math.max(0, totalContract - totalPaid);
-
-  function fmtLakh(n) {
-    const v = Number(n) || 0;
-    if (v >= 100000) {
-      const l = v / 100000;
-      return '₹' + (l % 1 === 0 ? l.toFixed(0) : l.toFixed(2)) + ' Lakh';
+  // Header chrome (live DOM)
+  try {
+    const fullName = (c.name || 'Client').trim();
+    const greetEl = document.getElementById('cp-welcome-msg');
+    const barEl = document.getElementById('cp-client-name-bar');
+    const av = document.getElementById('cp-avatar-btn');
+    const hr = new Date().getHours();
+    const greet = hr < 12 ? 'Good Morning' : (hr < 17 ? 'Good Afternoon' : 'Good Evening');
+    if (greetEl) greetEl.textContent = greet + ', ' + fullName.split(/\s+/)[0];
+    if (barEl) barEl.textContent = fullName + (projs[0] && projs[0].name ? ' · ' + projs[0].name : '');
+    if (av) av.textContent = (fullName.charAt(0) || 'C').toUpperCase();
+    const sn = document.getElementById('cp-studio-name');
+    if (sn && officeInfo && officeInfo.name) sn.textContent = officeInfo.name;
+    const logo = document.getElementById('cp-logo-img');
+    if (logo && officeInfo && officeInfo.logo) {
+      logo.src = officeInfo.logo;
+      logo.style.display = 'block';
     }
-    return fmtCp(v);
+  } catch (e) {}
+
+  const fullName = (c.name || 'Client').trim();
+  if (!projs.length) {
+    return '<div class="cp-lux-hero"><div class="cp-lux-hero-greet">Welcome</div>' +
+      '<div class="cp-lux-hero-name">' + esc(fullName) + '</div>' +
+      '<div class="cp-lux-hero-meta">No projects linked to your account yet</div></div>' +
+      '<div class="cp-lux-panel"><div class="cp-lux-empty">When the studio adds your project, progress, payments and drawings will appear here.</div></div>';
   }
 
-  let html = `
-  <div class="cp-home">
-    <div class="cp-home-greet">${greet}, ${firstName}</div>
-  `;
+  const primary = projs[0];
+  const meta = stageMeta(primary);
+  const totalContract = projs.reduce((a, p) => a + (Number(p.total) || 0), 0);
+  const totalPaid = projs.reduce((a, p) => a + (typeof ppaid === 'function' ? ppaid(p.id) : 0), 0);
+  const totalBal = Math.max(0, totalContract - totalPaid);
+  const bal = typeof pbal === 'function' ? pbal(primary.id) : Math.max(0, (Number(primary.total) || 0) - (typeof ppaid === 'function' ? ppaid(primary.id) : 0));
+  const loc = primary.location || primary.site || primary.city || c.city || c.address || '';
+  const category = primary.type || primary.category || primary.floors || primary.services && primary.services[0] || 'Architecture';
+  const nextDate = primary.nextDate || primary.targetDate || primary.dueDate || '';
+  const cover = coverSrc(primary);
 
-  if (!projs.length) {
-    html += `
-      <div class="cp-home-empty">
-        <div class="cp-home-empty-title">No projects linked yet</div>
-        <div class="cp-home-empty-sub">Your architect will share project access here.</div>
-      </div>`;
-  } else {
-    const p = primary;
-    const loc = (p.location || p.city || p.address || '').trim() || '—';
-    const ptype = (p.type || p.category || (p.services && p.services[0]) || c.cat || 'Residential').trim();
-    const floors = p.floors || p.building || p.storeys || p.gplus || '';
-    const { stage, idx, pct, next, label } = stageMeta(p);
-    const bal = pbal(p.id);
-    const nextDate = p.deadline || '';
+  // Pending actions (from real data)
+  const pending = [];
+  (projs || []).forEach(p => {
+    (p.files || []).forEach(f => {
+      if (f.clientVisible === false) return;
+      if (f.needsApproval || /review|pending/i.test(String(f.status || ''))) {
+        pending.push({ type: 'Drawing approval', detail: f.name || f.title || 'Drawing', tab: 'drawings' });
+      }
+    });
+  });
+  if (totalBal > 0) pending.push({ type: 'Pending payment', detail: fmtMoney(totalBal) + ' outstanding', tab: 'payments' });
+  (db.meetingRequests || []).filter(m => m.clientId === c.id && m.status === 'pending').forEach(m => {
+    pending.push({ type: 'Meeting request', detail: (m.preferredDate || '') + ' ' + (m.preferredTime || ''), tab: 'overview' });
+  });
+  (db.clientApprovals || []).filter(a => a.clientId === c.id && a.status === 'changes').slice(0, 3).forEach(a => {
+    pending.push({ type: 'Change requested', detail: a.title || a.key, tab: 'request' });
+  });
+  // Approvals awaiting client
+  const apAwait = [];
+  projs.forEach(p => {
+    const st = String(p.stage || '').toLowerCase();
+    if (/concept|design|3d|drawing/.test(st)) {
+      const key = 'stage-' + (p.stage || 'concept');
+      const existing = (db.clientApprovals || []).find(x => x.clientId === c.id && x.projectId === p.id && x.key === key);
+      if (!existing || existing.status !== 'approved') {
+        apAwait.push({ projectId: p.id, key: key, title: (p.stage || 'Concept') + ' — ' + (p.name || '') });
+      }
+    }
+  });
+  apAwait.slice(0, 2).forEach(a => {
+    pending.unshift({ type: 'Drawing / stage approval', detail: a.title, tab: 'overview', approve: a });
+  });
 
-    html += `
-    <div class="cp-home-proj-name">${p.name || 'Project'}</div>
-    <div class="cp-home-proj-loc">${loc}</div>
+  // Activity
+  let feed = [];
+  try {
+    if (typeof buildCpActivityFeed === 'function') feed = buildCpActivityFeed(c, projs) || [];
+  } catch (e) {}
+  feed = feed.slice(0, 6);
 
-    <div class="cp-tl-wrap">
-      <div class="cp-tl-title">Project progress</div>
-      ${progressTimelineHTML(idx)}
-    </div>
+  // Notif badge
+  try {
+    const dot = document.getElementById('cp-notif-dot');
+    if (dot) dot.style.display = (pending.length || feed.length) ? 'block' : 'none';
+  } catch (e) {}
 
-    <div class="cp-home-grid">
-      <div class="cp-home-card">
-        <div class="cp-home-card-lbl">Project</div>
-        <div class="cp-home-card-val">${ptype}</div>
-        <div class="cp-home-card-sub">${floors ? floors : (label || 'In progress')}</div>
-      </div>
-      <div class="cp-home-card">
-        <div class="cp-home-card-lbl">Progress</div>
-        <div class="cp-home-card-val">${pct}%</div>
-        <div class="cp-home-bar"><div class="cp-home-bar-fill" style="width:${pct}%"></div></div>
-        <div class="cp-home-card-sub">${label}</div>
-      </div>
-      <div class="cp-home-card">
-        <div class="cp-home-card-lbl">Payment</div>
-        <div class="cp-home-card-val">${fmtLakh(bal > 0 ? bal : 0)}</div>
-        <div class="cp-home-card-sub">${bal > 0 ? 'Outstanding' : 'Fully paid'}</div>
-      </div>
-      <div class="cp-home-card">
-        <div class="cp-home-card-lbl">Next step</div>
-        <div class="cp-home-card-val cp-home-card-val-sm">${next}</div>
-        <div class="cp-home-card-sub">${nextDate || 'Schedule with architect'}</div>
-      </div>
-    </div>
-    `;
+  let html = '';
 
+  // Cover
+  if (cover && mode !== 'timeline') {
+    html += '<div class="cp-lux-cover" style="background-image:url(\'' + String(cover).replace(/'/g, '%27') + '\')">' +
+      '<div class="cp-lux-cover-shade"></div><div class="cp-lux-cover-body">' +
+      '<b>' + esc(primary.name || fullName) + '</b><span>' + esc([loc, category].filter(Boolean).join(' · ')) + '</span></div></div>';
+  }
+
+  // Welcome
+  html += '<div class="cp-lux-hero">' +
+    '<div class="cp-lux-hero-greet">' + (mode === 'timeline' ? 'Project timeline' : (mode === 'project' ? 'My project' : 'Welcome')) + '</div>' +
+    '<div class="cp-lux-hero-name">' + esc(primary.name || fullName) + '</div>' +
+    '<div class="cp-lux-hero-meta">' +
+      '<span>' + esc(fullName) + '</span>' +
+      (loc ? '<span class="sep">·</span><span>' + esc(loc) + '</span>' : '') +
+      (category ? '<span class="sep">·</span><span>' + esc(category) + '</span>' : '') +
+    '</div></div>';
+
+  if (mode !== 'timeline') {
+    // KPI cards
+    html += '<div class="cp-lux-kpis">' +
+      '<div class="cp-lux-kpi"><div class="cp-lux-kpi-lbl">Progress</div><div class="cp-lux-kpi-val gold">' + meta.pct + '%</div>' +
+        '<div class="cp-lux-kpi-sub">' + (primary.progress != null ? 'Live progress' : 'By stage') + '</div></div>' +
+      '<div class="cp-lux-kpi"><div class="cp-lux-kpi-lbl">Current stage</div><div class="cp-lux-kpi-val" style="font-size:18px">' + esc(meta.label) + '</div>' +
+        '<div class="cp-lux-kpi-sub">Now</div></div>' +
+      '<div class="cp-lux-kpi"><div class="cp-lux-kpi-lbl">Next milestone</div><div class="cp-lux-kpi-val" style="font-size:18px">' + esc(meta.next) + '</div>' +
+        '<div class="cp-lux-kpi-sub">' + esc(nextDate || 'Scheduled by studio') + '</div></div>' +
+      '<div class="cp-lux-kpi"><div class="cp-lux-kpi-lbl">Outstanding</div><div class="cp-lux-kpi-val ' + (totalBal > 0 ? 'due' : 'ok') + '">' +
+        fmtMoney(totalBal) + '</div><div class="cp-lux-kpi-sub">' + (totalBal > 0 ? 'Payment due' : 'Fully paid') + '</div></div>' +
+      '<div class="cp-lux-kpi"><div class="cp-lux-kpi-lbl">Pending actions</div><div class="cp-lux-kpi-val">' + pending.length + '</div>' +
+        '<div class="cp-lux-kpi-sub">Requires your attention</div></div>' +
+    '</div>';
+
+    // Quick access
+    html += '<div class="cp-lux-qa">' +
+      '<button type="button" onclick="cpTab(\'drawings\')"><span class="ico">📐</span>Drawings</button>' +
+      '<button type="button" onclick="cpTab(\'documents\')"><span class="ico">📁</span>Documents</button>' +
+      '<button type="button" onclick="cpTab(\'payments\')"><span class="ico">💰</span>Payments</button>' +
+      '<button type="button" onclick="cpTab(\'gallery\')"><span class="ico">🖼</span>3D Gallery</button>' +
+    '</div>';
+  }
+
+  // Timeline panel
+  html += '<div class="cp-lux-panel"><div class="cp-lux-panel-title">Project timeline</div>' +
+    '<div class="cp-tl" role="list" aria-label="Project progress"><div class="cp-tl-track" aria-hidden="true"></div>';
+  CP_PATH.forEach(function(label, i) {
+    var cls = 'cp-tl-step';
+    if (i < meta.idx) cls += ' done';
+    else if (i === meta.idx) cls += ' current';
+    else cls += ' future';
+    html += '<div class="' + cls + '" role="listitem"><div class="cp-tl-node">' + (i < meta.idx ? '✓' : '') + '</div>' +
+      '<div class="cp-tl-label">' + label + '</div></div>';
+  });
+  html += '</div><div class="cp-tl-caption"><span class="cp-tl-now">Now: ' + esc(meta.label) + ' · ' + meta.pct + '%</span></div></div>';
+
+  if (mode === 'timeline') {
+    // Extra projects timelines
     if (projs.length > 1) {
-      html += `<div class="cp-home-more-title">All projects</div>`;
-      projs.forEach(pp => {
-        const m = stageMeta(pp);
-        const b = pbal(pp.id);
-        html += `
-        <div class="cp-home-proj-row">
-          <div>
-            <div class="cp-home-proj-row-name">${pp.name}</div>
-            <div class="cp-home-proj-row-meta">${m.label} · ${m.pct}%</div>
-          </div>
-          <div class="cp-home-proj-row-bal">${b > 0 ? fmtLakh(b) : 'Paid'}</div>
-        </div>`;
+      projs.slice(1).forEach(function(pp) {
+        var m = stageMeta(pp);
+        html += '<div class="cp-lux-panel"><div class="cp-lux-panel-title">' + esc(pp.name || 'Project') + '</div>';
+        html += '<div class="cp-tl"><div class="cp-tl-track"></div>';
+        CP_PATH.forEach(function(label, i) {
+          var cls = 'cp-tl-step' + (i < m.idx ? ' done' : (i === m.idx ? ' current' : ''));
+          html += '<div class="' + cls + '"><div class="cp-tl-node">' + (i < m.idx ? '✓' : '') + '</div><div class="cp-tl-label">' + label + '</div></div>';
+        });
+        html += '</div></div>';
       });
     }
-
-    html += `
-    <div class="cp-home-summary">
-      <div><span>Contract</span><b>${fmtCp(totalContract)}</b></div>
-      <div><span>Received</span><b class="ok">${fmtCp(totalPaid)}</b></div>
-      <div><span>Outstanding</span><b class="due">${fmtCp(totalBal)}</b></div>
-    </div>`;
+    return html;
   }
 
-  // Activity feed for client
-  const feed = buildCpActivityFeed(c, projs);
-  if (feed.length) {
-    html += `<div class="cp-feed">
-      <div class="cp-feed-title">Project timeline</div>
-      <div class="cp-feed-list">
-        ${feed.map(ev => `
-          <div class="cp-feed-item">
-            <div class="cp-feed-date">${ev.dateLabel}</div>
-            <div class="cp-feed-dot"></div>
-            <div class="cp-feed-body">${ev.text}</div>
-          </div>`).join('')}
-      </div>
-    </div>`;
+  // Payment summary
+  html += '<div class="cp-lux-panel"><div class="cp-lux-panel-head"><div class="cp-lux-panel-title" style="margin:0">Payment summary</div>' +
+    '<button type="button" class="gs-btn gs-btn-outline gs-btn-sm" style="font-size:11px;padding:6px 12px;border:1px solid #E5E1D8;border-radius:6px;background:#fff;cursor:pointer" onclick="cpTab(\'payments\')">Details</button></div>' +
+    '<div class="cp-lux-pay-grid">' +
+    '<div class="cp-lux-pay-cell"><span>Agreement</span><b>' + fmtMoney(totalContract) + '</b></div>' +
+    '<div class="cp-lux-pay-cell"><span>Received</span><b class="ok">' + fmtMoney(totalPaid) + '</b></div>' +
+    '<div class="cp-lux-pay-cell"><span>Outstanding</span><b class="' + (totalBal > 0 ? 'due' : 'ok') + '">' + fmtMoney(totalBal) + '</b></div>' +
+    '</div></div>';
+
+  // Pending actions
+  html += '<div class="cp-lux-panel"><div class="cp-lux-panel-title">Pending actions</div>';
+  if (!pending.length) {
+    html += '<div class="cp-lux-empty">No pending actions — you are up to date.</div>';
+  } else {
+    pending.slice(0, 8).forEach(function(item) {
+      html += '<div class="cp-lux-action-row"><div><div>' + esc(item.type) + '</div>' +
+        '<div class="muted">' + esc(item.detail) + '</div></div>';
+      if (item.approve && typeof cpClientDecide === 'function') {
+        html += '<div style="display:flex;gap:6px">' +
+          '<button type="button" style="font-size:11px;font-weight:700;padding:6px 10px;border-radius:6px;border:1px solid #3d5340;background:#2c3e2d;color:#6bcf7a;cursor:pointer" onclick="cpClientDecide(\'' +
+          item.approve.projectId + '\',\'' + String(item.approve.key).replace(/'/g, "\\'") + '\',\'approved\',\'' + String(item.approve.title).replace(/'/g, "\\'") + '\')">Approve</button>' +
+          '<button type="button" style="font-size:11px;font-weight:700;padding:6px 10px;border-radius:6px;border:1px solid #E5E1D8;background:#fff;cursor:pointer" onclick="cpTab(\'request\')">Request changes</button></div>';
+      } else {
+        html += '<button type="button" style="font-size:11px;font-weight:600;padding:6px 12px;border-radius:6px;border:1px solid #C5A04B;background:rgba(197,160,75,.12);color:#8B7030;cursor:pointer" onclick="cpTab(\'' +
+          (item.tab || 'overview') + '\')">Open</button>';
+      }
+      html += '</div>';
+    });
+  }
+  html += '</div>';
+
+  // Recent activity
+  html += '<div class="cp-lux-panel"><div class="cp-lux-panel-title">Recent activity</div>';
+  if (!feed.length) {
+    html += '<div class="cp-lux-empty">Activity from drawings, payments and site visits will show here.</div>';
+  } else {
+    feed.forEach(function(ev) {
+      html += '<div class="cp-lux-feed-item"><div class="cp-lux-feed-date">' + esc(ev.dateLabel || '') +
+        '</div><div class="cp-lux-feed-dot"></div><div>' + esc(ev.text || '') + '</div></div>';
+    });
+  }
+  html += '</div>';
+
+  // All projects list if multiple
+  if (projs.length > 1) {
+    html += '<div class="cp-lux-panel"><div class="cp-lux-panel-title">All your projects</div>';
+    projs.forEach(function(pp) {
+      var m = stageMeta(pp);
+      var b = typeof pbal === 'function' ? pbal(pp.id) : 0;
+      html += '<div class="cp-lux-action-row"><div><div style="font-weight:600">' + esc(pp.name || 'Project') + '</div>' +
+        '<div class="muted">' + esc(m.label) + ' · ' + m.pct + '%</div></div>' +
+        '<div style="font-family:var(--font-mono),monospace;font-size:12px;font-weight:600">' + (b > 0 ? fmtMoney(b) : 'Paid') + '</div></div>';
+    });
+    html += '</div>';
   }
 
-  html += `
-    <div class="cp-home-foot">
-      <b>${officeInfo.name || 'Greenhouse Studio'}</b>
-      <span>${officeInfo.arch || ''} ${officeInfo.phone ? '· ' + officeInfo.phone : ''}</span>
-    </div>
-  </div>`;
+  html += '<div style="text-align:center;padding:12px;font-size:12px;color:#777">' +
+    '<b style="color:#171717">' + esc((officeInfo && officeInfo.name) || 'Greenhouse Studio') + '</b><br>' +
+    esc((officeInfo && officeInfo.arch) || '') +
+    ((officeInfo && officeInfo.phone) ? ' · ' + esc(officeInfo.phone) : '') +
+    '</div>';
 
   return html;
 }
 
-
-
-// ── PAYMENTS TAB ──
 function renderCpPayments(c, projs) {
   const DEFAULT_MILESTONES = ['Agreement', 'Concept', 'Working Drawing', 'Approval', 'Completion'];
 
@@ -21183,6 +23149,33 @@ function renderCpPayments(c, projs) {
           </div>
         </div>
       </div>
+
+
+      ${bal > 0 ? (() => {
+        const upiId = (officeInfo && (officeInfo.upi || officeInfo.upiId)) || localStorage.getItem('gs_upi') || '';
+        const studioName = (officeInfo && officeInfo.name) || 'Greenhouse Studio';
+        const am = Math.round(bal);
+        const upiLink = upiId
+          ? ('upi://pay?pa=' + encodeURIComponent(upiId) + '&pn=' + encodeURIComponent(studioName) + '&am=' + am + '&cu=INR&tn=' + encodeURIComponent((p.name || 'Project') + ' fee'))
+          : '';
+        const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=' + encodeURIComponent(upiLink || ('Pay ' + fmtCp(bal)));
+        return `<div class="cp-pay-remind" style="margin:14px 0">
+          <div class="cp-pay-remind-top">
+            <div>
+              <div class="cp-pay-remind-lbl">Pay outstanding</div>
+              <div class="cp-pay-remind-amt">${fmtCp(bal)}</div>
+            </div>
+          </div>
+          <div class="cp-pay-remind-body">
+            <img class="cp-pay-qr" src="${qrUrl}" alt="UPI QR" width="110" height="110" loading="lazy">
+            <div class="cp-pay-remind-info">
+              <div class="cp-pay-remind-hint">${upiId ? 'Scan with GPay / PhonePe / Paytm' : 'Ask studio for UPI ID'}</div>
+              ${upiId ? `<div class="cp-pay-upi-id">${upiId}</div>` : ''}
+              ${upiLink ? `<a class="cp-pay-upi-open" href="${upiLink}">Open UPI app →</a>` : ''}
+            </div>
+          </div>
+        </div>`;
+      })() : ''}
 
       <div class="cp-pay-ms-title">Payment milestones</div>
       <div class="cp-pay-ms-list">
@@ -21728,8 +23721,11 @@ function renderCpDocuments(c, projs) {
 
   let html = `<div class="cp-docs">
     <div class="cp-docs-head">
-      <div class="cp-docs-title">Documents</div>
-      <div class="cp-docs-count">${filtered.length} file${filtered.length !== 1 ? 's' : ''}</div>
+      <div>
+        <div class="cp-docs-title">Documents</div>
+        <div class="cp-docs-count">${filtered.length} file${filtered.length !== 1 ? 's' : ''}</div>
+      </div>
+      <button type="button" class="cp-docs-dl-all" onclick="cpDownloadAllDocs()">⬇ Download all</button>
     </div>
     <div class="cp-docs-filters" role="tablist">
       ${DOC_CATS.map(c => `<button type="button" class="cp-docs-filter${active === c.id ? ' active' : ''}" onclick="cpDocFilter('${c.id}')">${c.label}${counts[c.id] ? ' · ' + counts[c.id] : ''}</button>`).join('')}
@@ -21876,9 +23872,78 @@ function cpGalRender() {
   const img = document.getElementById('cp-gal-lb-img');
   const title = document.getElementById('cp-gal-lb-title');
   const meta = document.getElementById('cp-gal-lb-meta');
-  if (img) { img.src = it.url || it.thumb; img.alt = it.title; }
+  if (img) {
+    img.src = it.url || it.thumb;
+    img.alt = it.title;
+    img.style.transform = 'translate(0px,0px) scale(1)';
+    window._cpGalScale = 1;
+    window._cpGalTX = 0;
+    window._cpGalTY = 0;
+  }
   if (title) title.textContent = it.title;
-  if (meta) meta.textContent = [it.proj, it.date, (i + 1) + ' / ' + items.length].filter(Boolean).join(' · ');
+  if (meta) meta.textContent = [it.proj, it.date, (i + 1) + ' / ' + items.length].filter(Boolean).join(' · ') + ' · pinch/scroll to zoom';
+  cpGalEnablePanZoom();
+}
+function cpGalEnablePanZoom() {
+  const img = document.getElementById('cp-gal-lb-img');
+  const stage = img && img.parentElement;
+  if (!img || !stage || stage._cpPz) return;
+  stage._cpPz = true;
+  window._cpGalScale = 1; window._cpGalTX = 0; window._cpGalTY = 0;
+  function apply() {
+    img.style.transform = 'translate(' + (window._cpGalTX||0) + 'px,' + (window._cpGalTY||0) + 'px) scale(' + (window._cpGalScale||1) + ')';
+  }
+  stage.addEventListener('wheel', function(e) {
+    e.preventDefault();
+    const delta = e.deltaY > 0 ? 0.9 : 1.1;
+    window._cpGalScale = Math.max(1, Math.min(4, (window._cpGalScale || 1) * delta));
+    if (window._cpGalScale <= 1) { window._cpGalTX = 0; window._cpGalTY = 0; }
+    apply();
+  }, { passive: false });
+  let dragging = false, lx = 0, ly = 0;
+  stage.addEventListener('pointerdown', function(e) {
+    if ((window._cpGalScale || 1) <= 1) return;
+    dragging = true; lx = e.clientX; ly = e.clientY;
+    try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  stage.addEventListener('pointermove', function(e) {
+    if (!dragging) return;
+    window._cpGalTX = (window._cpGalTX || 0) + (e.clientX - lx);
+    window._cpGalTY = (window._cpGalTY || 0) + (e.clientY - ly);
+    lx = e.clientX; ly = e.clientY;
+    apply();
+  });
+  stage.addEventListener('pointerup', function() { dragging = false; });
+  stage.addEventListener('pointercancel', function() { dragging = false; });
+  // basic pinch
+  let lastDist = 0;
+  stage.addEventListener('touchstart', function(e) {
+    if (e.touches.length === 2) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      lastDist = Math.hypot(dx, dy);
+    }
+  }, { passive: true });
+  stage.addEventListener('touchmove', function(e) {
+    if (e.touches.length === 2) {
+      e.preventDefault();
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      const dist = Math.hypot(dx, dy);
+      if (lastDist) {
+        window._cpGalScale = Math.max(1, Math.min(4, (window._cpGalScale || 1) * (dist / lastDist)));
+        if (window._cpGalScale <= 1) { window._cpGalTX = 0; window._cpGalTY = 0; }
+        apply();
+      }
+      lastDist = dist;
+    }
+  }, { passive: false });
+  stage.addEventListener('touchend', function() { lastDist = 0; });
+  img.addEventListener('dblclick', function() {
+    window._cpGalScale = window._cpGalScale > 1 ? 1 : 2;
+    if (window._cpGalScale === 1) { window._cpGalTX = 0; window._cpGalTY = 0; }
+    apply();
+  });
 }
 function cpGalNav(dir) {
   const items = window._cpGalleryItems || [];
@@ -26467,15 +28532,62 @@ if(typeof VIEW_TITLES==='object')VIEW_TITLES.tpabhipray='🏛️ TP अभिप
 (function(){
 
 const RG_DEFAULT_PINS={admin:'1111',engineer:'2222',staff:'3333'};
-const ROLE_ACCESS={
-  admin:null, /* null = full access */
-  engineer:['dashboard','projects','completion','materials','timeline'],
-  staff:['dashboard','contacts','projects','payments','invoice','estimates','intcomm','interiorest','expenses','reports']
+
+/* All known app tabs (data-view) for permission matrix */
+const ROLE_ALL_VIEWS=[
+  'dashboard','contacts','projects','payments','invoice','reports','quotations','estimates',
+  'expenses','leads','analytics','tools','drawingset','settings','passvault','clientportal',
+  'udcpr','agreement','timeline','materials','interiorest','intcomm','completion','bankest',
+  'nocletter','areawarranty','archproj','tpabhipray','liccert','permcase'
+];
+const ROLE_VIEW_LABELS={
+  dashboard:'Dashboard',contacts:'Contacts',projects:'Projects',payments:'Payments',
+  invoice:'Tax Invoice',reports:'Reports',quotations:'Quotations',estimates:'Estimates',
+  expenses:'Expenses',leads:'Leads',analytics:'Analytics',tools:'Tools',
+  drawingset:'Drawing Set PDF',settings:'Settings & Sync',passvault:'Password Vault',
+  clientportal:'Client Portal Mgr',udcpr:'UDCPR Guide',agreement:'Agreement',
+  timeline:'Timeline',materials:'Materials',interiorest:'Interior Est.',
+  intcomm:'Interior Comm.',completion:'Completion',bankest:'Bank Estimate',
+  nocletter:'NOC Letter',areawarranty:'क्षेत्रफळ हमीपत्र',archproj:'Arch. Projection',
+  tpabhipray:'TP अभिप्राय',liccert:'Licensed Cert.',permcase:'Permission Case'
+};
+/* Default tab access per role (admin = null → everything) */
+const ROLE_ACCESS_DEFAULTS={
+  admin:null,
+  engineer:[
+    'dashboard','projects','timeline','materials','completion','drawingset','tools',
+    'agreement','udcpr','reports','bankest','nocletter','areawarranty','archproj',
+    'tpabhipray','liccert','permcase'
+  ],
+  staff:[
+    'dashboard','contacts','projects','payments','invoice','quotations','estimates',
+    'expenses','leads','reports','interiorest','intcomm','agreement','timeline'
+  ]
 };
 const ROLE_LABEL={admin:'Principal Architect',engineer:'Site Engineer',staff:'Office Staff'};
 
+function loadRoleAccess(){
+  var custom=(typeof officeInfo!=='undefined' && officeInfo && officeInfo.roleAccess) ? officeInfo.roleAccess : null;
+  var out={admin:null, engineer:ROLE_ACCESS_DEFAULTS.engineer.slice(), staff:ROLE_ACCESS_DEFAULTS.staff.slice()};
+  if(custom && typeof custom==='object'){
+    if(Array.isArray(custom.engineer)) out.engineer=custom.engineer.slice();
+    if(Array.isArray(custom.staff)) out.staff=custom.staff.slice();
+    out.admin=null;
+  }
+  return out;
+}
+window.loadRoleAccess=loadRoleAccess;
+var ROLE_ACCESS=loadRoleAccess();
+
 window.ROLE_ACCESS=ROLE_ACCESS;
+window.ROLE_ALL_VIEWS=ROLE_ALL_VIEWS;
+window.ROLE_VIEW_LABELS=ROLE_VIEW_LABELS;
+window.ROLE_ACCESS_DEFAULTS=ROLE_ACCESS_DEFAULTS;
 window.CURRENT_ROLE='admin';
+window.reloadRoleAccess=function(){
+  ROLE_ACCESS=loadRoleAccess();
+  window.ROLE_ACCESS=ROLE_ACCESS;
+};
 
 let rgPin='',rgRole=null;
 
@@ -26563,31 +28675,91 @@ function currentNavView(){
   return a?a.dataset.view:'dashboard';
 }
 window.applyRoleAccess=function(role){
+  window.reloadRoleAccess && window.reloadRoleAccess();
+  ROLE_ACCESS=window.ROLE_ACCESS||ROLE_ACCESS;
   window.CURRENT_ROLE=role;
   var allowed=ROLE_ACCESS[role];
+
+  // Sidebar nav buttons
   document.querySelectorAll('.nav-btn').forEach(function(b){
     var v=b.dataset.view;
-    if(!allowed){b.style.display='';return;}
-    b.style.display=allowed.indexOf(v)>-1?'':'none';
+    if(!v){ // buttons without data-view (e.g. Presentation) — admin only if restricted
+      b.style.display = allowed ? 'none' : '';
+      return;
+    }
+    if(!allowed){ b.style.display=''; return; }
+    b.style.display = allowed.indexOf(v) > -1 ? '' : 'none';
   });
+
+  // Hide empty nav-sec headers (section titles with no visible buttons after them)
+  document.querySelectorAll('.nav-sec').forEach(function(sec){
+    var el=sec.nextElementSibling;
+    var any=false;
+    while(el && !el.classList.contains('nav-sec')){
+      if(el.classList.contains('nav-btn') && el.style.display !== 'none') any=true;
+      if(el.classList.contains('permission-docs-group')){
+        var subVisible=false;
+        el.querySelectorAll('.nav-btn').forEach(function(sb){ if(sb.style.display!=='none') subVisible=true; });
+        if(subVisible) any=true;
+        // hide whole group if empty
+        el.style.display = subVisible ? '' : 'none';
+      }
+      el=el.nextElementSibling;
+    }
+    sec.style.display = any ? '' : 'none';
+  });
+
+  // Mobile bottom nav
+  document.querySelectorAll('#mob-bottom-nav .mob-nav-item[data-mob]').forEach(function(b){
+    var v=b.getAttribute('data-mob');
+    if(v==='menu'){ b.style.display=''; return; }
+    if(!allowed){ b.style.display=''; return; }
+    b.style.display = allowed.indexOf(v) > -1 ? '' : 'none';
+  });
+  // Hide FAB quick-add for engineer if no create rights (optional: staff+admin only)
+  var fab=document.querySelector('#mob-bottom-nav .mob-nav-fab');
+  if(fab){
+    fab.style.display = (role==='engineer') ? 'none' : '';
+  }
+
+  // Sidebar user label
   var info=document.querySelector('.user-info');
   if(info){
     var roleEl=info.querySelector('span');
-    if(roleEl)roleEl.textContent=ROLE_LABEL[role]||role;
+    if(roleEl) roleEl.textContent = (ROLE_LABEL[role]||role) + (role!=='admin' ? ' · limited' : '');
   }
+
+  // Role badge in header
+  var badge=document.getElementById('rg-role-badge');
+  if(!badge){
+    var hdr=document.querySelector('.hdr-left') || document.querySelector('header');
+    if(hdr){
+      badge=document.createElement('span');
+      badge.id='rg-role-badge';
+      badge.style.cssText='margin-left:10px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:20px;background:rgba(184,151,90,.15);color:#b8975a;border:1px solid rgba(184,151,90,.35)';
+      hdr.appendChild(badge);
+    }
+  }
+  if(badge){
+    badge.textContent = role === 'admin' ? 'Admin' : (role === 'engineer' ? 'Engineer' : 'Staff');
+  }
+
+  // Logout button
   if(!document.getElementById('rg-logout-btn')){
     var foot=document.querySelector('.sidebar-footer');
     if(foot){
       var btn=document.createElement('button');
       btn.id='rg-logout-btn';
-      btn.textContent='🔓 Logout';
-      btn.style.cssText='width:100%;margin-top:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:rgba(255,255,255,.7);border-radius:8px;padding:6px 0;font-size:11px;cursor:pointer;font-family:inherit';
+      btn.textContent='🔓 Switch role / Logout';
+      btn.style.cssText='width:100%;margin-top:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:rgba(255,255,255,.7);border-radius:8px;padding:8px 0;font-size:11px;cursor:pointer;font-family:inherit';
       btn.onclick=rgLogout;
       foot.appendChild(btn);
     }
   }
-  if(allowed&&allowed.indexOf(currentNavView())===-1&&typeof switchView==='function'){
-    switchView(allowed[0]);
+
+  // Redirect if current view forbidden
+  if(allowed && allowed.indexOf(currentNavView())===-1 && typeof switchView==='function'){
+    switchView(allowed[0] || 'dashboard');
   }
 };
 
@@ -31888,6 +34060,676 @@ root.innerHTML =
       if(w) w.style.display='none';
     };
   };
+})();
+</script>
+
+<script>
+/* ══════════════════════════════════════════════════════════════
+   GREENHOUSE STUDIO — Premium Client Portal Modules
+   A) 3D Gallery   B) Site Updates
+   - Uses existing db + Firebase Realtime sync
+   - Media: Firebase Storage REST when bucket known, else data URL
+   - Unpublished items never exposed to clients
+══════════════════════════════════════════════════════════════ */
+(function(){
+  'use strict';
+
+  var GAL_CATS = [
+    {id:'exterior', label:'Exterior Renders'},
+    {id:'interior', label:'Interior Renders'},
+    {id:'options', label:'Design Options'},
+    {id:'before_after', label:'Before & After'},
+    {id:'360', label:'360° Views'},
+    {id:'walkthrough', label:'Walkthrough Videos'}
+  ];
+
+  function ensureDb(){
+    if(typeof db === 'undefined' || !db) return;
+    if(!db.gallery) db.gallery = [];
+    if(!db.siteVisits) db.siteVisits = [];
+  }
+  function persist(){
+    try{
+      if(typeof saveAll === 'function') saveAll();
+      else if(typeof saveLocal === 'function') saveLocal();
+    }catch(e){}
+  }
+  function toast(m){
+    if(typeof showOk === 'function') showOk(m);
+    else if(typeof toastOk === 'function') toastOk(m);
+  }
+  function esc(s){
+    return String(s==null?'':s).replace(/[&<>"']/g, function(c){
+      return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];
+    });
+  }
+  function uidLocal(p){
+    if(typeof uid === 'function') return uid(p || 'G');
+    return (p||'G') + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+  }
+  function fmtDate(d){
+    if(!d) return '—';
+    var dt = new Date(d);
+    if(isNaN(dt.getTime())) return String(d);
+    return dt.toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'});
+  }
+  function mediaUrl(m){
+    if(!m) return '';
+    if(typeof m === 'string') return m;
+    return m.url || m.data || m.src || m.thumb || '';
+  }
+  function isVideo(item){
+    var t = String((item && (item.type || item.mime || item.cat)) || '').toLowerCase();
+    var u = mediaUrl(item);
+    if(t.indexOf('video')>=0 || t === 'walkthrough') return true;
+    return /\.(mp4|webm|mov)(\?|$)/i.test(u) || /^data:video\//i.test(u);
+  }
+
+  /* ── Optional Firebase Storage upload (REST) ──
+     Uses storageBucket from localStorage gs_fb_storage if set.
+     Falls back to base64 data URL (works with existing RTDB sync). */
+  async function uploadMedia(file){
+    if(!file) return null;
+    var bucket = '';
+    try{ bucket = localStorage.getItem('gs_fb_storage') || ''; }catch(e){}
+    // Always prepare data URL fallback
+    var dataUrl = await new Promise(function(resolve, reject){
+      var r = new FileReader();
+      r.onload = function(){ resolve(r.result); };
+      r.onerror = reject;
+      r.readAsDataURL(file);
+    });
+    if(!bucket){
+      return {url: dataUrl, storagePath:'', mime:file.type, name:file.name, size:file.size, via:'data'};
+    }
+    try{
+      var path = 'greenhouse/gallery/' + Date.now() + '_' + String(file.name||'file').replace(/[^\w.\-]+/g,'_');
+      var endpoint = 'https://firebasestorage.googleapis.com/v0/b/' + encodeURIComponent(bucket) + '/o?name=' + encodeURIComponent(path);
+      var resp = await fetch(endpoint, {
+        method:'POST',
+        headers:{'Content-Type': file.type || 'application/octet-stream'},
+        body: file
+      });
+      if(!resp.ok) throw new Error('Storage HTTP '+resp.status);
+      var j = await resp.json();
+      var token = (j.downloadTokens || '').split(',')[0];
+      var url = 'https://firebasestorage.googleapis.com/v0/b/' + encodeURIComponent(bucket) + '/o/' +
+        encodeURIComponent(path) + '?alt=media' + (token ? ('&token='+token) : '');
+      return {url:url, storagePath:path, mime:file.type, name:file.name, size:file.size, via:'storage', thumb: dataUrl};
+    }catch(err){
+      console.warn('Storage upload failed, using data URL', err);
+      return {url: dataUrl, storagePath:'', mime:file.type, name:file.name, size:file.size, via:'data'};
+    }
+  }
+
+  /* ═══════════════ GALLERY DATA ═══════════════ */
+  function galleryForProjects(projs, onlyPublished){
+    ensureDb();
+    var pids = {};
+    (projs||[]).forEach(function(p){ pids[p.id]=p; });
+    var items = (db.gallery||[]).filter(function(g){
+      if(onlyPublished && g.published === false) return false;
+      if(g.projId && !pids[g.projId]) return false;
+      return true;
+    }).map(function(g){
+      var p = pids[g.projId];
+      return Object.assign({}, g, {
+        projName: (p && p.name) || g.projName || '',
+        url: mediaUrl(g),
+        thumb: g.thumb || mediaUrl(g)
+      });
+    });
+    // Legacy: project files marked as renders / clientVisible
+    (projs||[]).forEach(function(p){
+      (p.files||[]).forEach(function(f){
+        if(f.clientVisible === false) return;
+        var cat = String(f.cat||'').toLowerCase();
+        var name = String(f.name||f.title||'').toLowerCase();
+        var blob = cat+' '+name;
+        var isRender = cat==='3d_view' || /3d|render|view|interior|exterior|perspective|walkthrough|360/.test(blob);
+        if(!isRender && !/\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(mediaUrl(f)) && !String(mediaUrl(f)).startsWith('data:image')) return;
+        // skip if already in gallery by same url
+        var u = mediaUrl(f);
+        if(items.some(function(x){ return x.url===u; })) return;
+        items.push({
+          id: f.id || ('legacy-'+p.id+'-'+(f.name||'')),
+          title: (f.name||f.title||'Render').replace(/\.[a-z0-9]+$/i,'').replace(/[_-]+/g,' '),
+          description: f.notes || '',
+          category: /interior/.test(blob)?'interior':(/exterior|elevation/.test(blob)?'exterior':(/walk|video/.test(blob)?'walkthrough':(/360|panorama/.test(blob)?'360':'options'))),
+          projId: p.id,
+          projName: p.name,
+          url: u,
+          thumb: f.thumb || u,
+          type: f.type || '',
+          published: true,
+          date: f.date || '',
+          legacy: true
+        });
+      });
+    });
+    items.sort(function(a,b){ return String(b.date||b.createdAt||'').localeCompare(String(a.date||a.createdAt||'')); });
+    return items;
+  }
+
+  /* ═══════════════ CLIENT: 3D GALLERY ═══════════════ */
+  window.renderCpGallery = function(c, projs){
+    ensureDb();
+    var all = galleryForProjects(projs, true);
+    window._cpGalleryItems = all;
+    window._gsGalFilter = window._gsGalFilter || 'all';
+
+    var counts = {all: all.length};
+    GAL_CATS.forEach(function(cat){ counts[cat.id]=0; });
+    all.forEach(function(it){
+      var k = it.category || 'options';
+      if(counts[k] != null) counts[k]++;
+      else counts.options = (counts.options||0)+1;
+    });
+
+    var filter = window._gsGalFilter;
+    var list = filter==='all' ? all : all.filter(function(it){ return (it.category||'options')===filter; });
+
+    if(!all.length){
+      return '<div class="gs-mod"><div class="gs-mod-head"><div><h2 class="gs-mod-title">3D Gallery</h2><div class="gs-mod-sub">Renders, options &amp; walkthroughs</div></div></div>'+
+        '<div class="gs-empty"><div class="ico">🖼</div><p>No renders shared yet</p><small>Published exterior, interior and 3D views will appear here.</small></div></div>';
+    }
+
+    var chips = '<button type="button" class="gs-chip'+(filter==='all'?' on':'')+'" onclick="gsGalFilter(\'all\')">All <span class="n">'+counts.all+'</span></button>';
+    GAL_CATS.forEach(function(cat){
+      if(!counts[cat.id]) return;
+      chips += '<button type="button" class="gs-chip'+(filter===cat.id?' on':'')+'" onclick="gsGalFilter(\''+cat.id+'\')">'+esc(cat.label)+' <span class="n">'+counts[cat.id]+'</span></button>';
+    });
+
+    var grid = list.map(function(it, i){
+      var idx = all.indexOf(it);
+      var vid = isVideo(it);
+      var thumb = (it.thumb || it.url || '').replace(/'/g, '%27');
+      return '<button type="button" class="gs-gal-card" onclick="gsGalOpen('+idx+')">'+
+        (vid
+          ? '<div class="gs-gal-vid">▶</div>'
+          : '<img src="'+thumb+'" alt="" loading="lazy">')+
+        '<span class="gs-gal-shade"></span>'+
+        '<span class="gs-gal-badge'+(vid?' vid':'')+'">'+(vid?'Video':esc((GAL_CATS.find(function(c){return c.id===it.category;})||{}).label||'Render'))+'</span>'+
+        '<div class="gs-gal-meta"><b>'+esc(it.title||'Render')+'</b><span>'+esc(it.projName||'')+'</span></div>'+
+        '</button>';
+    }).join('');
+
+    return '<div class="gs-mod">'+
+      '<div class="gs-mod-head"><div><h2 class="gs-mod-title">3D Gallery</h2><div class="gs-mod-sub">Explore design options and spatial views</div></div>'+
+      '<div class="gs-mod-count">'+list.length+' item'+(list.length!==1?'s':'')+'</div></div>'+
+      '<div class="gs-chips">'+chips+'</div>'+
+      (list.length? '<div class="gs-gal-grid">'+grid+'</div>' : '<div class="gs-empty"><p>No items in this category</p></div>')+
+      '</div>';
+  };
+
+  window.gsGalFilter = function(cat){
+    window._gsGalFilter = cat;
+    if(typeof renderCpContent === 'function') renderCpContent();
+  };
+
+  window.gsGalOpen = function(index){
+    var items = window._cpGalleryItems || [];
+    if(!items.length) return;
+    window._gsGalIndex = Math.max(0, Math.min(index, items.length-1));
+    var ov = document.getElementById('gs-gal-lb');
+    if(!ov){
+      ov = document.createElement('div');
+      ov.id = 'gs-gal-lb';
+      ov.className = 'gs-lb';
+      ov.innerHTML =
+        '<div class="gs-lb-top">'+
+          '<div><h3 id="gs-lb-title"></h3><div class="meta" id="gs-lb-meta"></div></div>'+
+          '<div class="gs-lb-actions">'+
+            '<button type="button" class="gs-lb-btn" onclick="gsGalNav(-1)" aria-label="Prev">‹</button>'+
+            '<button type="button" class="gs-lb-btn" onclick="gsGalNav(1)" aria-label="Next">›</button>'+
+            '<button type="button" class="gs-lb-btn" onclick="gsGalClose()" aria-label="Close">✕</button>'+
+          '</div>'+
+        '</div>'+
+        '<div class="gs-lb-stage">'+
+          '<button type="button" class="gs-lb-nav prev" onclick="gsGalNav(-1)">‹</button>'+
+          '<div id="gs-lb-media"></div>'+
+          '<button type="button" class="gs-lb-nav next" onclick="gsGalNav(1)">›</button>'+
+        '</div>'+
+        '<div class="gs-lb-foot">'+
+          '<p class="gs-lb-desc" id="gs-lb-desc"></p>'+
+          '<div class="gs-lb-fb">'+
+            '<textarea id="gs-lb-feedback" placeholder="Design feedback for the studio…"></textarea>'+
+            '<button type="button" onclick="gsGalSendFeedback()">Send feedback</button>'+
+          '</div>'+
+        '</div>';
+      document.body.appendChild(ov);
+      ov.addEventListener('click', function(e){ if(e.target===ov) gsGalClose(); });
+    }
+    ov.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    gsGalRenderLb();
+  };
+
+  window.gsGalRenderLb = function(){
+    var items = window._cpGalleryItems || [];
+    var i = window._gsGalIndex || 0;
+    var it = items[i]; if(!it) return;
+    document.getElementById('gs-lb-title').textContent = it.title || 'Render';
+    document.getElementById('gs-lb-meta').textContent = [it.projName, fmtDate(it.date||it.createdAt), (i+1)+' / '+items.length].filter(Boolean).join(' · ');
+    document.getElementById('gs-lb-desc').textContent = it.description || '';
+    var box = document.getElementById('gs-lb-media');
+    var u = it.url || it.thumb || '';
+    if(isVideo(it)){
+      box.innerHTML = '<video src="'+esc(u)+'" controls playsinline style="max-width:100%;max-height:70vh;border-radius:6px"></video>';
+    } else {
+      box.innerHTML = '<img id="gs-lb-img" src="'+esc(u)+'" alt="'+esc(it.title||'')+'" style="max-width:100%;max-height:70vh;cursor:zoom-in">';
+      var img = document.getElementById('gs-lb-img');
+      if(img){
+        var scale=1;
+        img.onclick = function(){
+          scale = scale>1 ? 1 : 2;
+          img.style.transform = 'scale('+scale+')';
+          img.style.cursor = scale>1 ? 'zoom-out' : 'zoom-in';
+        };
+      }
+    }
+    var ta = document.getElementById('gs-lb-feedback');
+    if(ta) ta.value = '';
+  };
+  window.gsGalNav = function(dir){
+    var items = window._cpGalleryItems || [];
+    if(!items.length) return;
+    window._gsGalIndex = (window._gsGalIndex + dir + items.length) % items.length;
+    gsGalRenderLb();
+  };
+  window.gsGalClose = function(){
+    var ov = document.getElementById('gs-gal-lb');
+    if(ov) ov.classList.remove('open');
+    document.body.style.overflow = '';
+  };
+  window.gsGalSendFeedback = function(){
+    var items = window._cpGalleryItems || [];
+    var it = items[window._gsGalIndex||0];
+    var ta = document.getElementById('gs-lb-feedback');
+    var msg = (ta && ta.value || '').trim();
+    if(!msg){ alert('Please write your feedback'); return; }
+    ensureDb();
+    if(!db.activities) db.activities = [];
+    db.activities.unshift({
+      id: uidLocal('ACT'),
+      type: 'gallery_feedback',
+      galleryId: it && it.id,
+      projectId: it && it.projId,
+      title: (it && it.title) || 'Gallery',
+      note: msg,
+      clientId: window.cpCurrentClient && window.cpCurrentClient.id,
+      clientName: window.cpCurrentClient && window.cpCurrentClient.name,
+      at: new Date().toISOString()
+    });
+    // also attach on gallery item if managed
+    if(it && it.id && db.gallery){
+      var g = db.gallery.find(function(x){ return x.id===it.id; });
+      if(g){
+        if(!g.feedback) g.feedback = [];
+        g.feedback.unshift({
+          text: msg,
+          at: new Date().toISOString(),
+          clientId: window.cpCurrentClient && window.cpCurrentClient.id,
+          clientName: window.cpCurrentClient && window.cpCurrentClient.name
+        });
+      }
+    }
+    persist();
+    if(ta) ta.value = '';
+    toast('Feedback sent ✓');
+  };
+  document.addEventListener('keydown', function(e){
+    var ov = document.getElementById('gs-gal-lb');
+    if(!ov || !ov.classList.contains('open')) return;
+    if(e.key==='Escape') gsGalClose();
+    if(e.key==='ArrowLeft') gsGalNav(-1);
+    if(e.key==='ArrowRight') gsGalNav(1);
+  });
+
+  /* ═══════════════ CLIENT: SITE UPDATES ═══════════════ */
+  window.renderCpSiteVisits = function(c, projs){
+    ensureDb();
+    var all = [];
+    (projs||[]).forEach(function(p){
+      (db.siteVisits||[]).filter(function(v){
+        if(v.projId !== p.id) return false;
+        // unpublished hidden from client
+        if(v.published === false) return false;
+        return true;
+      }).forEach(function(v){
+        all.push(Object.assign({}, v, {_projName: p.name}));
+      });
+    });
+    all.sort(function(a,b){ return String(b.date||'').localeCompare(String(a.date||'')); });
+
+    if(!all.length){
+      return '<div class="gs-mod"><div class="gs-mod-head"><div><h2 class="gs-mod-title">Site Updates</h2><div class="gs-mod-sub">Visit reports &amp; progress photos</div></div></div>'+
+        '<div class="gs-empty"><div class="ico">🏗️</div><p>No site visits published yet</p><small>Date-wise reports and photos will appear here.</small></div></div>';
+    }
+
+    function listify(val){
+      if(!val) return [];
+      if(Array.isArray(val)) return val.filter(Boolean);
+      return String(val).split(/\n|;|•/).map(function(s){return s.trim();}).filter(Boolean);
+    }
+
+    var html = '<div class="gs-mod"><div class="gs-mod-head"><div><h2 class="gs-mod-title">Site Updates</h2><div class="gs-mod-sub">'+all.length+' visit record'+(all.length!==1?'s':'')+'</div></div></div>';
+
+    all.forEach(function(v, idx){
+      var photos = (v.photos||[]).map(mediaUrl).filter(Boolean);
+      var done = listify(v.workCompleted || v.checklist);
+      var pending = listify(v.workPending);
+      var remarks = v.architectRemarks || v.instructions || v.notes || '';
+      html += '<article class="gs-sv-card'+(idx===0?' featured':'')+'">'+
+        '<div class="gs-sv-date">📅 '+esc(fmtDate(v.date))+'</div>'+
+        (v._projName ? '<div class="gs-sv-proj">'+esc(v._projName)+'</div>' : '')+
+        '<div class="gs-sv-grid">'+
+          '<div class="gs-sv-box"><h5>Work completed</h5>'+(done.length? '<ul>'+done.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>' : '<p>—</p>')+'</div>'+
+          '<div class="gs-sv-box"><h5>Work pending</h5>'+(pending.length? '<ul>'+pending.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>' : '<p>—</p>')+'</div>'+
+        '</div>'+
+        (remarks ? '<div class="gs-sv-box" style="margin-bottom:10px"><h5>Architect remarks</h5><p>'+esc(remarks)+'</p></div>' : '')+
+        (v.nextVisitDate ? '<div class="gs-sv-next">Next site visit · '+esc(fmtDate(v.nextVisitDate))+'</div>' : '')+
+        (photos.length ? '<div class="gs-sv-photos">'+photos.map(function(src,i){
+          return '<button type="button" style="background-image:url(\''+src.replace(/'/g,'%27')+'\')" onclick=\'gsSvOpenPhotos('+JSON.stringify(photos).replace(/'/g,'&#39;')+','+i+')\'></button>';
+        }).join('')+'</div>' : '')+
+        '<div class="gs-sv-actions">'+
+          '<button type="button" class="btn btn-s" onclick="gsSvDownloadReport(\''+esc(v.id)+'\')">⬇ Download report</button>'+
+        '</div>'+
+      '</article>';
+    });
+    html += '</div>';
+    return html;
+  };
+
+  window.gsSvOpenPhotos = function(photos, index){
+    window._cpGalleryItems = (photos||[]).map(function(url,i){
+      return {title:'Site photo '+(i+1), url:url, thumb:url, category:'before_after'};
+    });
+    gsGalOpen(index||0);
+  };
+
+  window.gsSvDownloadReport = function(vid){
+    ensureDb();
+    var v = (db.siteVisits||[]).find(function(x){ return x.id===vid; });
+    if(!v){ alert('Report not found'); return; }
+    if(v.published === false){ alert('This report is not published'); return; }
+    var p = (typeof gp==='function') ? gp(v.projId) : (db.projects||[]).find(function(x){return x.id===v.projId;});
+    var w = window.open('','_blank');
+    if(!w){ alert('Pop-up blocked'); return; }
+    var done = [].concat(v.workCompleted||v.checklist||[]).join(', ');
+    var pending = [].concat(v.workPending||[]).join(', ');
+    var photos = (v.photos||[]).map(mediaUrl).filter(Boolean);
+    w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Site Visit Report</title>'+
+      '<style>body{font-family:Georgia,serif;max-width:720px;margin:32px auto;padding:0 20px;color:#171717}'+
+      'h1{font-size:22px;border-bottom:2px solid #C5A04B;padding-bottom:8px}'+
+      '.muted{color:#777;font-size:13px}.box{border:1px solid #E5E1D8;border-radius:10px;padding:12px;margin:12px 0}'+
+      '.photos img{width:140px;height:110px;object-fit:cover;border-radius:8px;margin:4px;border:1px solid #ddd}'+
+      '@media print{button{display:none}}</style></head><body>'+
+      '<h1>Site Visit Report</h1>'+
+      '<div class="muted">'+(p&&p.name?p.name:'Project')+' · '+fmtDate(v.date)+'</div>'+
+      '<div class="box"><b>Work completed</b><br>'+esc(done||'—')+'</div>'+
+      '<div class="box"><b>Work pending</b><br>'+esc(pending||'—')+'</div>'+
+      '<div class="box"><b>Architect remarks</b><br>'+esc(v.architectRemarks||v.instructions||v.notes||'—')+'</div>'+
+      (v.nextVisitDate?'<div class="box"><b>Next site visit</b><br>'+esc(fmtDate(v.nextVisitDate))+'</div>':'')+
+      (photos.length?'<div class="photos">'+photos.map(function(u){return '<img src="'+u+'">';}).join('')+'</div>':'')+
+      '<p class="muted" style="margin-top:24px">Greenhouse Studio · Creative Architecture Group</p>'+
+      '<button onclick="window.print()" style="margin-top:12px;padding:10px 16px;background:#C5A04B;border:none;border-radius:8px;font-weight:700;cursor:pointer">Print / PDF</button>'+
+      '</body></html>');
+    w.document.close();
+  };
+
+  /* ═══════════════ ADMIN: extend site visit save ═══════════════ */
+  var _saveSV = window.saveSiteVisit;
+  if(typeof _saveSV === 'function' && !_saveSV._gsMod){
+    window.saveSiteVisit = function(){
+      var r = _saveSV.apply(this, arguments);
+      try{
+        ensureDb();
+        // enrich last visit with premium fields if inputs exist
+        var last = (db.siteVisits||[])[0];
+        if(last){
+          var wc = document.getElementById('sv-work-completed');
+          var wp = document.getElementById('sv-work-pending');
+          var ar = document.getElementById('sv-arch-remarks');
+          var nv = document.getElementById('sv-next-visit');
+          var pub = document.getElementById('sv-published');
+          if(wc) last.workCompleted = wc.value.trim().split(/\n+/).filter(Boolean);
+          if(wp) last.workPending = wp.value.trim().split(/\n+/).filter(Boolean);
+          if(ar) last.architectRemarks = ar.value.trim();
+          if(nv) last.nextVisitDate = nv.value;
+          if(pub) last.published = pub.value !== '0';
+          else if(last.published == null) last.published = true;
+          persist();
+        }
+      }catch(e){ console.warn(e); }
+      return r;
+    };
+    window.saveSiteVisit._gsMod = true;
+  }
+
+  // Inject extra fields into site visit modal when opened
+  function enhanceSiteVisitModal(){
+    var body = document.querySelector('#m-sitevisit .modal-body, #m-sitevisit .modal-box');
+    if(!body || document.getElementById('sv-work-completed')) return;
+    var box = document.createElement('div');
+    box.style.cssText = 'margin-top:12px;padding-top:12px;border-top:1px solid var(--bdr)';
+    box.innerHTML =
+      '<div class="fg"><label>Work completed (one per line)</label><textarea class="fi" id="sv-work-completed" rows="2" placeholder="Foundation complete&#10;Plinth beam cast"></textarea></div>'+
+      '<div class="fg"><label>Work pending (one per line)</label><textarea class="fi" id="sv-work-pending" rows="2" placeholder="Slab shuttering&#10;Electrical conduit"></textarea></div>'+
+      '<div class="fg"><label>Architect remarks</label><textarea class="fi" id="sv-arch-remarks" rows="2" placeholder="Quality OK. Align brick joints on north wall."></textarea></div>'+
+      '<div class="form-row c2" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+
+        '<div class="fg"><label>Next site visit</label><input class="fi" type="date" id="sv-next-visit"></div>'+
+        '<div class="fg"><label>Client visibility</label><select class="fi fi-sel" id="sv-published"><option value="1">Published</option><option value="0">Hidden</option></select></div>'+
+      '</div>';
+    body.appendChild(box);
+  }
+  var _om = window.openModal;
+  if(typeof _om === 'function' && !_om._gsSv){
+    window.openModal = function(id){
+      var r = _om.apply(this, arguments);
+      if(id === 'm-sitevisit') setTimeout(enhanceSiteVisitModal, 40);
+      return r;
+    };
+    window.openModal._gsSv = true;
+  }
+
+  /* ═══════════════ ADMIN: Gallery manager in Client Portal view ═══════════════ */
+  window.gsAdminRenderGallery = function(){
+    ensureDb();
+    var list = (db.gallery||[]).slice().sort(function(a,b){ return String(b.createdAt||'').localeCompare(String(a.createdAt||'')); });
+    var projs = db.projects||[];
+    var html = '<div class="gs-admin-panel">'+
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">'+
+        '<div><b style="font-family:var(--font-display),serif;font-size:16px">3D Gallery manager</b><div style="font-size:12px;color:var(--mut)">Upload renders · categorize · publish/hide</div></div>'+
+        '<button type="button" class="btn btn-gold btn-sm" onclick="gsAdminGalForm()">+ Add media</button>'+
+      '</div>'+
+      '<div id="gs-admin-gal-form" style="display:none;margin-bottom:14px;padding:12px;border:1px solid var(--bdr);border-radius:12px;background:var(--surf2)"></div>';
+    if(!list.length){
+      html += '<div class="gs-empty" style="padding:28px"><p>No gallery items yet</p><small>Add exterior/interior renders for clients.</small></div>';
+    } else {
+      list.forEach(function(g){
+        var p = projs.find(function(x){return x.id===g.projId;});
+        var thumb = g.thumb || mediaUrl(g);
+        html += '<div class="gs-admin-row">'+
+          (isVideo(g)
+            ? '<div class="gs-admin-thumb" style="display:flex;align-items:center;justify-content:center;font-size:20px">▶</div>'
+            : '<img class="gs-admin-thumb" src="'+esc(thumb)+'" alt="">')+
+          '<div><b style="font-size:13px">'+esc(g.title||'Untitled')+'</b>'+
+            '<div style="font-size:11px;color:var(--mut)">'+esc((GAL_CATS.find(function(c){return c.id===g.category;})||{}).label||g.category||'')+' · '+(p?esc(p.name):'No project')+'</div></div>'+
+          '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">'+
+            '<span class="gs-pub '+(g.published!==false?'on':'off')+'">'+(g.published!==false?'Published':'Hidden')+'</span>'+
+            '<button type="button" class="btn btn-s btn-sm" onclick="gsAdminGalToggle(\''+g.id+'\')">Toggle</button>'+
+            '<button type="button" class="btn btn-s btn-sm" onclick="gsAdminGalForm(\''+g.id+'\')">Edit</button>'+
+            '<button type="button" class="btn btn-s btn-sm" style="color:var(--red)" onclick="gsAdminGalDel(\''+g.id+'\')">Del</button>'+
+          '</div></div>';
+      });
+    }
+    html += '</div>';
+    return html;
+  };
+
+  window.gsAdminGalForm = function(id){
+    ensureDb();
+    var g = id ? (db.gallery||[]).find(function(x){return x.id===id;}) : null;
+    var box = document.getElementById('gs-admin-gal-form');
+    if(!box) return;
+    var opts = (db.projects||[]).map(function(p){
+      return '<option value="'+p.id+'"'+(g&&g.projId===p.id?' selected':'')+'>'+esc(p.name)+'</option>';
+    }).join('');
+    var cats = GAL_CATS.map(function(c){
+      return '<option value="'+c.id+'"'+(g&&g.category===c.id?' selected':'')+'>'+c.label+'</option>';
+    }).join('');
+    box.style.display = 'block';
+    box.innerHTML =
+      '<div class="gs-form-grid">'+
+        '<div class="fg"><label>Title</label><input class="fi" id="gaf-title" value="'+esc(g&&g.title||'')+'"></div>'+
+        '<div class="fg"><label>Category</label><select class="fi fi-sel" id="gaf-cat">'+cats+'</select></div>'+
+        '<div class="fg"><label>Project</label><select class="fi fi-sel" id="gaf-proj"><option value="">— Select —</option>'+opts+'</select></div>'+
+        '<div class="fg"><label>Publish</label><select class="fi fi-sel" id="gaf-pub"><option value="1"'+(g&&g.published===false?'':' selected')+'>Published</option><option value="0"'+(g&&g.published===false?' selected':'')+'>Hidden</option></select></div>'+
+      '</div>'+
+      '<div class="fg"><label>Description</label><textarea class="fi" id="gaf-desc" rows="2">'+esc(g&&g.description||'')+'</textarea></div>'+
+      '<div class="fg"><label>Image / Video file</label><input class="fi" type="file" id="gaf-file" accept="image/*,video/*"></div>'+
+      (g&&mediaUrl(g)?'<div style="font-size:11px;color:var(--mut);margin:6px 0">Current media attached'+(g.via==='storage'?' (Storage)':'')+'</div>':'')+
+      '<div style="display:flex;gap:8px;margin-top:10px">'+
+        '<button type="button" class="btn btn-gold btn-sm" onclick="gsAdminGalSave('+(id?"'"+id+"'":'null')+')">Save</button>'+
+        '<button type="button" class="btn btn-s btn-sm" onclick="document.getElementById(\'gs-admin-gal-form\').style.display=\'none\'">Cancel</button>'+
+      '</div>';
+  };
+
+  window.gsAdminGalSave = async function(id){
+    ensureDb();
+    var title = (document.getElementById('gaf-title')||{}).value||'';
+    var cat = (document.getElementById('gaf-cat')||{}).value||'exterior';
+    var projId = (document.getElementById('gaf-proj')||{}).value||'';
+    var pub = (document.getElementById('gaf-pub')||{}).value !== '0';
+    var desc = (document.getElementById('gaf-desc')||{}).value||'';
+    var fileEl = document.getElementById('gaf-file');
+    if(!title.trim()){ alert('Title required'); return; }
+    var media = null;
+    if(fileEl && fileEl.files && fileEl.files[0]){
+      toast('Uploading…');
+      media = await uploadMedia(fileEl.files[0]);
+    }
+    if(id){
+      var g = db.gallery.find(function(x){return x.id===id;});
+      if(!g) return;
+      g.title = title.trim(); g.category=cat; g.projId=projId; g.published=pub; g.description=desc;
+      if(media){ g.url=media.url; g.thumb=media.thumb||media.url; g.type=media.mime; g.storagePath=media.storagePath; g.via=media.via; }
+      g.updatedAt = new Date().toISOString();
+    } else {
+      if(!media){ alert('Please choose a file'); return; }
+      db.gallery.unshift({
+        id: uidLocal('GAL'),
+        title: title.trim(),
+        category: cat,
+        projId: projId,
+        published: pub,
+        description: desc,
+        url: media.url,
+        thumb: media.thumb||media.url,
+        type: media.mime,
+        storagePath: media.storagePath||'',
+        via: media.via,
+        createdAt: new Date().toISOString(),
+        feedback: []
+      });
+    }
+    persist();
+    toast('Gallery saved ✓');
+    if(typeof renderClientPortalMgr==='function') renderClientPortalMgr();
+  };
+
+  window.gsAdminGalToggle = function(id){
+    ensureDb();
+    var g = (db.gallery||[]).find(function(x){return x.id===id;});
+    if(!g) return;
+    g.published = !(g.published !== false);
+    persist();
+    if(typeof renderClientPortalMgr==='function') renderClientPortalMgr();
+  };
+  window.gsAdminGalDel = function(id){
+    if(!confirm('Delete this gallery item?')) return;
+    ensureDb();
+    db.gallery = (db.gallery||[]).filter(function(x){return x.id!==id;});
+    persist();
+    if(typeof renderClientPortalMgr==='function') renderClientPortalMgr();
+  };
+
+  window.gsAdminRenderSiteVisits = function(){
+    ensureDb();
+    var list = (db.siteVisits||[]).slice().sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''));});
+    var html = '<div class="gs-admin-panel">'+
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">'+
+        '<div><b style="font-family:var(--font-display),serif;font-size:16px">Site Updates manager</b><div style="font-size:12px;color:var(--mut)">Publish visit reports &amp; photos to clients</div></div>'+
+        '<button type="button" class="btn btn-gold btn-sm" onclick="_svPid=null;openModal(\'m-sitevisit\')">+ Log site visit</button>'+
+      '</div>';
+    if(!list.length){
+      html += '<div class="gs-empty" style="padding:28px"><p>No site visits yet</p></div>';
+    } else {
+      list.slice(0,40).forEach(function(v){
+        var p = (db.projects||[]).find(function(x){return x.id===v.projId;});
+        var nPhoto = (v.photos||[]).filter(Boolean).length;
+        html += '<div class="gs-admin-row" style="grid-template-columns:1fr auto">'+
+          '<div><b style="font-size:13px">'+esc(fmtDate(v.date))+' · '+(p?esc(p.name):'Project')+'</b>'+
+          '<div style="font-size:11px;color:var(--mut)">'+nPhoto+' photo(s)'+(v.nextVisitDate?' · Next '+fmtDate(v.nextVisitDate):'')+'</div></div>'+
+          '<div style="display:flex;gap:6px;align-items:center">'+
+            '<span class="gs-pub '+(v.published!==false?'on':'off')+'">'+(v.published!==false?'Published':'Hidden')+'</span>'+
+            '<button type="button" class="btn btn-s btn-sm" onclick="gsAdminSvToggle(\''+v.id+'\')">Toggle</button>'+
+            '<button type="button" class="btn btn-s btn-sm" style="color:var(--red)" onclick="delSiteVisit(\''+v.id+'\');if(typeof renderClientPortalMgr===\'function\')renderClientPortalMgr()">Del</button>'+
+          '</div></div>';
+      });
+    }
+    html += '</div>';
+    return html;
+  };
+  window.gsAdminSvToggle = function(id){
+    ensureDb();
+    var v = (db.siteVisits||[]).find(function(x){return x.id===id;});
+    if(!v) return;
+    v.published = !(v.published !== false);
+    persist();
+    if(typeof renderClientPortalMgr==='function') renderClientPortalMgr();
+  };
+
+  // Patch Client Portal Manager to include module tabs
+  var _rcpm = window.renderClientPortalMgr;
+  if(typeof _rcpm === 'function' && !_rcpm._gsMod){
+    window.renderClientPortalMgr = function(){
+      var r = _rcpm.apply(this, arguments);
+      try{
+        var el = document.getElementById('clientportal-body');
+        if(!el) return r;
+        if(document.getElementById('gs-admin-mod-root')) return r;
+        var root = document.createElement('div');
+        root.id = 'gs-admin-mod-root';
+        root.innerHTML =
+          '<div class="gs-admin-tabs">'+
+            '<button type="button" class="gs-admin-tab on" data-gs-admin="gal" onclick="gsAdminTab(\'gal\')">🖼 3D Gallery</button>'+
+            '<button type="button" class="gs-admin-tab" data-gs-admin="sv" onclick="gsAdminTab(\'sv\')">📍 Site Updates</button>'+
+          '</div>'+
+          '<div id="gs-admin-mod-body">'+gsAdminRenderGallery()+'</div>';
+        el.appendChild(root);
+      }catch(e){ console.warn(e); }
+      return r;
+    };
+    window.renderClientPortalMgr._gsMod = true;
+  }
+  window.gsAdminTab = function(which){
+    document.querySelectorAll('.gs-admin-tab').forEach(function(b){
+      b.classList.toggle('on', b.getAttribute('data-gs-admin')===which);
+    });
+    var body = document.getElementById('gs-admin-mod-body');
+    if(!body) return;
+    body.innerHTML = which==='sv' ? gsAdminRenderSiteVisits() : gsAdminRenderGallery();
+  };
+
+  // Ensure gallery array survives load/sync
+  try{
+    ensureDb();
+    if(typeof db !== 'undefined' && db && !db.gallery) db.gallery = [];
+  }catch(e){}
+
+  console.log('[GS] Premium modules ready: 3D Gallery + Site Updates');
 })();
 </script>
 </body>
