@@ -4870,6 +4870,21 @@ header,.topbar{position:relative;z-index:15}
               📁 Change Logo
               <input type="file" accept="image/png,image/jpeg" style="display:none" onchange="updateLogo(this)">
             </label>
+            <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--bdr)">
+              <div style="font-size:11px;font-weight:700;color:var(--ink);margin-bottom:6px">✍️ Receipt Signature</div>
+              <div style="font-size:10px;color:var(--mut);margin-bottom:8px;line-height:1.4">Payment receipt / Simple Bill PDF वर दिसेल. Transparent PNG चांगले.</div>
+              <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+                <div id="set-sign-preview" style="width:140px;height:56px;border:1px dashed var(--bdr);border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden">
+                  <span style="font-size:10px;color:var(--mut)">No signature</span>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:6px">
+                  <label class="btn btn-s btn-sm" style="cursor:pointer">Upload Signature
+                    <input type="file" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="updateSignature(this)">
+                  </label>
+                  <button type="button" class="btn btn-s btn-sm" onclick="clearSignature()">Clear</button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;padding:12px;background:var(--surf2);border-radius:10px;border:1px solid var(--bdr)">
@@ -6195,6 +6210,56 @@ function updateLogo(input){
   reader.readAsDataURL(file);
 }
 
+function getAuthSignature(){
+  try{
+    if(typeof officeInfo!=='undefined' && officeInfo && officeInfo.signature) return officeInfo.signature;
+    var ls=localStorage.getItem('gs_auth_signature');
+    if(ls) return ls;
+  }catch(e){}
+  return '';
+}
+function refreshSignPreviews(){
+  var src=getAuthSignature();
+  ['set-sign-preview','sb-sign-preview'].forEach(function(id){
+    var el=document.getElementById(id);
+    if(!el) return;
+    if(src){
+      el.innerHTML='<img src="'+src+'" style="max-width:100%;max-height:100%;object-fit:contain">';
+    } else {
+      el.innerHTML='<span style="font-size:10px;color:var(--mut)">No signature</span>';
+    }
+  });
+}
+function updateSignature(input){
+  const file=input.files&&input.files[0];
+  if(!file)return;
+  if(file.size>800000){ if(typeof showErr==='function') showErr('Signature 800KB पेक्षा कमी असावे'); else alert('Max 800KB'); return; }
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      if(typeof officeInfo==='undefined'||!officeInfo) window.officeInfo={};
+      officeInfo.signature=e.target.result;
+      localStorage.setItem('gs_auth_signature', e.target.result);
+      if(typeof saveAll==='function') saveAll();
+      else if(typeof saveLocal==='function') saveLocal();
+    }catch(err){ console.warn(err); }
+    refreshSignPreviews();
+    if(typeof showOk==='function') showOk('Signature saved — receipts/bills वर दिसेल');
+    else alert('Signature saved');
+  };
+  reader.readAsDataURL(file);
+}
+function clearSignature(){
+  try{
+    if(typeof officeInfo!=='undefined'&&officeInfo) officeInfo.signature='';
+    localStorage.removeItem('gs_auth_signature');
+    if(typeof saveAll==='function') saveAll();
+  }catch(e){}
+  refreshSignPreviews();
+  if(typeof showOk==='function') showOk('Signature cleared');
+}
+
+
 function updateArchPhoto(input){
   const file = input.files && input.files[0];
   if(!file) return;
@@ -7239,9 +7304,18 @@ function generateAndDownloadPDF(pid){
     y+=80;
 
     // ── SIGNATURE SECTION ─────────────────────────
-    if(y+30>pageH-10) { doc.addPage(); y=20; }
+    if(y+40>pageH-10) { doc.addPage(); y=20; }
     doc.setDrawColor(180,180,180);doc.setLineWidth(0.4);
     doc.line(14,y+5,80,y+5);
+    var signData=(typeof getAuthSignature==='function')?getAuthSignature():(officeInfo&&officeInfo.signature)||'';
+    if(signData){
+      try{
+        var fmt=(signData.indexOf('image/jpeg')>=0||signData.indexOf('/9j/')>=0)?'JPEG':'PNG';
+        doc.addImage(signData, fmt, 130, y-12, 42, 18);
+      }catch(se){
+        try{ doc.addImage(signData,'PNG',130,y-12,42,18); }catch(e2){}
+      }
+    }
     doc.line(130,y+5,196,y+5);
     doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(120,120,120);
     doc.text('Client Signature & Date',14,y+10);
@@ -31756,6 +31830,18 @@ html += '</div>';
         <span id="sb-items-total" style="font-weight:800;font-size:16px;color:var(--grn)">₹ 0</span>
       </div>
       <div class="fg"><label>Note (optional)</label><input class="fi" id="sb-note" placeholder="e.g. Kindly clear balance this week"></div>
+      <div style="padding:10px 12px;border:1px solid var(--bdr);border-radius:10px;background:var(--surf2)">
+        <div style="font-size:12px;font-weight:700;margin-bottom:6px">✍️ Signature on bill</div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:8px;cursor:pointer">
+          <input type="checkbox" id="sb-use-sign" checked style="width:16px;height:16px"> Include authorized signature on PDF
+        </label>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <div id="sb-sign-preview" style="width:120px;height:48px;border:1px dashed var(--bdr);border-radius:6px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:10px;color:var(--mut)">Saved sign</div>
+          <label class="btn btn-s btn-sm" style="cursor:pointer">Change
+            <input type="file" accept="image/*" style="display:none" onchange="updateSignature(this);plotRefreshSignPreviews&&plotRefreshSignPreviews();if(typeof refreshSignPreviews==='function')refreshSignPreviews();">
+          </label>
+        </div>
+      </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button type="button" class="btn btn-gold" style="flex:1" onclick="sbDownloadPDF()">📄 Download Bill PDF</button>
         <button type="button" class="btn-wa" style="flex:1;padding:10px;border:none;border-radius:10px;font-weight:700;cursor:pointer" onclick="sbSendWA()">📲 WhatsApp</button>
@@ -31958,8 +32044,19 @@ html += '</div>';
       if(d.note){ doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(80,80,80); doc.text('Note: '+d.note, 14, y); y+=8; }
       doc.setFontSize(9); doc.setTextColor(100,100,100);
       doc.text('Kindly clear the amount at the earliest. Thank you.', 14, y+2);
-      y+=12; doc.setDrawColor(200,200,200); doc.line(14, y, 70, y); y+=5;
-      doc.setFontSize(8); doc.text('Authorised signatory', 14, y); y+=4;
+      y+=8;
+      var useSign=true;
+      try{ var cb=document.getElementById('sb-use-sign'); if(cb) useSign=!!cb.checked; }catch(e){}
+      var signData=(useSign && typeof getAuthSignature==='function')?getAuthSignature():'';
+      if(signData){
+        try{
+          var sfmt=(signData.indexOf('image/jpeg')>=0||signData.indexOf('/9j/')>=0)?'JPEG':'PNG';
+          doc.addImage(signData, sfmt, 14, y, 40, 16);
+          y+=18;
+        }catch(se){ try{ doc.addImage(signData,'PNG',14,y,40,16); y+=18; }catch(e2){} }
+      }
+      doc.setDrawColor(200,200,200); doc.line(14, y, 70, y); y+=5;
+      doc.setFontSize(8); doc.setTextColor(100,100,100); doc.text('Authorised signatory', 14, y); y+=4;
       doc.setFont('helvetica','bold'); doc.setTextColor(26,58,42); doc.text(arch||firm, 14, y);
       doc.setFontSize(7); doc.setTextColor(150,150,150);
       doc.text('Simple item-wise payment bill — not a GST tax invoice.', 14, 285);
@@ -34732,5 +34829,18 @@ root.innerHTML =
   console.log('[GS] Premium modules ready: 3D Gallery + Site Updates');
 })();
 </script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  try{
+    if(typeof officeInfo!=='undefined' && officeInfo && !officeInfo.signature){
+      var ls=localStorage.getItem('gs_auth_signature');
+      if(ls) officeInfo.signature=ls;
+    }
+    if(typeof refreshSignPreviews==='function') setTimeout(refreshSignPreviews, 400);
+  }catch(e){}
+});
+</script>
+
 </body>
 </html>
