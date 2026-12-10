@@ -5742,6 +5742,21 @@ header,.topbar{position:relative;z-index:15}
           <div class="fg"><label>Initial Advance (₹)</label><input class="fi" id="p-advance" type="number" placeholder="0"></div>
           <div class="fg"><label>Deadline</label><input class="fi" id="p-deadline" type="date"></div>
         </div>
+        <div style="border:1px dashed var(--bdr);border-radius:10px;padding:12px;margin:4px 0 12px;background:var(--surf2)">
+          <div style="font-size:11px;font-weight:700;color:var(--mut);margin-bottom:6px;letter-spacing:.04em;text-transform:uppercase">🏛️ BPMS Login (Permission — या Project साठी)</div>
+          <div style="font-size:10px;color:var(--mut);margin-bottom:8px;line-height:1.4">Engineer / Client काहीही असो — <b>या plot / project</b> चा BPMS ID–Password येथे save करा. Contact मध्ये नसला तरी चालेल.</div>
+          <div class="form-row c2">
+            <div class="fg"><label>BPMS Login ID</label><input class="fi" id="p-bpms-id" placeholder="Login / User ID" autocomplete="off"></div>
+            <div class="fg"><label>BPMS Password</label>
+              <div style="display:flex;gap:6px;align-items:center">
+                <input class="fi" id="p-bpms-pass" type="password" placeholder="Password" autocomplete="off" style="flex:1">
+                <button type="button" class="btn btn-s btn-sm" onclick="(function(){var e=document.getElementById('p-bpms-pass');if(e)e.type=e.type==='password'?'text':'password';})()">👁</button>
+                <button type="button" class="btn btn-s btn-sm" onclick="(function(){var e=document.getElementById('p-bpms-pass');if(!e||!e.value)return;navigator.clipboard&&navigator.clipboard.writeText(e.value).then(function(){if(typeof showOk==='function')showOk('Copied');});})()">Copy</button>
+              </div>
+            </div>
+          </div>
+          <div class="fg"><label>BPMS Note (optional)</label><input class="fi" id="p-bpms-note" placeholder="Owner mobile OTP / Application no. / Engineer portal"></div>
+        </div>
         <div class="form-row c2">
           <div class="fg"><label>Payment Mode</label>
             <select class="fi fi-sel" id="p-paymode" onchange="toggleUpiSub('p-upi-sub',this.value)">
@@ -9975,7 +9990,7 @@ function populateProjModal(){
   window._otherDrawings=[];
   if(typeof renderOtherDrawings==='function') renderOtherDrawings();
   // Reset form fields
-  ['p-name','p-address','p-total','p-advance','p-notes','p-deadline'].forEach(function(id){
+  ['p-name','p-address','p-total','p-advance','p-notes','p-deadline','p-bpms-id','p-bpms-pass','p-bpms-note'].forEach(function(id){
     const el=document.getElementById(id);if(el)el.value='';
   });
   // Reset payment mode to UPI
@@ -10346,6 +10361,9 @@ function openEditProject(pid){
     set('p-total', p.total);
     set('p-deadline', p.deadline);
     set('p-notes', p.notes);
+    set('p-bpms-id', p.bpmsId||'');
+    set('p-bpms-pass', p.bpmsPass||'');
+    set('p-bpms-note', p.bpmsNote||'');
     if(typeof projCoverSetPreview==='function'){
       projCoverSetPreview(p.cover||p.image||p.photo||'');
     } else {
@@ -10431,6 +10449,9 @@ function saveProject(){
     p.paymode = pmode;
     p.deadline = document.getElementById('p-deadline').value;
     p.notes = document.getElementById('p-notes').value.trim();
+    p.bpmsId = (document.getElementById('p-bpms-id')||{}).value || '';
+    p.bpmsPass = (document.getElementById('p-bpms-pass')||{}).value || '';
+    p.bpmsNote = (document.getElementById('p-bpms-note')||{}).value || '';
     p.cover = (typeof projCoverGet==='function'?projCoverGet():(document.getElementById('p-cover-data')||{}).value)||'';
     p.aptFloors = document.getElementById('apt-floors')?document.getElementById('apt-floors').value:'';
     p.aptParking = document.getElementById('apt-parking')&&document.getElementById('apt-parking').checked;
@@ -10458,6 +10479,9 @@ function saveProject(){
     services:svcs,total,paymode:pmode,
     deadline:document.getElementById('p-deadline').value,
     notes:document.getElementById('p-notes').value.trim(),
+    bpmsId:(document.getElementById('p-bpms-id')||{}).value||'',
+    bpmsPass:(document.getElementById('p-bpms-pass')||{}).value||'',
+    bpmsNote:(document.getElementById('p-bpms-note')||{}).value||'',
     cover:(typeof projCoverGet==='function'?projCoverGet():(document.getElementById('p-cover-data')||{}).value)||'',
     stage:'Concept',files:[],
     aptFloors:document.getElementById('apt-floors')?document.getElementById('apt-floors').value:'',
