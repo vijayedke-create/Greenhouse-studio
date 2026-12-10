@@ -7427,8 +7427,8 @@ function waLink(wa,e){if(e)e.stopPropagation();window.open('https://wa.me/'+form
 // ════════════════════════════════════════════════
 const fmt=n=>'Rs.'+Number(n).toLocaleString('en-IN');
 const uid=p=>p+'-'+Date.now().toString(36).toUpperCase();
-const gc=id=>db.contacts.find(c=>c.id===id);
-const gp=id=>db.projects.find(p=>p.id===id);
+const gc=id=>{if(id==null||id==='')return null;const s=String(id);return (db.contacts||[]).find(c=>c&&String(c.id)===s)||null;};
+const gp=id=>{if(id==null||id==='')return null;const s=String(id);return (db.projects||[]).find(p=>p&&String(p.id)===s)||null;};
 const ppays=pid=>db.payments.filter(p=>p.projectId===pid);
 const ppaid=pid=>ppays(pid).reduce((a,p)=>a+p.amount,0);
 const pbal=pid=>{const p=gp(pid);return p?p.total-ppaid(pid):0;};
@@ -10318,8 +10318,12 @@ function resetBriefPanel(){
 let _editProjectId = null;
 
 function openEditProject(pid){
+  pid = (pid==null||pid==='') ? null : String(pid);
   const p = gp(pid);
-  if(!p) return;
+  if(!p){
+    alert('Project not found (id: '+(pid||'—')+'). List refresh करा किंवा page reload करा.');
+    return;
+  }
   _editProjectId = pid;
 
   // Update modal title and button
@@ -10408,8 +10412,17 @@ function saveProject(){
 
   if(_editProjectId){
     // ── EDIT MODE — existing project update ──
-    const p = gp(_editProjectId);
-    if(!p){ alert('Project not found'); return; }
+    let p = (typeof gp==='function') ? gp(_editProjectId) : (db.projects||[]).find(function(x){return x && String(x.id)===String(_editProjectId);});
+    // Recovery: id lost after sync / type mismatch → match by name
+    if(!p){
+      p = (db.projects||[]).find(function(x){ return x && String(x.name||'').trim().toLowerCase()===name.toLowerCase(); });
+    }
+    // Still missing → re-create shell with same id so edit is not lost
+    if(!p){
+      p = { id: _editProjectId, createdAt: new Date().toISOString() };
+      db.projects.push(p);
+      console.warn('[GS] Edit project id missing in db — recreated shell', _editProjectId);
+    }
     p.name = name;
     p.clientId = cid;
     p.address = document.getElementById('p-address').value.trim();
@@ -35414,6 +35427,46 @@ window.quickAddProjectClient = function(){
   };
 
   console.log('[GS] Permission shared data layer ready');
+})();
+</script>
+
+
+<script>
+/* Fix: Project not found on edit-save (id mismatch / sync race) */
+(function(){
+  // Harden gp if still strict equality
+  try{
+    if(typeof window.gp==='function' || typeof gp==='function'){
+      /* gp may be const in outer scope — also patch via wrap of saveProject only */
+    }
+  }catch(e){}
+
+  var _sp = window.saveProject;
+  if(typeof _sp === 'function' && !_sp._gsProjFix){
+    window.saveProject = function(){
+      try{
+        if(typeof _editProjectId !== 'undefined' && _editProjectId && typeof db !== 'undefined' && db && db.projects){
+          var id = String(_editProjectId);
+          var found = db.projects.some(function(p){ return p && String(p.id)===id; });
+          if(!found){
+            var nameEl = document.getElementById('p-name');
+            var nm = nameEl ? String(nameEl.value||'').trim().toLowerCase() : '';
+            var byName = nm ? db.projects.find(function(p){ return p && String(p.name||'').trim().toLowerCase()===nm; }) : null;
+            if(byName){
+              _editProjectId = String(byName.id);
+            } else {
+              // keep id; saveProject body will recreate shell if patched
+              console.warn('[GS] saveProject: edit id not in list', id);
+            }
+          } else {
+            _editProjectId = id;
+          }
+        }
+      }catch(e){ console.warn(e); }
+      return _sp.apply(this, arguments);
+    };
+    window.saveProject._gsProjFix = true;
+  }
 })();
 </script>
 
