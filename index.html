@@ -5576,7 +5576,7 @@ header,.topbar{position:relative;z-index:15}
       <div class="form-row c2">
         <div class="fg"><label>Address / Firm</label><input class="fi" id="c-address" placeholder="Office / Home address"></div>
         <div class="fg"><label>Client Source</label>
-          <select class="fi fi-sel" id="c-source">
+          <select class="fi fi-sel" id="c-source" onchange="onClientSourceChange()">
             <option value="">Select Source</option>
             <option>Engineer Reference</option><option>Builder Reference</option>
             <option>Instagram</option><option>Facebook</option><option>Website</option>
@@ -5584,11 +5584,24 @@ header,.topbar{position:relative;z-index:15}
           </select>
         </div>
       </div>
+      <div class="form-row c2" id="c-referrer-wrap" style="display:none">
+        <div class="fg" style="grid-column:1/-1">
+          <label id="c-referrer-label">Referred by Engineer / Builder *</label>
+          <select class="fi fi-sel" id="c-referrer">
+            <option value="">— Select —</option>
+          </select>
+          <div style="font-size:10px;color:var(--mut);margin-top:4px">हा Engineer/Builder select केल्यावर त्यांच्या filter मध्ये हा client + त्याचे projects दिसतील.</div>
+        </div>
+      </div>
       <div style="border:1px dashed var(--bdr);border-radius:10px;padding:12px;margin-bottom:12px;background:var(--surf2)">
         <div style="font-size:11px;font-weight:700;color:var(--mut);margin-bottom:8px;letter-spacing:.04em;text-transform:uppercase">📍 Plot / Property (Permission Docs साठी)</div>
         <div class="form-row c2">
           <div class="fg"><label>जुना सि.स.नं. / CTS</label><input class="fi" id="c-oldcts" placeholder="उदा. 1245"></div>
           <div class="fg"><label>नवीन सि.स.नं.</label><input class="fi" id="c-newcts" placeholder=""></div>
+        </div>
+        <div class="form-row c2">
+          <div class="fg"><label>सिटी सर्वे नंबर</label><input class="fi" id="c-ctsno" placeholder="फक्त एक CTS नंबर असल्यास"></div>
+          <div class="fg"><label style="opacity:0">.</label><div style="font-size:10px;color:var(--mut);padding-top:6px">जुना/नवीन नसेल तर फक्त हे भरा</div></div>
         </div>
         <div class="form-row c2">
           <div class="fg"><label>गट नं.</label><input class="fi" id="c-gatno" placeholder=""></div>
@@ -5632,6 +5645,21 @@ header,.topbar{position:relative;z-index:15}
           <div id="c-doc-scan-status" style="font-size:11px;color:var(--mut);margin-top:4px"></div>
           <div id="c-doc-scan-result" style="display:none;margin-top:8px;padding:8px;background:var(--surf);border:1px solid var(--bdr);border-radius:8px;font-size:11px;line-height:1.5"></div>
         </div>
+      </div>
+      <div style="border:1px dashed var(--bdr);border-radius:10px;padding:12px;margin-bottom:12px;background:var(--surf2)">
+        <div style="font-size:11px;font-weight:700;color:var(--mut);margin-bottom:6px;letter-spacing:.04em;text-transform:uppercase">🏛️ BPMS Login (Permission)</div>
+        <div style="font-size:10px;color:var(--mut);margin-bottom:8px;line-height:1.4">सोलापूर / महापालिका BPMS client login — permission काढताना वारंवार लागते. Contact सोबत save होते (local).</div>
+        <div class="form-row c2">
+          <div class="fg"><label>BPMS Login ID / Username</label><input class="fi" id="c-bpms-id" placeholder="Login ID / User ID" autocomplete="off"></div>
+          <div class="fg"><label>BPMS Password</label>
+            <div style="display:flex;gap:6px;align-items:center">
+              <input class="fi" id="c-bpms-pass" type="password" placeholder="Password" autocomplete="off" style="flex:1">
+              <button type="button" class="btn btn-s btn-sm" onclick="(function(){var e=document.getElementById('c-bpms-pass');if(!e)return;e.type=e.type==='password'?'text':'password';})()" title="Show/Hide">👁</button>
+              <button type="button" class="btn btn-s btn-sm" onclick="(function(){var e=document.getElementById('c-bpms-pass');if(!e||!e.value)return;navigator.clipboard&&navigator.clipboard.writeText(e.value).then(function(){if(typeof showOk==='function')showOk('Password copied');});})()" title="Copy">Copy</button>
+            </div>
+          </div>
+        </div>
+        <div class="fg"><label>BPMS Note (optional)</label><input class="fi" id="c-bpms-note" placeholder="उदा. Owner mobile OTP / application no."></div>
       </div>
       <div class="fg" style="margin-bottom:12px">
         <label>🔑 Client Portal PIN (4 digits)</label>
@@ -9767,9 +9795,14 @@ function editContact(cid){
   set('c-phone',c.phone||'');
   set('c-address',c.address||'');
   set('c-pin',c.pin||'');
+  set('c-bpms-id',c.bpmsId||'');
+  set('c-bpms-pass',c.bpmsPass||'');
+  set('c-bpms-note',c.bpmsNote||'');
   set('c-source',c.source||'');
+  if(typeof onClientSourceChange==='function'){ onClientSourceChange(); setTimeout(function(){ set('c-referrer', c.referredById||''); }, 30); }
   set('c-oldcts',c.oldcts||'');
   set('c-newcts',c.newcts||'');
+  set('c-ctsno',c.ctsno||'');
   set('c-gatno',c.gatno||'');
   set('c-surveyno',c.surveyno||'');
   set('c-plotno',c.plotno||'');
@@ -9814,7 +9847,7 @@ window.gsContactToShared=function(c){
   if(c.name){ d.owners=String(c.name).split(/\s*व\s*|\s*,\s*/).map(function(x){return x.trim();}).filter(Boolean); d.primaryName=d.owners[0]; }
   if(c.phone||c.wa) d.contact=c.phone||c.wa;
   if(c.address) d.addr=c.address;
-  ['oldcts','newcts','gatno','surveyno','plotno','finalplot','subplot','tps','road','village','peth','taluka','district'].forEach(function(k){ if(c[k]) d[k]=c[k]; });
+  ['oldcts','newcts','ctsno','gatno','surveyno','plotno','finalplot','subplot','tps','road','village','peth','taluka','district'].forEach(function(k){ if(c[k]) d[k]=c[k]; });
   if(c.areaname) d.areaName=c.areaname;
   if(c.plotarea) d.plotArea=c.plotarea;
   if(c.plotaddr){ d.location=c.plotaddr; }
@@ -9838,7 +9871,7 @@ function saveContact(){
     const address=val('c-address');
     const source=val('c-source');
     const plotFields={
-      oldcts:val('c-oldcts'), newcts:val('c-newcts'), gatno:val('c-gatno'), surveyno:val('c-surveyno'),
+      oldcts:val('c-oldcts'), newcts:val('c-newcts'), ctsno:val('c-ctsno'), gatno:val('c-gatno'), surveyno:val('c-surveyno'),
       plotno:val('c-plotno'), finalplot:val('c-finalplot'), subplot:val('c-subplot'), tps:val('c-tps'),
       areaname:val('c-areaname'), road:val('c-road'), village:val('c-village'), peth:val('c-peth'),
       taluka:val('c-taluka'), district:val('c-district'), plotarea:val('c-plotarea'), plotaddr:val('c-plotaddr')
@@ -9849,6 +9882,9 @@ function saveContact(){
       if(!c){alert('Contact not found');return;}
       c.name=name;c.wa=wa;c.cat=finalCat;c.phone=phone;c.address=address;c.source=source;
       c.pin=pin?String(pin):(c.pin||null);
+      c.referredById=val('c-referrer')||'';
+      c.referredByName=(function(){ var s=document.getElementById('c-referrer'); if(!s||!s.value) return ''; var o=s.options[s.selectedIndex]; return o?o.textContent:''; })();
+      c.bpmsId=val('c-bpms-id'); c.bpmsPass=val('c-bpms-pass'); c.bpmsNote=val('c-bpms-note');
       Object.keys(plotFields).forEach(function(k){ c[k]=plotFields[k]||''; });
       db.activities.unshift({text:'Contact Updated — '+name,sub:'Category: '+finalCat,time:'Just now',color:'#1a3a2a'});
       _editContactId=null;
@@ -9863,7 +9899,11 @@ function saveContact(){
         const dup=db.contacts.find(function(x){return x.pin===pin;});
         if(dup){alert('हा PIN already '+dup.name+' ला दिला आहे. Different PIN वापरा.');return;}
       }
-      db.contacts.push(Object.assign({id:uid('CON'),name:name,cat:finalCat,wa:wa,phone:phone,address:address,source:source,pin:pin||null}, plotFields));
+      db.contacts.push(Object.assign({id:uid('CON'),name:name,cat:finalCat,wa:wa,phone:phone,address:address,source:source,pin:pin||null,
+        referredById:val('c-referrer')||'',
+        referredByName:(function(){ var s=document.getElementById('c-referrer'); if(!s||!s.value) return ''; var o=s.options[s.selectedIndex]; return o?o.textContent:''; })(),
+        bpmsId:val('c-bpms-id'), bpmsPass:val('c-bpms-pass'), bpmsNote:val('c-bpms-note')
+      }, plotFields));
       db.activities.unshift({text:'New Contact — '+name,sub:'Category: '+finalCat+(pin?' · PIN set':''),time:'Just now',color:'#1a3a2a'});
       try{ saveAll(); }catch(e){ saveLocal(); }
       closeModal('m-contact');
@@ -26407,10 +26447,11 @@ if(typeof VIEW_TITLES==='object')VIEW_TITLES.bankest='📐 Bank Loan Estimate';
 <script>
 /* Shared site-detail fields for all Permission Docs — only filled values appear in letters */
 (function(){
-  window.GS_SITE_FIELD_KEYS = ['oldcts','newcts','gatno','surveyno','plotno','finalplot','subplot','tps'];
+  window.GS_SITE_FIELD_KEYS = ['oldcts','newcts','ctsno','gatno','surveyno','plotno','finalplot','subplot','tps'];
   window.GS_SITE_FIELD_LABELS = {
     oldcts: 'जुना सि.स.नं.',
     newcts: 'नवीन सि.स.नं.',
+    ctsno: 'सिटी सर्वे नंबर',
     gatno: 'गट नं.',
     surveyno: 'स.नं.',
     plotno: 'प्लॉट नं.',
@@ -26494,7 +26535,7 @@ if(typeof VIEW_TITLES==='object')VIEW_TITLES.bankest='📐 Bank Loan Estimate';
   window.gsPermCollectFrom = function(source){
     source = source || 'auto';
     var d = window.gsPermLoadShared() || {};
-    var siteKeys = window.GS_SITE_FIELD_KEYS || ['oldcts','newcts','gatno','surveyno','plotno','finalplot','subplot','tps'];
+    var siteKeys = window.GS_SITE_FIELD_KEYS || ['oldcts','newcts','ctsno','gatno','surveyno','plotno','finalplot','subplot','tps'];
 
     function pickSite(prefix){
       siteKeys.forEach(function(k){
@@ -27676,13 +27717,15 @@ function nocComposeSite(){
   var bits=[];
   var siteLine = (typeof gsComposeSite==='function') ? gsComposeSite(function(k){
     /* map shared keys → noc field ids */
-    var map={oldcts:'oldcts',newcts:'newcts',gatno:'gatno',surveyno:'surveyno',plotno:'plotno',finalplot:'finalplot',subplot:'subplot',tps:'tps'};
+    var map={oldcts:'oldcts',newcts:'newcts',ctsno:'ctsno',gatno:'gatno',surveyno:'surveyno',plotno:'plotno',finalplot:'finalplot',subplot:'subplot',tps:'tps'};
     return ngv(map[k]||k);
   }) : '';
   if(siteLine) bits.push(siteLine);
   /* legacy single CTS field if present and shared empty */
   var legacyCs=ngv('csno');
-  if(legacyCs && !ngv('oldcts') && !ngv('newcts')) bits.push('सि.स.नं. – '+legacyCs);
+  if(legacyCs && !ngv('oldcts') && !ngv('newcts') && !ngv('ctsno')) bits.push('सि.स.नं. – '+legacyCs);
+  var onlyCts=ngv('ctsno');
+  if(onlyCts && !ngv('oldcts') && !ngv('newcts')) { /* already in gsComposeSite if mapped */ }
   var area=ngv('area'), road=ngv('road'), vil=ngv('village'), tal=ngv('taluka'), dist=ngv('district');
   if(area) bits.push(area);
   if(road) bits.push(road);
@@ -27889,6 +27932,7 @@ window.renderNocView=function(){
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
             <div><label>जुना सि.स.नं. (CTS)</label><input id="noc-oldcts" placeholder="उदा. 1003/A" oninput="nocRender()"></div>
             <div><label>नवीन सि.स.नं. (CTS)</label><input id="noc-newcts" placeholder="उदा. 1003/A/1" oninput="nocRender()"></div>
+            <div><label>सिटी सर्वे नंबर</label><input id="noc-ctsno" placeholder="फक्त एक CTS असल्यास" oninput="nocRender()"></div>
             <div><label>गट नं.</label><input id="noc-gatno" placeholder="उदा. 94/2" oninput="nocRender()"></div>
             <div><label>स.नं. / सर्वे नं.</label><input id="noc-surveyno" placeholder="उदा. 124/1A" oninput="nocRender()"></div>
             <div><label>प्लॉट नं.</label><input id="noc-plotno" placeholder="उदा. 21" oninput="nocRender()"></div>
@@ -28054,6 +28098,7 @@ window.renderAreaWarrantyView=function(){
         <div class="aw-f2">
           <div><label>जुना सि.स.नं. (CTS)</label><input id="aw-oldcts" oninput="awRender()"></div>
           <div><label>नवीन सि.स.नं. (CTS)</label><input id="aw-newcts" oninput="awRender()"></div>
+          <div><label>सिटी सर्वे नंबर</label><input id="aw-ctsno" placeholder="फक्त एक CTS" oninput="awRender()"></div>
           <div><label>गट नं.</label><input id="aw-gatno" oninput="awRender()"></div>
           <div><label>स.नं. / सर्वे नं.</label><input id="aw-surveyno" oninput="awRender()"></div>
           <div><label>प्लॉट नं.</label><input id="aw-plotno" oninput="awRender()"></div>
@@ -28184,6 +28229,7 @@ window.renderClientSelfView=function(){const box=document.getElementById('client
 <div class="cs-f2">
   <div><label>जुना सि.स.नं.</label><input id="cs-oldcts" oninput="csRender()"></div>
   <div><label>नवीन सि.स.नं.</label><input id="cs-newcts" oninput="csRender()"></div>
+  <div><label>सिटी सर्वे नंबर</label><input id="cs-ctsno" placeholder="फक्त एक CTS" oninput="csRender()"></div>
   <div><label>गट नं.</label><input id="cs-gatno" oninput="csRender()"></div>
   <div><label>स.नं. / सर्वे नं.</label><input id="cs-surveyno" oninput="csRender()"></div>
   <div><label>प्लॉट नं.</label><input id="cs-plotno" oninput="csRender()"></div>
@@ -28367,6 +28413,7 @@ window.renderTPAbhiprayView=function(){
       <div class="tp-f2">
         <div><label>जुना सि.स.नं.</label><input id="tp-oldcts" oninput="tpRender()"></div>
         <div><label>नवीन सि.स.नं.</label><input id="tp-newcts" oninput="tpRender()"></div>
+        <div><label>सिटी सर्वे नंबर</label><input id="tp-ctsno" placeholder="फक्त एक CTS" oninput="tpRender()"></div>
         <div><label>गट नं.</label><input id="tp-gatno" oninput="tpRender()"></div>
         <div><label>स.नं. / सर्वे नं.</label><input id="tp-surveyno" oninput="tpRender()"></div>
         <div><label>प्लॉट नं.</label><input id="tp-plotno" oninput="tpRender()"></div>
@@ -29111,6 +29158,7 @@ window.renderArchProjView=function(){
       '<div class="card"><div class="card-head"><div class="card-title">जागेचा तपशील</div></div><div class="card-body">'+
         '<div class="form-row c2"><div class="fg"><label>जुना सि.स.नं.</label><input class="fi" id="ap-oldcts" oninput="apRender()"></div>'+
         '<div class="fg"><label>नवीन सि.स.नं.</label><input class="fi" id="ap-newcts" oninput="apRender()"></div></div>'+
+        '<div class="form-row c2"><div class="fg"><label>सिटी सर्वे नंबर</label><input class="fi" id="ap-ctsno" placeholder="फक्त एक CTS" oninput="apRender()"></div><div class="fg"></div></div>'+
         '<div class="form-row c2"><div class="fg"><label>गट नं.</label><input class="fi" id="ap-gatno" oninput="apRender()"></div>'+
         '<div class="fg"><label>स.नं. / सर्वे नं.</label><input class="fi" id="ap-surveyno" oninput="apRender()"></div></div>'+
         '<div class="form-row c2"><div class="fg"><label>प्लॉट नं.</label><input class="fi" id="ap-plotno" oninput="apRender()"></div>'+
@@ -34840,6 +34888,533 @@ document.addEventListener('DOMContentLoaded', function(){
     if(typeof refreshSignPreviews==='function') setTimeout(refreshSignPreviews, 400);
   }catch(e){}
 });
+</script>
+
+
+<script>
+/* Referrer on Contact + project filter by referrer + fixed quick-add client */
+window.onClientSourceChange = function(){
+  var src = (document.getElementById('c-source')||{}).value || '';
+  var wrap = document.getElementById('c-referrer-wrap');
+  var sel = document.getElementById('c-referrer');
+  var lab = document.getElementById('c-referrer-label');
+  if(!wrap || !sel) return;
+  var needEng = /engineer/i.test(src);
+  var needBld = /builder/i.test(src);
+  if(!needEng && !needBld){
+    wrap.style.display = 'none';
+    sel.innerHTML = '<option value="">— Select —</option>';
+    return;
+  }
+  wrap.style.display = '';
+  if(lab) lab.textContent = needEng ? 'Referred by Engineer *' : 'Referred by Builder *';
+  var cats = needEng ? ['engineer'] : ['builder','contractor'];
+  var cur = sel.value;
+  sel.innerHTML = '<option value="">— Select '+(needEng?'Engineer':'Builder')+' —</option>';
+  (db.contacts||[]).filter(function(c){
+    var cat = String(c.cat||'').toLowerCase();
+    return cats.some(function(x){ return cat===x || cat.indexOf(x)>=0; });
+  }).sort(function(a,b){ return String(a.name||'').localeCompare(String(b.name||'')); })
+  .forEach(function(c){
+    var o=document.createElement('option');
+    o.value=c.id;
+    o.textContent=c.name+(c.wa?' · '+c.wa:'');
+    sel.appendChild(o);
+  });
+  if(cur) try{ sel.value=cur; }catch(e){}
+  if(!sel.options.length || sel.options.length===1){
+    var o=document.createElement('option');
+    o.value=''; o.textContent='(अजून '+(needEng?'Engineer':'Builder')+' contact नाही — आधी Add Contact करा)';
+    sel.appendChild(o);
+  }
+};
+
+/* Expand project match: client / engineer / builder / referred clients' projects */
+window.projectsLinkedToContact = function(cid){
+  if(!cid) return [];
+  var referredClientIds = (db.contacts||[]).filter(function(c){ return c.referredById===cid; }).map(function(c){ return c.id; });
+  return (db.projects||[]).filter(function(p){
+    if(p.clientId===cid || p.engineerId===cid || p.builderId===cid) return true;
+    if(referredClientIds.indexOf(p.clientId)>=0) return true;
+    return (db.payments||[]).some(function(x){ return x.projectId===p.id && x.payerId===cid; });
+  });
+};
+
+/* Patch renderProjects filter */
+(function(){
+  var _rp = window.renderProjects;
+  if(typeof _rp !== 'function') return;
+  window.renderProjects = function(filter){
+    if(window.pfClientId){
+      var cid = window.pfClientId;
+      var matched = window.projectsLinkedToContact(cid);
+      var _projects = db.projects;
+      db.projects = matched;
+      var keep = window.pfClientId;
+      window.pfClientId = null;
+      try { return _rp.call(this, filter||'All'); }
+      finally { db.projects = _projects; window.pfClientId = keep; }
+    }
+    return _rp.apply(this, arguments);
+  };
+})();
+
+/* Patch filterProjectsByPerson to keep banner name */
+(function(){
+  var _fp = window.filterProjectsByPerson;
+  window.filterProjectsByPerson = function(contactId, cat){
+    if(!contactId){
+      window.pfClientId = null;
+      window.pfClientName = '';
+      if(typeof _fp === 'function') try{ return _fp.apply(this, arguments); }catch(e){}
+      if(typeof renderProjects==='function') renderProjects('All');
+      return;
+    }
+    var c = (typeof gc==='function') ? gc(contactId) : (db.contacts||[]).find(function(x){return x.id===contactId;});
+    window.pfClientId = contactId;
+    window.pfClientName = c ? c.name : (cat||'Contact');
+    try{
+      var eng=document.getElementById('pf-engineer');
+      var bld=document.getElementById('pf-builder');
+      var cli=document.getElementById('pf-client');
+      if(cat==='Engineer'){ if(bld) bld.value=''; if(cli) cli.value=''; if(eng) eng.value=contactId; }
+      if(cat==='Builder'){ if(eng) eng.value=''; if(cli) cli.value=''; if(bld) bld.value=contactId; }
+      if(cat==='Client'){ if(eng) eng.value=''; if(bld) bld.value=''; if(cli) cli.value=contactId; }
+    }catch(e){}
+    if(typeof switchView==='function') switchView('projects');
+    setTimeout(function(){ if(typeof renderProjects==='function') renderProjects('All'); }, 40);
+  };
+})();
+
+/* Fixed quick-add client from New Project */
+window.quickAddProjectClient = function(){
+  try{
+    var name = prompt('नवीन Client चे पूर्ण नाव (उदा. Rohit Datar):');
+    if(name == null) return;
+    name = String(name).trim();
+    if(!name){ alert('नाव टाका'); return; }
+    if(typeof db === 'undefined' || !db){ alert('Data load झाले नाही'); return; }
+    if(!db.contacts) db.contacts = [];
+
+    var exists = db.contacts.find(function(c){
+      return String(c.name||'').trim().toLowerCase() === name.toLowerCase();
+    });
+    var id;
+    if(exists){
+      id = exists.id;
+    } else {
+      id = (typeof uid==='function') ? uid('CON') : ('CON-'+Date.now());
+      var engId = (document.getElementById('p-engineer')||{}).value || '';
+      var bldId = (document.getElementById('p-builder')||{}).value || '';
+      var referredById = engId || bldId || '';
+      var referredByName = '';
+      if(referredById && typeof gc==='function'){
+        var rc = gc(referredById);
+        if(rc) referredByName = rc.name;
+      }
+      var row = {
+        id: id,
+        name: name,
+        cat: 'Direct',
+        wa: '',
+        phone: '',
+        address: '',
+        source: engId ? 'Engineer Reference' : (bldId ? 'Builder Reference' : 'Project quick-add'),
+        referredById: referredById,
+        referredByName: referredByName,
+        createdAt: new Date().toISOString()
+      };
+      db.contacts.push(row);
+      try{ if(typeof saveAll==='function') saveAll(); else if(typeof saveLocal==='function') saveLocal(); }catch(e){}
+    }
+
+    // Refresh client dropdown fully
+    if(typeof populateProjModal === 'function'){
+      try{
+        // only refresh client select without wiping form
+        var sel = document.getElementById('p-client');
+        if(sel){
+          var list=(db.contacts||[]).slice().sort(function(a,b){
+            return String(a.name||'').localeCompare(String(b.name||''));
+          });
+          var keepEng=(document.getElementById('p-engineer')||{}).value;
+          var keepBld=(document.getElementById('p-builder')||{}).value;
+          sel.innerHTML='<option value="">-- Select Client --</option>';
+          list.forEach(function(c){
+            var o=document.createElement('option');
+            o.value=c.id;
+            o.textContent=(c.name||'')+' ('+(c.cat||'Client')+')';
+            sel.appendChild(o);
+          });
+          sel.value = id;
+          if(keepEng){ var e=document.getElementById('p-engineer'); if(e) e.value=keepEng; }
+          if(keepBld){ var b=document.getElementById('p-builder'); if(b) b.value=keepBld; }
+        }
+      }catch(e){ console.warn(e); }
+    } else {
+      var sel2 = document.getElementById('p-client');
+      if(sel2){
+        if(![].some.call(sel2.options, function(o){ return o.value===id; })){
+          var o=document.createElement('option');
+          o.value=id; o.textContent=name+' (Direct)';
+          sel2.appendChild(o);
+        }
+        sel2.value=id;
+      }
+    }
+
+    if(typeof showOk==='function') showOk('Client: '+name);
+    else alert('Client add: '+name);
+  }catch(err){
+    console.error(err);
+    alert('Client add failed: '+(err&&err.message?err.message:err));
+  }
+};
+
+/* When saving project, if client has referredBy and engineer empty, auto-fill */
+(function(){
+  var _sp = window.saveProject;
+  if(typeof _sp !== 'function') return;
+  window.saveProject = function(){
+    try{
+      var clientId = (document.getElementById('p-client')||{}).value;
+      var eng = document.getElementById('p-engineer');
+      var bld = document.getElementById('p-builder');
+      if(clientId && typeof gc==='function'){
+        var c = gc(clientId);
+        if(c && c.referredById){
+          var ref = gc(c.referredById);
+          if(ref){
+            var cat = String(ref.cat||'').toLowerCase();
+            if(eng && !eng.value && cat.indexOf('engineer')>=0) eng.value = c.referredById;
+            if(bld && !bld.value && (cat.indexOf('builder')>=0 || cat.indexOf('contractor')>=0)) bld.value = c.referredById;
+          }
+        }
+      }
+    }catch(e){}
+    return _sp.apply(this, arguments);
+  };
+})();
+</script>
+
+
+<script>
+/* ═══════════════════════════════════════════════════
+   SHARED PERMISSION DATA — one fill → all forms
+   NOC / Client Self / Area Warranty / Arch Proj / TP / LicCert
+═══════════════════════════════════════════════════ */
+(function(){
+  var FIELD_KEYS = [
+    'site','resaddr','addr','city','mobile','contact',
+    'oldcts','newcts','gatno','surveyno','plotno','finalplot','subplot','tps',
+    'area','areaname','road','village','peth','nagar','taluka','district',
+    'csno','oldsn','newsn','cts','location','purpose','applicant'
+  ];
+
+  // Map shared key → list of element ids that should stay in sync
+  var ID_MAP = {
+    site: ['noc-site','cs-site','aw-location','ap-addr','lc-site'],
+    resaddr: ['noc-resaddr','cs-addr','aw-addr','ap-addr'],
+    addr: ['cs-addr','aw-addr','ap-addr','noc-resaddr'],
+    city: ['noc-city','cs-city','aw-city','ap-city','lc-city'],
+    mobile: ['tp-mobile','aw-contact','ap-contact','cs-contact'],
+    contact: ['aw-contact','ap-contact','cs-contact','tp-mobile'],
+    oldcts: ['noc-oldcts','cs-oldcts','aw-oldcts','ap-oldcts','tp-oldcts'],
+    newcts: ['noc-newcts','cs-newcts','aw-newcts','ap-newcts','tp-newcts'],
+    ctsno: ['noc-ctsno','cs-ctsno','aw-ctsno','ap-ctsno','tp-ctsno','c-ctsno'],
+    gatno: ['noc-gatno','cs-gatno','aw-gatno','ap-gatno','tp-gatno'],
+    surveyno: ['noc-surveyno','cs-surveyno','aw-surveyno','ap-surveyno','aw-oldsn','ap-oldsn'],
+    plotno: ['noc-plotno','cs-plotno','aw-plotno','ap-plotno','tp-plotno'],
+    finalplot: ['noc-finalplot','cs-finalplot','aw-finalplot','ap-finalplot','tp-finalplot'],
+    subplot: ['noc-subplot','cs-subplot','aw-subplot','ap-subplot','tp-subplot'],
+    tps: ['noc-tps','cs-tps','ap-tps','tp-tps'],
+    area: ['noc-area','aw-area'],
+    areaname: ['cs-areaname','aw-areaname','ap-areaname','tp-areaname'],
+    road: ['noc-road','cs-road','aw-road','ap-road','tp-road'],
+    village: ['noc-village','cs-village','tp-village'],
+    peth: ['ap-peth','tp-peth'],
+    nagar: ['ap-nagar','tp-nagar'],
+    taluka: ['noc-taluka','cs-taluka','aw-taluka','ap-taluka','tp-taluka'],
+    district: ['noc-district','cs-district','aw-district','ap-district','tp-district'],
+    csno: ['noc-csno','tp-cs'],
+    oldsn: ['aw-oldsn','ap-oldsn'],
+    newsn: ['aw-newsn','ap-newsn'],
+    cts: ['aw-cts'],
+    applicant: ['tp-applicant','aw-applicant','ap-applicant','cs-client','lc-client']
+  };
+
+  function ensure(){
+    if(typeof db==='undefined' || !db) return null;
+    if(!db.permShared) db.permShared = { owners:[], rels:[], relation:'', fields:{}, updatedAt:null };
+    if(!db.permShared.fields) db.permShared.fields = {};
+    if(!Array.isArray(db.permShared.owners)) db.permShared.owners = [];
+    if(!Array.isArray(db.permShared.rels)) db.permShared.rels = [];
+    return db.permShared;
+  }
+
+  function persist(){
+    try{
+      var s=ensure(); if(s) s.updatedAt=new Date().toISOString();
+      if(typeof saveAll==='function') saveAll();
+      else if(typeof saveLocal==='function') saveLocal();
+    }catch(e){}
+  }
+
+  function valEl(id){
+    var e=document.getElementById(id);
+    return e ? String(e.value||'').trim() : '';
+  }
+  function setEl(id, v){
+    var e=document.getElementById(id);
+    if(!e) return false;
+    if(String(e.value||'') === String(v||'')) return false;
+    e.value = v||'';
+    return true;
+  }
+
+  /* Collect owners from whichever form is on screen */
+  function collectOwners(){
+    var owners=[], rels=[], relation='';
+    if(typeof nocOwners!=='undefined' && nocOwners && nocOwners.length){
+      owners = nocOwners.map(function(x){return String(x||'').trim();}).filter(Boolean);
+      if(typeof nocRels!=='undefined' && nocRels) rels = nocRels.slice();
+      relation = valEl('noc-rel');
+    }
+    document.querySelectorAll('#noc-owners input, #cs-owners input, #aw-owners input, #ap-owners input, #tp-owners input').forEach(function(inp){
+      var v=String(inp.value||'').trim();
+      if(v && owners.indexOf(v)<0) owners.push(v);
+    });
+    // single applicant fields
+    ['tp-applicant','aw-applicant','ap-applicant','cs-client','lc-client'].forEach(function(id){
+      var v=valEl(id);
+      if(v){
+        v.split(/\s*व\s*|\s*,\s*|\s+आणि\s+/).forEach(function(p){
+          p=p.trim();
+          if(p && owners.indexOf(p)<0) owners.push(p);
+        });
+      }
+    });
+    if(!relation) relation = valEl('noc-rel');
+    return {owners:owners, rels:rels, relation:relation};
+  }
+
+  function collectFields(){
+    var fields={};
+    Object.keys(ID_MAP).forEach(function(key){
+      var ids=ID_MAP[key];
+      for(var i=0;i<ids.length;i++){
+        var v=valEl(ids[i]);
+        if(v){ fields[key]=v; break; }
+      }
+    });
+    return fields;
+  }
+
+  window.permSharedCollect = function(){
+    var s=ensure(); if(!s) return null;
+    var o=collectOwners();
+    if(o.owners.length) s.owners=o.owners;
+    if(o.rels && o.rels.length) s.rels=o.rels;
+    if(o.relation) s.relation=o.relation;
+    var f=collectFields();
+    Object.keys(f).forEach(function(k){ if(f[k]) s.fields[k]=f[k]; });
+    // also keep relation in fields
+    if(s.relation) s.fields.rel=s.relation;
+    persist();
+    return s;
+  };
+
+  function applyOwnersToForm(){
+    var s=ensure(); if(!s || !s.owners || !s.owners.length) return;
+    var names=s.owners.slice();
+    var rels=(s.rels && s.rels.length)?s.rels.slice():[];
+    var relation=s.relation||s.fields.rel||'';
+
+    // NOC
+    try{
+      if(typeof nocOwners!=='undefined'){
+        window.nocOwners = names.slice();
+        if(!window.nocOwners.length) window.nocOwners=[''];
+        window.nocRels = rels.length?rels.slice():names.map(function(_,i){return i===0?'':(relation||'भाऊ');});
+        if(typeof nocDrawOwners==='function') nocDrawOwners();
+        if(relation) setEl('noc-rel', relation);
+        if(typeof nocRender==='function') nocRender();
+      }
+    }catch(e){}
+
+    // CS
+    try{
+      if(typeof csOwners!=='undefined'){
+        window.csOwners = names.slice();
+        if(typeof csDrawOwners==='function') csDrawOwners();
+        else if(typeof csRenderOwners==='function') csRenderOwners();
+        if(typeof csRender==='function') csRender();
+      }
+      setEl('cs-client', names.join(' व '));
+    }catch(e){}
+
+    // AW
+    try{
+      if(typeof awOwners!=='undefined'){
+        window.awOwners = names.slice();
+        if(typeof awDrawOwners==='function') awDrawOwners();
+        if(typeof awRender==='function') awRender();
+      }
+      setEl('aw-applicant', names.join(' व '));
+    }catch(e){}
+
+    // AP
+    try{
+      if(typeof apOwners!=='undefined'){
+        window.apOwners = names.slice();
+        if(typeof apDrawOwners==='function') apDrawOwners();
+        if(typeof apRender==='function') apRender();
+      }
+      setEl('ap-applicant', names.join(' व '));
+    }catch(e){}
+
+    // TP
+    try{
+      if(typeof tpOwners!=='undefined'){
+        window.tpOwners = names.slice();
+        if(typeof tpDrawOwners==='function') tpDrawOwners();
+        if(typeof tpRender==='function') tpRender();
+      }
+      setEl('tp-applicant', names.join(' व '));
+    }catch(e){}
+
+    // Lic cert
+    try{
+      setEl('lc-client', names.join(' व '));
+      if(typeof lcRender==='function') lcRender();
+    }catch(e){}
+  }
+
+  function applyFieldsToForm(){
+    var s=ensure(); if(!s||!s.fields) return;
+    var f=s.fields;
+    Object.keys(ID_MAP).forEach(function(key){
+      var val=f[key];
+      if(!val) return;
+      ID_MAP[key].forEach(function(id){ setEl(id, val); });
+    });
+    if(f.rel) setEl('noc-rel', f.rel);
+    // re-render previews if functions exist
+    ['nocRender','csRender','awRender','apRender','tpRender','lcRender'].forEach(function(fn){
+      try{ if(typeof window[fn]==='function') window[fn](); }catch(e){}
+    });
+  }
+
+  window.permSharedApply = function(){
+    applyOwnersToForm();
+    applyFieldsToForm();
+    if(typeof showOk==='function') showOk('Permission forms synced');
+  };
+
+  window.permSharedSaveFromForm = function(){
+    window.permSharedCollect();
+    window.permSharedApply();
+    if(typeof showOk==='function') showOk('Saved → all permission forms updated');
+  };
+
+  /* Fill shared from a contact (plot + name + bpms mobile) */
+  window.permSharedFromContact = function(contactId){
+    var c = (typeof gc==='function')?gc(contactId):(db.contacts||[]).find(function(x){return x.id===contactId;});
+    if(!c){ alert('Contact not found'); return; }
+    var s=ensure(); if(!s) return;
+    if(c.name) s.owners = [c.name];
+    s.fields = s.fields||{};
+    if(c.wa||c.phone) s.fields.mobile = c.wa||c.phone;
+    if(c.wa||c.phone) s.fields.contact = c.wa||c.phone;
+    if(c.address) { s.fields.resaddr=c.address; s.fields.addr=c.address; }
+    ['oldcts','newcts','gatno','surveyno','plotno','finalplot','subplot','tps','areaname','road','village','peth','taluka','district','plotarea','plotaddr'].forEach(function(k){
+      if(c[k]) s.fields[k===('plotaddr')?'site':(k==='plotarea'?'area':k)] = c[k];
+    });
+    if(c.plotaddr) s.fields.site=c.plotaddr;
+    if(c.plotData){
+      var p=c.plotData;
+      if(p.buyer) s.owners=[p.buyer].concat((s.owners||[]).filter(function(n){return n!==p.buyer;}));
+      if(p.survey) s.fields.surveyno=p.survey;
+      if(p.gat) s.fields.gatno=p.gat;
+      if(p.cts) s.fields.oldcts=p.cts;
+      if(p.plot) s.fields.plotno=p.plot;
+      if(p.village) s.fields.village=p.village;
+      if(p.taluka) s.fields.taluka=p.taluka;
+      if(p.district) s.fields.district=p.district;
+      if(p.area) s.fields.area=p.area;
+    }
+    persist();
+    window.permSharedApply();
+  };
+
+  /* Debounced auto-collect while typing on permission forms */
+  var _timer=null;
+  document.addEventListener('input', function(ev){
+    var t=ev.target;
+    if(!t || !t.id) return;
+    var id=t.id;
+    if(!/^(noc|cs|aw|ap|tp|lc)-/.test(id)) return;
+    clearTimeout(_timer);
+    _timer=setTimeout(function(){
+      window.permSharedCollect();
+      // soft-propagate to other forms without wiping focus
+      var s=ensure(); if(!s) return;
+      Object.keys(ID_MAP).forEach(function(key){
+        var ids=ID_MAP[key];
+        if(ids.indexOf(id)<0) return;
+        var v=valEl(id);
+        if(!v) return;
+        s.fields[key]=v;
+        ids.forEach(function(other){
+          if(other===id) return;
+          setEl(other, v);
+        });
+      });
+      // owners arrays update when typing in owner inputs
+      if(/owners/.test(id)||id==='noc-rel'||/applicant|client/.test(id)){
+        window.permSharedCollect();
+      }
+    }, 400);
+  }, true);
+
+  /* Hook switchView → apply shared when opening permission doc */
+  var _sv = window.switchView;
+  if(typeof _sv==='function'){
+    window.switchView = function(v){
+      var r=_sv.apply(this, arguments);
+      var perm=['nocletter','clientself','areawarranty','archproj','tpabhipray','liccert','permcase'];
+      if(perm.indexOf(v)>=0){
+        setTimeout(function(){ try{ window.permSharedApply(); }catch(e){} }, 120);
+      }
+      return r;
+    };
+  }
+
+  /* Hook nocSaveDb to also sync */
+  var _ns = window.nocSaveDb;
+  if(typeof _ns==='function'){
+    window.nocSaveDb = function(){
+      try{ window.permSharedCollect(); window.permSharedApply(); }catch(e){}
+      return _ns.apply(this, arguments);
+    };
+  }
+
+  // Banner helper injected once into permission views
+  window.permSharedEnsureBanner = function(containerId){
+    var box=document.getElementById(containerId);
+    if(!box || document.getElementById('perm-shared-bar')) return;
+    var bar=document.createElement('div');
+    bar.id='perm-shared-bar';
+    bar.style.cssText='margin:0 0 12px;padding:10px 14px;border-radius:10px;border:1px solid var(--bdr);background:rgba(197,160,75,.1);display:flex;flex-wrap:wrap;gap:8px;align-items:center';
+    bar.innerHTML=
+      '<span style="font-size:12px;font-weight:700;color:var(--ink);flex:1">Shared client / plot data — एकदा भरा, सर्व forms मध्ये</span>'+
+      '<button type="button" class="btn btn-sm btn-gold" onclick="permSharedSaveFromForm()">💾 Save & Sync All</button>'+
+      '<button type="button" class="btn btn-sm" onclick="permSharedApply()">↻ Apply to this form</button>';
+    box.insertBefore(bar, box.firstChild);
+  };
+
+  console.log('[GS] Permission shared data layer ready');
+})();
 </script>
 
 </body>
