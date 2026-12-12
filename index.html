@@ -4658,7 +4658,10 @@ header,.topbar{position:relative;z-index:15}
                 </label>
                 <button type="button" class="btn btn-s btn-sm" style="color:var(--red)" onclick="dsCoverBgClear()">Remove</button>
               </div>
-              <div style="font-size:11px;color:var(--mut);margin-top:6px">Front elevation / 3D view cover वर full background दिसेल (dark overlay + text).</div>
+              <div style="font-size:11px;color:var(--mut);margin-top:6px;line-height:1.45">
+                <b>Optional.</b> 3D / elevation नसेल तर cover <b>auto</b> तयार होईल — Office logo + Client नाव + Project.
+                Photo upload केले तर ते background दिसेल.
+              </div>
             </div>
           </div>
         </div>
@@ -35611,10 +35614,9 @@ window.quickAddProjectClient = function(){
         }catch(e){}
       }
 
-      // —— COVER ——
-      doc.setFillColor(26,58,42);
-      doc.rect(0,0,W,H,'F');
+      // —— COVER (photo OR auto-branded) ——
       var coverBg = (st && st.coverBg) || '';
+      var usePhoto = false;
       if(coverBg){
         try{
           var cUrl = await dsEnsureImageDataUrl(coverBg, 'cover');
@@ -35624,40 +35626,103 @@ window.quickAddProjectClient = function(){
           else { dw=W; dh=W/ir; dx=0; dy=(H-dh)/2; }
           var cfmt = cUrl.indexOf('png')>=0 ? 'PNG' : 'JPEG';
           doc.addImage(cUrl, cfmt, dx, dy, dw, dh);
-          doc.setFillColor(26,58,42);
-          // soft top/bottom bars
           doc.setFillColor(12,28,20);
           doc.rect(0,0,W,48,'F');
           doc.rect(0,H-42,W,42,'F');
-        }catch(e){ console.warn('cover', e); }
+          usePhoto = true;
+        }catch(e){ console.warn('cover photo', e); usePhoto=false; }
       }
+      if(!usePhoto){
+        // Auto architectural cover — no 3D needed
+        doc.setFillColor(22,42,34);
+        doc.rect(0,0,W,H,'F');
+        // subtle grid / plan-like lines
+        doc.setDrawColor(40,70,55);
+        doc.setLineWidth(0.15);
+        for(var gx=12; gx<W; gx+=10){ doc.line(gx, 0, gx, H); }
+        for(var gy=12; gy<H; gy+=10){ doc.line(0, gy, W, gy); }
+        // diagonal gold accent band
+        doc.setFillColor(201,168,76);
+        doc.setGState && doc.setGState(new doc.GState({opacity:0.15}));
+        try{
+          // gold corner blocks
+          doc.setFillColor(201,168,76);
+          doc.rect(0,0,W,6,'F');
+          doc.rect(0,H-6,W,6,'F');
+        }catch(e){}
+        try{ if(doc.setGState) doc.setGState(new doc.GState({opacity:1})); }catch(e){}
+        // large soft monogram circle
+        var mono = (clientName||'C').trim().charAt(0).toUpperCase();
+        if(clientName && clientName.indexOf(' ')>=0){
+          var parts=clientName.trim().split(/\s+/);
+          mono = (parts[0].charAt(0)+(parts[parts.length-1].charAt(0)||'')).toUpperCase();
+        }
+        doc.setDrawColor(201,168,76);
+        doc.setLineWidth(0.8);
+        doc.circle(W/2, H*0.38, 28, 'S');
+        doc.setLineWidth(0.3);
+        doc.circle(W/2, H*0.38, 32, 'S');
+        doc.setFont('helvetica','bold');
+        doc.setFontSize(36);
+        doc.setTextColor(201,168,76);
+        doc.text(mono, W/2, H*0.38+6, {align:'center'});
+      }
+      // Frame
       doc.setDrawColor(201,168,76);
       doc.setLineWidth(1);
       doc.rect(8,8,W-16,H-16);
+      doc.setLineWidth(0.3);
+      doc.rect(10.5,10.5,W-21,H-21);
+
+      // Logo
       if(logo && String(logo).indexOf('data:image')===0){
-        try{ doc.addImage(logo, logo.indexOf('png')>=0?'PNG':'JPEG', W/2-12, 16, 24, 24); }catch(e){}
+        try{ doc.addImage(logo, logo.indexOf('png')>=0?'PNG':'JPEG', W/2-14, 16, 28, 28); }catch(e){}
       }
       doc.setTextColor(201,168,76);
       doc.setFont('helvetica','bold');
-      doc.setFontSize(9);
-      doc.text('ARCHITECTURE  ·  INTERIORS  ·  PERMISSIONS', W/2, 48, {align:'center'});
-      doc.setFontSize(22);
+      doc.setFontSize(8);
+      doc.text('ARCHITECTURE  ·  INTERIORS  ·  PERMISSIONS', W/2, 50, {align:'center'});
+      doc.setFontSize(20);
+      doc.setTextColor(usePhoto?255:255, usePhoto?255:255, usePhoto?255:255);
+      doc.text(officeName, W/2, 62, {align:'center'});
+      if(arch){
+        doc.setFontSize(11);
+        doc.setTextColor(201,168,76);
+        doc.text(String(arch), W/2, 71, {align:'center'});
+      }
+      doc.setFontSize(12);
       doc.setTextColor(255,255,255);
-      doc.text(officeName, W/2, 60, {align:'center'});
-      if(arch){ doc.setFontSize(12); doc.setTextColor(201,168,76); doc.text(arch, W/2, 70, {align:'center'}); }
-      doc.setFontSize(14); doc.setTextColor(255,255,255);
-      doc.text(setTitle, W/2, 90, {align:'center'});
-      if(subtitle){ doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(230,210,160); doc.text(subtitle, W/2, 98, {align:'center'}); }
+      doc.text(setTitle, W/2, usePhoto?88:100, {align:'center'});
+      if(subtitle){
+        doc.setFont('helvetica','normal');
+        doc.setFontSize(9);
+        doc.setTextColor(230,210,160);
+        doc.text(subtitle, W/2, usePhoto?96:108, {align:'center'});
+      }
 
+      // Client card
+      var cardY = H-46;
       doc.setFillColor(12,28,20);
-      doc.roundedRect(W/2-70, H-48, 140, 32, 2, 2, 'F');
-      doc.setFont('helvetica','bold'); doc.setFontSize(8); doc.setTextColor(201,168,76);
-      doc.text('PREPARED FOR', W/2, H-40, {align:'center'});
-      doc.setFontSize(13); doc.setTextColor(255,255,255);
-      doc.text(clientName, W/2, H-32, {align:'center'});
-      doc.setFontSize(9); doc.setTextColor(220,220,220);
-      doc.text(projName, W/2, H-25, {align:'center'});
-      if(siteAddr){ doc.setFont('helvetica','normal'); doc.setFontSize(7); doc.setTextColor(180,180,180); doc.text(siteAddr, W/2, H-19, {align:'center'}); }
+      doc.roundedRect(W/2-72, cardY-6, 144, 34, 2, 2, 'F');
+      doc.setDrawColor(201,168,76);
+      doc.setLineWidth(0.4);
+      doc.roundedRect(W/2-72, cardY-6, 144, 34, 2, 2, 'S');
+      doc.setFont('helvetica','bold');
+      doc.setFontSize(7);
+      doc.setTextColor(201,168,76);
+      doc.text('PREPARED FOR', W/2, cardY+2, {align:'center'});
+      doc.setFontSize(13);
+      doc.setTextColor(255,255,255);
+      doc.text(String(clientName||'Client').substring(0,40), W/2, cardY+11, {align:'center'});
+      doc.setFontSize(9);
+      doc.setTextColor(210,210,210);
+      doc.text(String(projName||'').substring(0,42), W/2, cardY+19, {align:'center'});
+      if(siteAddr){
+        doc.setFont('helvetica','normal');
+        doc.setFontSize(7);
+        doc.setTextColor(170,170,170);
+        doc.text(String(siteAddr).substring(0,50), W/2, cardY+25, {align:'center'});
+      }
       footer(1);
 
       // —— INDEX ——
