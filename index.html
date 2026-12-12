@@ -4681,7 +4681,14 @@ header,.topbar{position:relative;z-index:15}
             <button type="button" class="btn btn-s" onclick="dsSaveSet()" style="flex:1;min-width:140px">💾 Save Set</button>
             <button type="button" class="btn btn-gold" onclick="dsGeneratePDF()" style="flex:1.4;min-width:180px">⬇ Download Presentation PDF</button>
           </div>
-          <div style="font-size:11px;color:var(--mut);margin-top:8px">Structural drawings खाली <b>STRUCTURAL</b> ग्रुप मध्ये. Save → project निवडल्यावर पुन्हा load.</div>
+          <div style="font-size:11px;color:var(--mut);margin-top:8px">Structural drawings <b>STRUCTURAL</b> ग्रुप मध्ये. खाली save केलेल्या sets दिसतील.</div>
+          <div style="margin-top:14px;padding:12px;border:1px solid var(--bdr);border-radius:10px;background:var(--surf2)">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+              <div style="font-size:12px;font-weight:700;color:var(--ink)">📁 Saved Drawing Sets</div>
+              <button type="button" class="btn btn-s btn-sm" onclick="dsRenderSavedList()">↻ Refresh</button>
+            </div>
+            <div id="ds-saved-list" style="font-size:12px;color:var(--mut)">Save Set दाबल्यावर येथे दिसेल…</div>
+          </div>
         </div>
       </div>
 
@@ -35805,6 +35812,197 @@ window.quickAddProjectClient = function(){
       alert('PDF error: '+(err && err.message ? err.message : err)+'\n\nTip: Hard refresh करा. Drawing JPG/PNG असल्यास नक्की चालते.');
     }
   };
+})();
+</script>
+
+
+<script>
+/* Saved Drawing Sets list (below Save button) */
+(function(){
+  function fmtWhen(iso){
+    try{
+      var d=new Date(iso);
+      if(isNaN(d.getTime())) return iso||'';
+      return d.toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    }catch(e){ return iso||''; }
+  }
+
+  window.dsRenderSavedList = function(){
+    var box=document.getElementById('ds-saved-list');
+    if(!box) return;
+    try{
+      if(typeof db==='undefined'||!db){ box.innerHTML='Data not ready'; return; }
+      if(!db.drawingSets) db.drawingSets=[];
+      var pid=(document.getElementById('ds-project')||{}).value||'';
+      var list=(db.drawingSets||[]).slice();
+      // current project first, then others
+      list.sort(function(a,b){
+        var ap=String(a.projectId)===String(pid)?0:1;
+        var bp=String(b.projectId)===String(pid)?0:1;
+        if(ap!==bp) return ap-bp;
+        return String(b.savedAt||'').localeCompare(String(a.savedAt||''));
+      });
+      if(!list.length){
+        box.innerHTML='<div style="padding:8px 0;color:var(--mut)">अजून save केलेले set नाही. वर <b>Save Set</b> दाबा.</div>';
+        return;
+      }
+      var html='';
+      list.forEach(function(row){
+        var p=(typeof gp==='function')?gp(row.projectId):null;
+        var pname=p?p.name:((row.meta&&row.meta.title)||row.projectId||'Project');
+        var client=(row.meta&&row.meta.client)||'';
+        var nSheets=(row.items||[]).filter(function(it){return it.checked&&it.dataUrl;}).length;
+        var nAll=(row.items||[]).filter(function(it){return it.checked;}).length;
+        var isCur=String(row.projectId)===String(pid);
+        html+=
+          '<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 8px;border-bottom:1px solid var(--bdr);'+(isCur?'background:rgba(197,160,75,.08);border-radius:8px;':'')+'">'+
+            '<div style="flex:1;min-width:0">'+
+              '<div style="font-weight:700;color:var(--ink);font-size:13px">'+(pname||'Untitled')+(isCur?' · <span style="color:var(--gold);font-size:11px">current project</span>':'')+'</div>'+
+              '<div style="font-size:11px;color:var(--mut);margin-top:2px">'+(client?client+' · ':'')+nSheets+' file(s)'+(nAll&&nAll!==nSheets?' ('+nAll+' checked)':'')+' · '+fmtWhen(row.savedAt)+'</div>'+
+            '</div>'+
+            '<div style="display:flex;gap:6px;flex-wrap:wrap">'+
+              '<button type="button" class="btn btn-s btn-sm" onclick="dsLoadSetById(\''+String(row.id).replace(/'/g,"\\'")+'\')">Load</button>'+
+              '<button type="button" class="btn btn-gold btn-sm" onclick="dsLoadSetById(\''+String(row.id).replace(/'/g,"\\'")+'\');setTimeout(function(){dsGeneratePDF();},200)">PDF</button>'+
+              '<button type="button" class="btn btn-s btn-sm" style="color:var(--red)" onclick="dsDeleteSet(\''+String(row.id).replace(/'/g,"\\'")+'\')">Del</button>'+
+            '</div>'+
+          '</div>';
+      });
+      box.innerHTML=html;
+    }catch(e){
+      console.error(e);
+      box.innerHTML='List error';
+    }
+  };
+
+  window.dsLoadSetById = function(id){
+    try{
+      if(!db||!db.drawingSets){ alert('No saved sets'); return; }
+      var row=db.drawingSets.find(function(x){return String(x.id)===String(id);});
+      if(!row){ alert('Set not found'); return; }
+      // select project if possible
+      var sel=document.getElementById('ds-project');
+      if(sel && row.projectId){
+        try{ sel.value=row.projectId; }catch(e){}
+        if(sel.value!==String(row.projectId)){
+          // option missing — still load content
+        }
+      }
+      if(typeof dsState==='function') dsState();
+      if(!window._dsState){ alert('State missing'); return; }
+      window._dsState.coverBg=row.coverBg||'';
+      if(row.materialRows) window._dsState.materialRows=row.materialRows;
+      (row.items||[]).forEach(function(it){
+        var cur=window._dsState.items.find(function(x){return x.id===it.id;});
+        if(cur){
+          cur.checked=!!it.checked; cur.dataUrl=it.dataUrl||''; cur.fileName=it.fileName||'';
+          cur.revision=it.revision||cur.revision||'R00'; cur.ifc=!!it.ifc; cur.ifcDate=it.ifcDate||'';
+          if(it.name) cur.name=it.name;
+        } else {
+          window._dsState.items.push({
+            id:it.id, name:it.name||'Drawing', group:it.group||'Other',
+            checked:!!it.checked, dataUrl:it.dataUrl||'', fileName:it.fileName||'',
+            revision:it.revision||'R00', ifc:!!it.ifc, ifcDate:it.ifcDate||''
+          });
+        }
+      });
+      var m=row.meta||{};
+      function set(i,v){ var e=document.getElementById(i); if(e&&v!=null) e.value=v; }
+      set('ds-client', m.client); set('ds-address', m.address);
+      set('ds-title', m.title); set('ds-subtitle', m.subtitle); set('ds-date', m.date);
+      if(typeof renderDrawingSet==='function') renderDrawingSet();
+      // cover preview
+      try{
+        var prev=document.getElementById('ds-cover-prev');
+        if(prev){
+          if(row.coverBg) prev.innerHTML='<img src="'+row.coverBg+'" style="max-width:100%;max-height:120px;object-fit:contain">';
+          else prev.innerHTML='<span style="color:var(--mut);font-size:12px">Auto cover</span>';
+        }
+      }catch(e){}
+      window.dsRenderSavedList();
+      if(typeof showOk==='function') showOk('Drawing set loaded');
+      else alert('Loaded');
+    }catch(e){
+      console.error(e);
+      alert('Load failed: '+(e.message||e));
+    }
+  };
+
+  window.dsDeleteSet = function(id){
+    if(!confirm('ही saved set delete करायची?')) return;
+    try{
+      if(!db) return;
+      db.drawingSets=(db.drawingSets||[]).filter(function(x){return String(x.id)!==String(id);});
+      if(typeof saveAll==='function') saveAll();
+      else if(typeof saveLocal==='function') saveLocal();
+      window.dsRenderSavedList();
+      if(typeof showOk==='function') showOk('Deleted');
+    }catch(e){ alert(e.message||e); }
+  };
+
+  // Save: keep multiple history entries (max 30), don't only replace one
+  var _save = window.dsSaveSet;
+  window.dsSaveSet = function(){
+    try{
+      if(typeof db==='undefined'||!db){ alert('Data not ready'); return; }
+      if(!db.drawingSets) db.drawingSets=[];
+      var st=(typeof dsState==='function')?dsState():window._dsState;
+      if(!st){ alert('Drawing set state missing'); return; }
+      var meta=(typeof dsGetMeta==='function')?dsGetMeta():{
+        projectId:(document.getElementById('ds-project')||{}).value||'',
+        client:(document.getElementById('ds-client')||{}).value||'',
+        address:(document.getElementById('ds-address')||{}).value||'',
+        title:(document.getElementById('ds-title')||{}).value||'',
+        subtitle:(document.getElementById('ds-subtitle')||{}).value||'',
+        date:(document.getElementById('ds-date')||{}).value||''
+      };
+      if(!meta.projectId){ alert('Project select करा'); return; }
+      var items=(st.items||[]).map(function(it){
+        return {
+          id:it.id, name:it.name, group:it.group, checked:!!it.checked,
+          fileName:it.fileName||'', dataUrl:it.dataUrl||'',
+          revision:it.revision||'R00', ifc:!!it.ifc, ifcDate:it.ifcDate||''
+        };
+      });
+      var nFiles=items.filter(function(x){return x.checked&&x.dataUrl;}).length;
+      if(!nFiles){
+        if(!confirm('Upload केलेल्या files 0 आहेत. तरी save करायचे?')) return;
+      }
+      var payload={
+        id:'DS-'+String(meta.projectId).slice(-8)+'-'+Date.now().toString(36),
+        projectId:meta.projectId,
+        meta:meta,
+        coverBg:st.coverBg||'',
+        items:items,
+        materialRows:st.materialRows||[],
+        savedAt:new Date().toISOString()
+      };
+      db.drawingSets.unshift(payload);
+      if(db.drawingSets.length>30) db.drawingSets=db.drawingSets.slice(0,30);
+      if(typeof saveAll==='function') saveAll();
+      else if(typeof saveLocal==='function') saveLocal();
+      window.dsRenderSavedList();
+      if(typeof showOk==='function') showOk('Saved · '+nFiles+' file(s) · खाली list मध्ये');
+      else alert('Saved');
+    }catch(e){
+      console.error(e);
+      alert('Save failed: '+(e.message||e));
+    }
+  };
+
+  // refresh list when opening drawing set view
+  var _sv=window.switchView;
+  if(typeof _sv==='function' && !_sv._dsSavedList){
+    window.switchView=function(v){
+      var r=_sv.apply(this,arguments);
+      if(v==='drawingset') setTimeout(function(){ window.dsRenderSavedList(); }, 80);
+      return r;
+    };
+    window.switchView._dsSavedList=true;
+  }
+  document.addEventListener('change', function(ev){
+    if(ev.target&&ev.target.id==='ds-project') setTimeout(function(){ window.dsRenderSavedList(); }, 40);
+  });
+  setTimeout(function(){ try{ window.dsRenderSavedList(); }catch(e){} }, 600);
 })();
 </script>
 
