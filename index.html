@@ -4628,6 +4628,7 @@ header,.topbar{position:relative;z-index:15}
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px">
           <button type="button" class="btn btn-s" onclick="dsOpenTools()">🛠 Revisions / IFC / Material</button>
+          <button type="button" class="btn btn-s" onclick="dsSaveSet()">💾 Save Set</button>
           <button type="button" class="btn btn-gold" onclick="dsGeneratePDF()">⬇ Download Presentation PDF</button>
         </div>
       </div>
@@ -33242,77 +33243,8 @@ html += '</div>';
     window.renderDrawingSet._toolsHook=true;
   }
 
-  // Append material schedule page at end of PDF
-  var _pdf = window.dsGeneratePDF;
-  if(typeof _pdf==='function' && !_pdf._matHook){
-    window.dsGeneratePDF = async function(){
-      // temporarily patch after original by wrapping result: call original then we need access to doc - better inject material before save
-      // Monkey-patch: store flag; original saves at end - find by wrapping differently
-      var mats = (dsState().materialRows||[]).filter(function(r){return (r.item||'').trim();});
-      // Hook jspdf save - too hard. Instead run original and if mats, we enhance by replacing save
-      var origSave = null;
-      var JsPDF = window.jspdf && window.jspdf.jsPDF;
-      if(JsPDF && mats.length){
-        var _proto = JsPDF.prototype;
-        if(_proto && !_proto._dsMatPatched){
-          var _save = _proto.save;
-          _proto.save = function(name){
-            try{
-              if(this.__dsAddMat && mats.length){
-                this.addPage();
-                var W=this.internal.pageSize.getWidth();
-                var H=this.internal.pageSize.getHeight();
-                this.setFillColor(26,58,42); this.rect(0,0,W,22,'F');
-                this.setFillColor(201,168,76); this.rect(0,22,W,1.5,'F');
-                this.setTextColor(255,255,255); this.setFont('helvetica','bold'); this.setFontSize(16);
-                this.text('Material Schedule — Doors / Windows', 16, 14);
-                this.setFontSize(9); this.setTextColor(201,168,76);
-                this.text('From Drawing Set', 16, 19);
-                var y=34;
-                this.setFont('helvetica','bold'); this.setFontSize(9); this.setTextColor(26,58,42);
-                this.text('#', 16, y); this.text('Item', 26, y); this.text('Type', 100, y); this.text('Qty', 130, y); this.text('Size', 150, y);
-                this.setDrawColor(201,168,76); this.line(16,y+2,W-16,y+2); y+=8;
-                this.setFont('helvetica','normal'); this.setTextColor(40,40,40);
-                mats.forEach(function(r,i){
-                  if(y>H-20){ this.addPage(); y=20; }
-                  this.text(String(i+1), 16, y);
-                  this.text(String(r.item||''), 26, y);
-                  this.text(String(r.type||''), 100, y);
-                  this.text(String(r.qty||''), 130, y);
-                  this.text(String(r.size||''), 150, y);
-                  y+=7;
-                }.bind(this));
-              }
-            }catch(e){ console.error(e); }
-            return _save.apply(this, arguments);
-          };
-          _proto._dsMatPatched = true;
-        }
-      }
-      // Mark next jsPDF instance - set on construction is hard; set global flag
-      window.__dsAddMat = mats.length>0;
-      // Patch constructor to mark instances
-      if(JsPDF && !JsPDF._dsFlagPatch){
-        var Orig=JsPDF;
-        var Wrapped=function(){
-          var inst = new (Function.prototype.bind.apply(Orig, [null].concat([].slice.call(arguments))))();
-          // simpler:
-          return inst;
-        };
-        // skip constructor wrap; set flag on save via checking window.__dsAddMat in save - already done
-        // Need instances to see __dsAddMat - save uses this.__dsAddMat
-        var _save2 = JsPDF.prototype.save;
-        if(!JsPDF.prototype._dsMatFlag){
-          JsPDF.prototype.save = function(name){
-            this.__dsAddMat = !!window.__dsAddMat;
-            return _save2.apply(this, arguments);
-          };
-          JsPDF.prototype._dsMatFlag = true;
-        }
-      }
-      return await _pdf.apply(this, arguments);
-    };
-    window.dsGeneratePDF._matHook=true;
+  // Material schedule hook disabled (was breaking download). Save/PDF use clean path.
+  if(window.dsGeneratePDF) window.dsGeneratePDF._matHook=true;
   }
 })();
 </script>
@@ -35491,6 +35423,309 @@ window.quickAddProjectClient = function(){
     };
     window.saveProject._gsProjFix = true;
   }
+})();
+</script>
+
+
+<script>
+/* Drawing Set — Save + reliable PDF download */
+(function(){
+  function dsGetMeta(){
+    return {
+      projectId: (document.getElementById('ds-project')||{}).value || '',
+      client: (document.getElementById('ds-client')||{}).value || '',
+      address: (document.getElementById('ds-address')||{}).value || '',
+      title: (document.getElementById('ds-title')||{}).value || 'Architectural Drawing Set',
+      subtitle: (document.getElementById('ds-subtitle')||{}).value || '',
+      date: (document.getElementById('ds-date')||{}).value || new Date().toISOString().slice(0,10)
+    };
+  }
+
+  window.dsSaveSet = function(){
+    try{
+      if(typeof db==='undefined' || !db){ alert('Data not ready'); return; }
+      if(!db.drawingSets) db.drawingSets = [];
+      var st = (typeof dsState==='function') ? dsState() : window._dsState;
+      if(!st){ alert('Drawing set state missing'); return; }
+      var meta = dsGetMeta();
+      if(!meta.projectId){ alert('Project select करा'); return; }
+      // Store without huge dataUrls if too many — still save (user needs restore)
+      var items = (st.items||[]).map(function(it){
+        return {
+          id: it.id, name: it.name, group: it.group, checked: !!it.checked,
+          fileName: it.fileName||'', dataUrl: it.dataUrl||'',
+          revision: it.revision||'R00', ifc: !!it.ifc, ifcDate: it.ifcDate||''
+        };
+      });
+      var payload = {
+        id: 'DS-'+(meta.projectId||'X')+'-'+Date.now().toString(36),
+        projectId: meta.projectId,
+        meta: meta,
+        coverBg: st.coverBg||'',
+        items: items,
+        materialRows: st.materialRows||[],
+        savedAt: new Date().toISOString()
+      };
+      // Replace previous set for same project
+      db.drawingSets = (db.drawingSets||[]).filter(function(x){ return x.projectId !== meta.projectId; });
+      db.drawingSets.unshift(payload);
+      if(db.drawingSets.length > 20) db.drawingSets = db.drawingSets.slice(0,20);
+      if(typeof saveAll==='function') saveAll();
+      else if(typeof saveLocal==='function') saveLocal();
+      if(typeof showOk==='function') showOk('Drawing Set saved');
+      else alert('Drawing Set saved');
+    }catch(e){
+      console.error(e);
+      alert('Save failed: '+(e.message||e));
+    }
+  };
+
+  window.dsLoadSavedSet = function(projectId){
+    try{
+      if(!db || !db.drawingSets) return false;
+      var row = db.drawingSets.find(function(x){ return String(x.projectId)===String(projectId); });
+      if(!row) return false;
+      if(typeof dsState==='function') dsState();
+      if(!window._dsState) return false;
+      window._dsState.coverBg = row.coverBg||'';
+      if(row.items && row.items.length){
+        // merge into current items by id
+        row.items.forEach(function(it){
+          var cur = window._dsState.items.find(function(x){ return x.id===it.id; });
+          if(cur){
+            cur.checked=it.checked; cur.dataUrl=it.dataUrl; cur.fileName=it.fileName;
+            cur.revision=it.revision||cur.revision; cur.ifc=it.ifc; cur.ifcDate=it.ifcDate;
+          } else {
+            window._dsState.items.push(it);
+          }
+        });
+      }
+      if(row.materialRows) window._dsState.materialRows = row.materialRows;
+      var m=row.meta||{};
+      function set(id,v){ var e=document.getElementById(id); if(e&&v!=null) e.value=v; }
+      set('ds-client', m.client); set('ds-address', m.address);
+      set('ds-title', m.title); set('ds-subtitle', m.subtitle); set('ds-date', m.date);
+      if(typeof renderDrawingSet==='function') renderDrawingSet();
+      return true;
+    }catch(e){ console.warn(e); return false; }
+  };
+
+  // When project changes, try load saved set
+  document.addEventListener('change', function(ev){
+    if(ev.target && ev.target.id==='ds-project' && ev.target.value){
+      setTimeout(function(){ window.dsLoadSavedSet(ev.target.value); }, 50);
+    }
+  });
+
+  function dsDataUrlToUint8(dataUrl){
+    var m=String(dataUrl).match(/^data:([^;]+);base64,(.+)$/);
+    if(!m) return null;
+    var bin=atob(m[2]);
+    var arr=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
+    return arr;
+  }
+
+  async function dsEnsureImageDataUrl(dataUrl, fileName){
+    if(!dataUrl) return null;
+    var s=String(dataUrl);
+    var isPdf = s.indexOf('application/pdf')>=0 || /\.pdf$/i.test(fileName||'');
+    if(!isPdf && s.indexOf('data:image')===0) return s;
+    if(!isPdf) return s; // try as image
+    if(!window.pdfjsLib) throw new Error('PDF.js not loaded — hard refresh करा');
+    var data = dsDataUrlToUint8(s);
+    if(!data) throw new Error('Invalid PDF data');
+    var pdf = await pdfjsLib.getDocument({data:data}).promise;
+    var page = await pdf.getPage(1);
+    var viewport = page.getViewport({scale:2.0});
+    var canvas = document.createElement('canvas');
+    canvas.width = viewport.width; canvas.height = viewport.height;
+    await page.render({canvasContext: canvas.getContext('2d'), viewport: viewport}).promise;
+    return canvas.toDataURL('image/jpeg', 0.92);
+  }
+
+  function dsLoadImg(url){
+    return new Promise(function(resolve, reject){
+      var img=new Image();
+      img.onload=function(){ resolve(img); };
+      img.onerror=function(){ reject(new Error('Image load failed')); };
+      img.src=url;
+    });
+  }
+
+  // Replace generate with reliable version
+  window.dsGeneratePDF = async function(){
+    try{
+      var JsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+      if(!JsPDF){ alert('jsPDF not loaded. Hard refresh (Ctrl+Shift+R) करा.'); return; }
+
+      var pid = (document.getElementById('ds-project')||{}).value;
+      if(!pid){ alert('Project select करा'); return; }
+
+      var st = (typeof dsState==='function') ? dsState() : window._dsState;
+      var sheets = (st && st.items || []).filter(function(x){ return x.checked && x.dataUrl; });
+      if(!sheets.length){ alert('कमीत कमी एक drawing check + upload करा'); return; }
+
+      if(typeof showOk==='function') showOk('PDF तयार होत आहे…');
+
+      // Convert any leftover PDF dataUrls → images
+      for(var i=0;i<sheets.length;i++){
+        try{
+          sheets[i].dataUrl = await dsEnsureImageDataUrl(sheets[i].dataUrl, sheets[i].fileName);
+        }catch(ce){
+          console.warn('convert fail', sheets[i].name, ce);
+        }
+      }
+      sheets = sheets.filter(function(x){ return x.dataUrl && String(x.dataUrl).indexOf('data:image')===0; });
+      if(!sheets.length){
+        alert('Drawings image मध्ये convert झाले नाहीत.\nPDF upload नंतर थोडा वेळ वाट पहा, किंवा JPG/PNG upload करा.');
+        return;
+      }
+
+      var o = (typeof officeInfo!=='undefined' && officeInfo) ? officeInfo : {};
+      var officeName = o.name || 'Greenhouse Studio';
+      var arch = o.arch || '';
+      var logo = o.logo || '';
+      var clientName = (document.getElementById('ds-client')||{}).value || 'Client';
+      var siteAddr = (document.getElementById('ds-address')||{}).value || '';
+      var setTitle = (document.getElementById('ds-title')||{}).value || 'Architectural Drawing Set';
+      var subtitle = (document.getElementById('ds-subtitle')||{}).value || '';
+      var p = (typeof gp==='function') ? gp(pid) : null;
+      var projName = p ? p.name : ((document.getElementById('ds-project')||{}).selectedOptions&&document.getElementById('ds-project').selectedOptions[0]?document.getElementById('ds-project').selectedOptions[0].text:'Project');
+
+      var doc = new JsPDF('p', 'mm', 'a4');
+      var W = doc.internal.pageSize.getWidth();
+      var H = doc.internal.pageSize.getHeight();
+      var totalPages = 2 + sheets.length;
+
+      function footer(page){
+        try{
+          doc.setDrawColor(201,168,76);
+          doc.setLineWidth(0.25);
+          doc.line(12, H-10, W-12, H-10);
+          doc.setFontSize(7);
+          doc.setTextColor(120,120,120);
+          doc.setFont('helvetica','normal');
+          doc.text((officeName||'')+' · '+(projName||'')+' · Confidential', 12, H-6);
+          doc.text('Page '+page+' / '+totalPages, W-12, H-6, {align:'right'});
+        }catch(e){}
+      }
+
+      // —— COVER ——
+      doc.setFillColor(26,58,42);
+      doc.rect(0,0,W,H,'F');
+      var coverBg = (st && st.coverBg) || '';
+      if(coverBg){
+        try{
+          var cUrl = await dsEnsureImageDataUrl(coverBg, 'cover');
+          var cimg = await dsLoadImg(cUrl);
+          var ir=cimg.width/cimg.height, pr=W/H, dw,dh,dx,dy;
+          if(ir>pr){ dh=H; dw=H*ir; dx=(W-dw)/2; dy=0; }
+          else { dw=W; dh=W/ir; dx=0; dy=(H-dh)/2; }
+          var cfmt = cUrl.indexOf('png')>=0 ? 'PNG' : 'JPEG';
+          doc.addImage(cUrl, cfmt, dx, dy, dw, dh);
+          doc.setFillColor(26,58,42);
+          // soft top/bottom bars
+          doc.setFillColor(12,28,20);
+          doc.rect(0,0,W,48,'F');
+          doc.rect(0,H-42,W,42,'F');
+        }catch(e){ console.warn('cover', e); }
+      }
+      doc.setDrawColor(201,168,76);
+      doc.setLineWidth(1);
+      doc.rect(8,8,W-16,H-16);
+      if(logo && String(logo).indexOf('data:image')===0){
+        try{ doc.addImage(logo, logo.indexOf('png')>=0?'PNG':'JPEG', W/2-12, 16, 24, 24); }catch(e){}
+      }
+      doc.setTextColor(201,168,76);
+      doc.setFont('helvetica','bold');
+      doc.setFontSize(9);
+      doc.text('ARCHITECTURE  ·  INTERIORS  ·  PERMISSIONS', W/2, 48, {align:'center'});
+      doc.setFontSize(22);
+      doc.setTextColor(255,255,255);
+      doc.text(officeName, W/2, 60, {align:'center'});
+      if(arch){ doc.setFontSize(12); doc.setTextColor(201,168,76); doc.text(arch, W/2, 70, {align:'center'}); }
+      doc.setFontSize(14); doc.setTextColor(255,255,255);
+      doc.text(setTitle, W/2, 90, {align:'center'});
+      if(subtitle){ doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(230,210,160); doc.text(subtitle, W/2, 98, {align:'center'}); }
+
+      doc.setFillColor(12,28,20);
+      doc.roundedRect(W/2-70, H-48, 140, 32, 2, 2, 'F');
+      doc.setFont('helvetica','bold'); doc.setFontSize(8); doc.setTextColor(201,168,76);
+      doc.text('PREPARED FOR', W/2, H-40, {align:'center'});
+      doc.setFontSize(13); doc.setTextColor(255,255,255);
+      doc.text(clientName, W/2, H-32, {align:'center'});
+      doc.setFontSize(9); doc.setTextColor(220,220,220);
+      doc.text(projName, W/2, H-25, {align:'center'});
+      if(siteAddr){ doc.setFont('helvetica','normal'); doc.setFontSize(7); doc.setTextColor(180,180,180); doc.text(siteAddr, W/2, H-19, {align:'center'}); }
+      footer(1);
+
+      // —— INDEX ——
+      doc.addPage();
+      doc.setFillColor(26,58,42); doc.rect(0,0,W,20,'F');
+      doc.setFillColor(201,168,76); doc.rect(0,20,W,1.5,'F');
+      doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(14);
+      doc.text('Drawing Index', 14, 13);
+      doc.setFontSize(9); doc.setTextColor(201,168,76);
+      doc.text(projName+' · '+clientName, W-14, 13, {align:'right'});
+      var y=32;
+      doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(26,58,42);
+      doc.text('#', 14, y); doc.text('Drawing', 28, y); doc.text('Rev', W-40, y); doc.text('Pg', W-18, y, {align:'right'});
+      doc.setDrawColor(201,168,76); doc.line(14,y+2,W-14,y+2);
+      y+=10;
+      sheets.forEach(function(it, idx){
+        doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(40,40,40);
+        doc.text(String(idx+1), 14, y);
+        doc.text(String(it.name||'Drawing').substring(0,55), 28, y);
+        doc.setFont('helvetica','bold'); doc.setTextColor(26,58,42);
+        doc.text(String(it.revision||'R00'), W-40, y);
+        doc.text(String(idx+3), W-18, y, {align:'right'});
+        y+=9;
+        if(y>H-20){ doc.addPage(); y=20; }
+      });
+      footer(2);
+
+      // —— SHEETS ——
+      for(var si=0; si<sheets.length; si++){
+        var it=sheets[si];
+        doc.addPage();
+        doc.setFillColor(26,58,42); doc.rect(0,0,W,18,'F');
+        doc.setFillColor(201,168,76); doc.rect(0,18,W,1.5,'F');
+        doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(13);
+        doc.text(String(it.name||'Drawing').substring(0,50), 12, 12);
+        doc.setFontSize(9); doc.setTextColor(201,168,76);
+        doc.text(String(it.revision||'R00'), W-12, 8, {align:'right'});
+        doc.setTextColor(200,200,200); doc.setFontSize(8);
+        doc.text(clientName, W-12, 14, {align:'right'});
+        try{
+          var imgUrl = it.dataUrl;
+          var img = await dsLoadImg(imgUrl);
+          var margin=8, top=24, bot=12;
+          var maxW=W-margin*2, maxH=H-top-bot;
+          var scale=Math.min(maxW/img.width, maxH/img.height);
+          var dw=img.width*scale, dh=img.height*scale;
+          var dx=(W-dw)/2, dy=top+Math.max(0,(maxH-dh)/2);
+          var fmt = imgUrl.indexOf('png')>=0 && imgUrl.indexOf('jpeg')<0 ? 'PNG' : 'JPEG';
+          doc.addImage(imgUrl, fmt, dx, dy, dw, dh);
+        }catch(e){
+          doc.setFontSize(12); doc.setTextColor(150,150,150);
+          doc.text('Drawing image embed failed', W/2, H/2, {align:'center'});
+          console.warn(e);
+        }
+        footer(si+3);
+      }
+
+      var fname = (projName||'Drawing_Set').replace(/[^\w\-]+/g,'_') + '_Presentation.pdf';
+      doc.save(fname);
+      // auto-save set after successful PDF
+      try{ window.dsSaveSet(); }catch(e){}
+      if(typeof showOk==='function') showOk('PDF downloaded: '+fname);
+      else alert('PDF downloaded: '+fname);
+    }catch(err){
+      console.error(err);
+      alert('PDF error: '+(err && err.message ? err.message : err)+'\n\nTip: Hard refresh करा. Drawing JPG/PNG असल्यास नक्की चालते.');
+    }
+  };
 })();
 </script>
 
