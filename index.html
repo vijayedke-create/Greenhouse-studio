@@ -4677,6 +4677,11 @@ header,.topbar{position:relative;z-index:15}
             <button type="button" class="btn btn-s" onclick="dsSelectAll(true)">Select all</button>
             <button type="button" class="btn btn-s" onclick="dsSelectAll(false)">Clear</button>
           </div>
+          <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--bdr);display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            <button type="button" class="btn btn-s" onclick="dsSaveSet()" style="flex:1;min-width:140px">💾 Save Set</button>
+            <button type="button" class="btn btn-gold" onclick="dsGeneratePDF()" style="flex:1.4;min-width:180px">⬇ Download Presentation PDF</button>
+          </div>
+          <div style="font-size:11px;color:var(--mut);margin-top:8px">Structural drawings खाली <b>STRUCTURAL</b> ग्रुप मध्ये. Save → project निवडल्यावर पुन्हा load.</div>
         </div>
       </div>
 
@@ -31199,6 +31204,15 @@ html += '</div>';
     {id:'3d-night', name:'3D View — Night', group:'3D'},
     {id:'3d-plan', name:'3D Plan (Aerial / Bird-eye)', group:'3D'},
     {id:'3d-walk', name:'3D Walkthrough Still', group:'3D'},
+    {id:'str-found', name:'Structural — Foundation / Footing Plan', group:'Structural'},
+    {id:'str-col', name:'Structural — Column Layout', group:'Structural'},
+    {id:'str-beam', name:'Structural — Beam Layout', group:'Structural'},
+    {id:'str-slab', name:'Structural — Slab Layout', group:'Structural'},
+    {id:'str-stair', name:'Structural — Staircase Detail', group:'Structural'},
+    {id:'str-lintel', name:'Structural — Lintel / Chajja', group:'Structural'},
+    {id:'str-section', name:'Structural — Section', group:'Structural'},
+    {id:'str-schedule', name:'Structural — Schedule / Notes', group:'Structural'},
+    {id:'str-other', name:'Structural — Other Drawing', group:'Structural'},
     {id:'plumb', name:'Plumbing Layout', group:'Services'},
     {id:'elec', name:'Electrical Layout', group:'Services'},
     {id:'drain', name:'Drainage Layout', group:'Services'},
