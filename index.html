@@ -4271,6 +4271,7 @@ header,.topbar{position:relative;z-index:15}
         <button class="nav-btn perm-sub-btn" data-view="archproj" onclick="switchView('archproj')"><span class="nav-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="0.5"/><path d="M6 10h12M10 6v12"/></svg></span>Architectural Projection हमीपत्र</button>
         <button class="nav-btn perm-sub-btn" data-view="tpabhipray" onclick="switchView('tpabhipray')"><span class="nav-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="0.5"/><path d="M6 10h12M10 6v12"/></svg></span>TP अभिप्राय पत्र</button>
         <button class="nav-btn perm-sub-btn" data-view="liccert" onclick="switchView('liccert')"><span class="nav-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l2 2 4-4"/></svg></span>Certificate by Licensed Person</button>
+        <button class="nav-btn perm-sub-btn" data-view="marginut" onclick="switchView('marginut')"><span class="nav-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M6 20V10h4v10M14 20V6h4v14"/><path d="M3 10h18"/></svg></span>मार्जिन अंडरटेकिंग</button>
         <button class="nav-btn perm-sub-btn" data-view="permcase" onclick="switchView('permcase')"><span class="nav-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8v4H8z"/><path d="M6 7h12v14H6z"/><path d="M9 12h6M9 16h4"/></svg></span>Permission Case File</button>
       </div>
     </div>
@@ -5149,6 +5150,7 @@ header,.topbar{position:relative;z-index:15}
     <div id="view-archproj" class="view-section"><div id="archproj-body"></div></div>
     <div id="view-tpabhipray" class="view-section"><div id="tpabhipray-body"></div></div>
     <div id="view-liccert" class="view-section"><div id="liccert-body"></div></div>
+    <div id="view-marginut" class="view-section"><div id="marginut-body"></div></div>
     <div id="view-permcase" class="view-section"><div id="permcase-body"></div></div>
     <div id="view-interiorest" class="view-section">
       <div class="sec-head">
@@ -6194,7 +6196,7 @@ const DRAWINGS=[
 const VIEW_TITLES={
   dashboard:'Dashboard',contacts:'Contacts',projects:'Projects',
   payments:'Payment Records',reports:'Reports & PDF',settings:'Settings & Sync',
-  permcase:'Permission Case File',liccert:'Certificate by Licensed Person',tpabhipray:'TP अभिप्राय पत्र',archproj:'Architectural Projection',leads:'Leads & Enquiries',quotations:'Professional Quotations',drawingset:'Client Drawing Set',
+  permcase:'Permission Case File',liccert:'Certificate by Licensed Person',marginut:'मार्जिन अंडरटेकिंग (Client)',tpabhipray:'TP अभिप्राय पत्र',archproj:'Architectural Projection',leads:'Leads & Enquiries',quotations:'Professional Quotations',drawingset:'Client Drawing Set',
   expenses:'Expense Tracker',analytics:'Analytics',passvault:'🔐 Password Vault'
 };
 
@@ -7499,6 +7501,7 @@ function renderView(v){
     archproj:function(){if(window.renderArchProjView)renderArchProjView();},
     tpabhipray:function(){if(window.renderTPAbhiprayView)renderTPAbhiprayView();},
     liccert:function(){if(window.renderLicCertView)renderLicCertView();},
+    marginut:function(){if(window.renderMarginUtView)renderMarginUtView();},
     permcase:function(){
       try{
         if(typeof window.renderPermCaseView==='function') window.renderPermCaseView();
@@ -7539,7 +7542,7 @@ function switchView(v){
     var m=b.getAttribute('data-mob');
     b.classList.toggle('active', m===v || (m==='dashboard'&&v==='dashboard'));
   });
-  var permissionViews=['nocletter','clientself','areawarranty','archproj','tpabhipray','liccert','permcase'];
+  var permissionViews=['nocletter','clientself','areawarranty','archproj','tpabhipray','liccert','marginut','permcase'];
   if(permissionViews.indexOf(v)!==-1){
     var pnb=document.querySelector('.permission-docs-group > .nav-btn[data-view="nocletter"]');
     if(pnb) pnb.classList.add('active');
@@ -35321,6 +35324,7 @@ window.quickAddProjectClient = function(){
   window.permSharedApply = function(){
     applyOwnersToForm();
     applyFieldsToForm();
+    try{ if(typeof window.muFillShared==='function') window.muFillShared(true); }catch(e){}
     if(typeof showOk==='function') showOk('Permission forms synced');
   };
 
@@ -36085,6 +36089,325 @@ window.quickAddProjectClient = function(){
     if(ev.target&&ev.target.id==='ds-project') setTimeout(function(){ window.dsRenderSavedList(); }, 40);
   });
   setTimeout(function(){ try{ window.dsRenderSavedList(); }catch(e){} }, 600);
+})();
+</script>
+
+
+<script>
+/* ═══════════════════════════════════════════════════
+   मार्जिन अंडरटेकिंग — Client acknowledgment (setbacks)
+═══════════════════════════════════════════════════ */
+(function(){
+  function v(id){ var e=document.getElementById(id); return e?String(e.value||'').trim():''; }
+  function set(id,val){ var e=document.getElementById(id); if(e) e.value=val||''; }
+  function esc(s){ return String(s||'').replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]);}); }
+
+  window.muRender = function(){
+    var box=document.getElementById('mu-preview');
+    if(!box) return;
+    var o=(typeof officeInfo!=='undefined'&&officeInfo)?officeInfo:{};
+    var owners=v('mu-owners')||'____________________';
+    var mobile=v('mu-mobile')||'____________';
+    var site=v('mu-site')||'____________________';
+    var front=v('mu-front')||'____';
+    var rear=v('mu-rear')||'____';
+    var side1=v('mu-side1')||'____';
+    var side2=v('mu-side2')||'____';
+    var road=v('mu-road')||'____';
+    var floors=v('mu-floors')||'____';
+    var date=v('mu-date')||'____ / ____ / ________';
+    var place=v('mu-place')||'सोलापूर';
+    var eng=v('mu-eng')||(o.arch||'Vijaykumar Prakash Edke');
+    var engLic=v('mu-englic')||'';
+    var bodyExtra=v('mu-extra');
+
+    var html=
+'<div class="mu-sheet">'+
+'<div class="mu-top">'+
+  '<div class="mu-office">'+(esc(o.name)||'Greenhouse Studio')+'</div>'+
+  '<div class="mu-sub">'+(esc(o.arch)||'')+(o.addr?' · '+esc(o.addr):'')+(o.phone?' · '+esc(o.phone):'')+'</div>'+
+'</div>'+
+'<div class="mu-title">मार्जिन / सेटबॅक बाबत क्लायंट अंडरटेकिंग<br><span style="font-size:12px;font-weight:600;letter-spacing:.04em">CLIENT UNDERTAKING — BUILDING MARGINS</span></div>'+
+'<div class="mu-line"></div>'+
+'<p class="mu-p"><b>दिनांक :</b> '+esc(date)+' &nbsp;&nbsp; <b>ठिकाण :</b> '+esc(place)+'</p>'+
+'<p class="mu-p"><b>प्रति,</b><br>आर्किटेक्ट / इंजिनिअर / परवानाधारक व्यक्ती<br>'+esc(eng)+(engLic?(' (लायसन्स नं. '+esc(engLic)+')'):'')+'</p>'+
+'<p class="mu-p"><b>अर्जदार / मालक :</b> '+esc(owners)+'<br><b>मोबाईल :</b> '+esc(mobile)+'<br><b>जागा / प्लॉट :</b> '+esc(site)+'</p>'+
+'<p class="mu-p">मी / आम्ही खाली सही करणारे अर्जदार / मालक असे लिहून देतो की, वर नमूद जागेवरील प्रस्तावित बांधकामाबाबत आर्किटेक्ट / इंजिनिअर यांनी मला / आम्हाला <b>Unified Development Control and Promotion Regulations (UDCPR)</b> तसेच स्थानिक प्राधिकरणाच्या लागू तरतुदींनुसार <b>मार्जिन (setback)</b> व इतर विकास नियंत्रण अटी स्पष्टपणे समजावून सांगितल्या आहेत.</p>'+
+'<p class="mu-p"><b>समजावून सांगितलेले / मंजूर प्रस्तावित मार्जिन (अंदाजे / नकाशाप्रमाणे) :</b></p>'+
+'<table class="mu-tbl"><tr><th>बाजू</th><th>मार्जिन</th></tr>'+
+'<tr><td>समोर (Front / Road side)</td><td>'+esc(front)+' मी.</td></tr>'+
+'<tr><td>मागे (Rear)</td><td>'+esc(rear)+' मी.</td></tr>'+
+'<tr><td>बाजू १ (Side)</td><td>'+esc(side1)+' मी.</td></tr>'+
+'<tr><td>बाजू २ (Side)</td><td>'+esc(side2)+' मी.</td></tr>'+
+'<tr><td>रोड रुंदी (संदर्भ)</td><td>'+esc(road)+' मी.</td></tr>'+
+'<tr><td>प्रस्तावित मजले</td><td>'+esc(floors)+'</td></tr>'+
+'</table>'+
+'<p class="mu-p">मी / आम्ही हे जाणून आहे / आहोत की:</p>'+
+'<ol class="mu-ol">'+
+'<li>मंजूर नकाशा / परवानगीनुसार <b>मार्जिन क्षेत्रात बांधकाम करणे किंवा मंजूर मार्जिनपेक्षा कमी मार्जिन ठेवणे</b> नियमबाह्य आहे.</li>'+
+'<li>मार्जिन वाढवून / अतिक्रमण करून बांधकाम केल्यास <b>वापर परवाना (Occupancy Certificate)</b> मिळणार नाही किंवा प्राधिकरण कारवाई करू शकते.</li>'+
+'<li>असे अनधिकृत बांधकाम / मार्जिन उल्लंघन झाल्यास त्याची <b>पूर्ण जबाबदारी माझी / आमची</b> राहील; आर्किटेक्ट / इंजिनिअर / परवानाधारक व्यक्ती जबाबदार धरली जाणार नाही.</li>'+
+'<li>प्राधिकरणाच्या तपासणीवेळी मार्जिन उल्लंघन आढळल्यास त्याचे कायदेशीर / आर्थिक परिणाम मी / आम्ही स्वतः सहन करू.</li>'+
+'<li>मला / आम्हाला आर्किटेक्ट / इंजिनिअर यांनी नियमानुसार मार्जिन, उंची, FSI व संबंधित अटी <b>पूर्वसूचना</b> म्हणून समजावल्या आहेत.</li>'+
+'</ol>'+
+(bodyExtra?('<p class="mu-p">'+esc(bodyExtra).replace(/\n/g,'<br>')+'</p>'):'')+
+'<p class="mu-p">तरी वरील सर्व बाबी मला / आम्हाला समजल्या असून <b>स्वेच्छेने व कोणत्याही दबावाशिवाय</b> ही अंडरटेकिंग सही करून देत आहे / आहोत.</p>'+
+'<div class="mu-signs">'+
+  '<div class="mu-sig"><div class="mu-sig-line"></div><div>अर्जदार / मालक सही व नाव</div></div>'+
+  '<div class="mu-sig"><div class="mu-sig-line"></div><div>साक्षीदार (नाव / सही)</div></div>'+
+'</div>'+
+'<div class="mu-signs" style="margin-top:28px">'+
+  '<div class="mu-sig"><div class="mu-sig-line"></div><div>आर्किटेक्ट / इंजिनिअर सही व शिक्का</div></div>'+
+  '<div class="mu-sig"><div class="mu-sig-line"></div><div>दिनांक</div></div>'+
+'</div>'+
+'<p class="mu-note">ही अंडरटेकिंग परवानगी / नकाशा सादरीकरणापूर्वी क्लायंटच्या माहिती व संमतीसाठी घेतली जाते. नियमन प्राधिकरणाच्या अटी अंतिम राहतील.</p>'+
+'</div>';
+    box.innerHTML=html;
+  };
+
+  window.renderMarginUtView = function(){
+    var el=document.getElementById('marginut-body');
+    if(!el) return;
+    if(el.dataset.built==='1'){
+      try{ muFillShared(true); }catch(e){}
+      muRender();
+      return;
+    }
+    el.dataset.built='1';
+    var today=new Date().toISOString().slice(0,10);
+    el.innerHTML=
+      '<div class="sec-head">'+
+        '<div class="sec-title">📐 मार्जिन अंडरटेकिंग <span style="font-size:11px;font-weight:600;color:var(--mut)">· Client setback acknowledgment</span></div>'+
+        '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+          '<button type="button" class="btn btn-s" onclick="muFillShared()">↻ Shared data</button>'+
+          '<button type="button" class="btn btn-gold" onclick="muPrint()">🖨 Print / PDF</button>'+
+        '</div>'+
+      '</div>'+
+      '<div class="card" style="padding:14px;margin-bottom:12px;border-left:3px solid var(--gold)">'+
+        '<div style="font-size:12px;line-height:1.55;color:var(--mut)">क्लायंटला मार्जिन समजावले; तरीही काही जण मार्जिनमध्ये बांधकाम वाढवतात. Corporation checking ला समस्या येते. <b>या फॉर्मवर आधी सही</b> घेतल्यास आर्किटेक्ट / इंजिनिअर सुरक्षित — क्लायंट जबाबदारी कबूल करतो की मार्जिन उल्लंघन केल्यास वापर परवाना मिळणार नाही.</div>'+
+      '</div>'+
+      '<div style="display:grid;grid-template-columns:minmax(280px,380px) 1fr;gap:16px;align-items:start">'+
+        '<div class="card" style="padding:14px">'+
+          '<div style="font-size:11px;font-weight:700;color:var(--mut);margin-bottom:10px;text-transform:uppercase;letter-spacing:.04em">Form fields</div>'+
+          '<label>दिनांक</label><input class="fi" id="mu-date" type="date" value="'+today+'" oninput="muRender()">'+
+          '<label style="margin-top:8px">ठिकाण</label><input class="fi" id="mu-place" value="सोलापूर" oninput="muRender()">'+
+          '<label style="margin-top:8px">अर्जदार / मालक (एकापेक्षा जास्त नावे)</label><textarea class="fi" id="mu-owners" rows="2" placeholder="नाव १, नाव २…" oninput="muRender()"></textarea>'+
+          '<label style="margin-top:8px">मोबाईल</label><input class="fi" id="mu-mobile" placeholder="98xxxxxxxx" oninput="muRender()">'+
+          '<label style="margin-top:8px">जागा / प्लॉट पत्ता व नंबर</label><textarea class="fi" id="mu-site" rows="2" placeholder="स.नं. / गट / CTS, पेठ, गाव…" oninput="muRender()"></textarea>'+
+          '<div style="font-size:11px;font-weight:700;color:var(--mut);margin:12px 0 6px">मार्जिन (मीटर)</div>'+
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+
+            '<div><label>Front</label><input class="fi" id="mu-front" placeholder="उदा. 3.00" oninput="muRender()"></div>'+
+            '<div><label>Rear</label><input class="fi" id="mu-rear" placeholder="उदा. 1.50" oninput="muRender()"></div>'+
+            '<div><label>Side 1</label><input class="fi" id="mu-side1" placeholder="उदा. 1.50" oninput="muRender()"></div>'+
+            '<div><label>Side 2</label><input class="fi" id="mu-side2" placeholder="उदा. 1.50" oninput="muRender()"></div>'+
+            '<div><label>Road width</label><input class="fi" id="mu-road" placeholder="उदा. 9.00" oninput="muRender()"></div>'+
+            '<div><label>Floors</label><input class="fi" id="mu-floors" placeholder="G+1" oninput="muRender()"></div>'+
+          '</div>'+
+          '<label style="margin-top:8px">आर्किटेक्ट / इंजिनिअर</label><input class="fi" id="mu-eng" oninput="muRender()">'+
+          '<label style="margin-top:8px">लायसन्स नं.</label><input class="fi" id="mu-englic" oninput="muRender()">'+
+          '<label style="margin-top:8px">अतिरिक्त टीप (optional)</label><textarea class="fi" id="mu-extra" rows="2" placeholder="इतर अटी…" oninput="muRender()"></textarea>'+
+          '<button type="button" class="btn btn-s" style="margin-top:12px;width:100%" onclick="muSaveLocal()">💾 Save draft</button>'+
+        '</div>'+
+        '<div class="card" style="padding:0;overflow:auto;background:#e8e4dc">'+
+          '<div id="mu-preview" style="padding:12px"></div>'+
+        '</div>'+
+      '</div>'+
+      '<style>'+
+        '.mu-sheet{background:#fff;color:#1a1a1a;padding:22px 24px;max-width:780px;margin:0 auto;font-family:\"Noto Sans Devanagari\",\"Segoe UI\",sans-serif;font-size:13px;line-height:1.55;box-shadow:0 2px 12px rgba(0,0,0,.08)}'+
+        '.mu-top{text-align:center;margin-bottom:6px}'+
+        '.mu-office{font-size:16px;font-weight:800;color:#1a3a2a;letter-spacing:.02em}'+
+        '.mu-sub{font-size:10px;color:#555;margin-top:2px}'+
+        '.mu-title{text-align:center;font-size:15px;font-weight:800;margin:12px 0 8px;color:#1a1a1a;line-height:1.35}'+
+        '.mu-line{height:2px;background:linear-gradient(90deg,#c5a04b,#1a3a2a,#c5a04b);margin:8px 0 14px}'+
+        '.mu-p{margin:0 0 10px;text-align:justify}'+
+        '.mu-ol{margin:0 0 12px 18px;padding:0}'+
+        '.mu-ol li{margin-bottom:6px}'+
+        '.mu-tbl{width:100%;border-collapse:collapse;margin:8px 0 14px;font-size:12px}'+
+        '.mu-tbl th,.mu-tbl td{border:1px solid #ccc;padding:6px 8px;text-align:left}'+
+        '.mu-tbl th{background:#f3efe6}'+
+        '.mu-signs{display:flex;justify-content:space-between;gap:24px;margin-top:36px}'+
+        '.mu-sig{flex:1;text-align:center;font-size:11px;color:#333}'+
+        '.mu-sig-line{border-top:1px solid #333;margin:48px 8px 6px}'+
+        '.mu-note{font-size:10px;color:#666;margin-top:28px;border-top:1px dashed #ccc;padding-top:8px}'+
+        '@media print{body *{visibility:hidden!important}.mu-print-root,.mu-print-root *{visibility:visible!important}.mu-print-root{position:absolute;left:0;top:0;width:100%}}'+
+      '</style>';
+    // defaults from office
+    var o=(typeof officeInfo!=='undefined'&&officeInfo)?officeInfo:{};
+    set('mu-eng', o.arch||'Vijaykumar Prakash Edke');
+    set('mu-englic', o.license||'STATE/R/2025/APL/21936');
+    muFillShared();
+    muLoadLocal();
+    muRender();
+  };
+
+  window.muFillShared = function(silent){
+    try{
+      // 1) Collect latest from other permission forms into shared
+      try{ if(typeof window.permSharedCollect==='function') window.permSharedCollect(); }catch(e0){}
+
+      var owners=[];
+      var mobile='';
+      var site='';
+      var f={};
+
+      // 2) From permShared
+      var s=(typeof db!=='undefined'&&db&&db.permShared)?db.permShared:null;
+      if(s){
+        if(s.owners&&s.owners.length) owners=s.owners.slice();
+        f=s.fields||{};
+        mobile=f.mobile||f.contact||'';
+      }
+
+      // 3) From live form fields (NOC / CS / AW / AP / TP)
+      function val(id){ var e=document.getElementById(id); return e?String(e.value||'').trim():''; }
+      document.querySelectorAll('#noc-owners input, #cs-owners input, #aw-owners input, #ap-owners input, #tp-owners input').forEach(function(inp){
+        var t=String(inp.value||'').trim();
+        if(t && owners.indexOf(t)<0) owners.push(t);
+      });
+      ['tp-applicant','aw-applicant','ap-applicant','cs-client','lc-client'].forEach(function(id){
+        var t=val(id);
+        if(t){
+          t.split(/\s*व\s*|\s*,\s*|\s+आणि\s+/).forEach(function(p){
+            p=p.trim();
+            if(p && owners.indexOf(p)<0) owners.push(p);
+          });
+        }
+      });
+      if(!mobile) mobile=val('tp-mobile')||val('aw-contact')||val('ap-contact')||val('cs-contact')||'';
+
+      // Site numbers — same style as other forms
+      var labels={
+        oldcts:'जुना सि.स.नं.', newcts:'नवीन सि.स.नं.', ctsno:'सिटी सर्वे नंबर',
+        gatno:'गट नं.', surveyno:'स.नं.', plotno:'प्लॉट नं.', finalplot:'फायनल प्लॉट नं.',
+        subplot:'सब प्लॉट नं.', tps:'टी.पी. स्कीम नं.'
+      };
+      var siteBits=[];
+      Object.keys(labels).forEach(function(k){
+        var vv=f[k]||val('noc-'+k)||val('cs-'+k)||val('aw-'+k)||val('ap-'+k)||val('tp-'+k)||'';
+        if(vv) siteBits.push(labels[k]+' – '+vv);
+      });
+      var loc=[f.areaname||val('cs-areaname')||val('tp-areaname')||'',
+               f.village||val('noc-village')||val('cs-village')||val('tp-village')||'',
+               f.peth||val('tp-peth')||val('ap-peth')||'',
+               f.taluka||val('noc-taluka')||val('cs-taluka')||'',
+               f.district||val('noc-district')||val('cs-district')||val('tp-district')||'',
+               f.road||val('noc-road')||val('cs-road')||val('tp-road')||'',
+               f.site||val('noc-site')||val('cs-site')||'',
+               f.resaddr||val('noc-resaddr')||f.addr||val('cs-addr')||''
+              ].filter(Boolean);
+      // dedupe loc
+      var seen={}; loc=loc.filter(function(x){ if(seen[x]) return false; seen[x]=1; return true; });
+      site=[].concat(siteBits, loc).join(', ');
+
+      // 4) From contact if still empty — match owner name
+      if(typeof db!=='undefined'&&db&&db.contacts&&owners.length){
+        var c=(db.contacts||[]).find(function(x){
+          return x&&owners.some(function(n){ return String(x.name||'').toLowerCase()===String(n).toLowerCase(); });
+        });
+        if(c){
+          if(!mobile) mobile=c.wa||c.phone||'';
+          if(!site){
+            var parts=[];
+            ['oldcts','newcts','ctsno','gatno','surveyno','plotno','finalplot','subplot','tps','areaname','village','plotaddr','address'].forEach(function(k){
+              if(c[k]) parts.push(String(c[k]));
+            });
+            if(c.plotData){
+              var p=c.plotData;
+              ['survey','gat','cts','plot','village','taluka','district','area'].forEach(function(k){ if(p[k]) parts.push(String(p[k])); });
+            }
+            if(parts.length) site=parts.join(', ');
+          }
+        }
+      }
+
+      // 5) Apply only if we have something (don't wipe user typing entirely if shared empty — still fill blanks)
+      if(owners.length) set('mu-owners', owners.join(', '));
+      if(mobile) set('mu-mobile', mobile);
+      if(site) set('mu-site', site);
+
+      // Margins if ever stored on shared / contact
+      if(f.frontMargin) set('mu-front', f.frontMargin);
+      if(f.rearMargin) set('mu-rear', f.rearMargin);
+      if(f.side1Margin) set('mu-side1', f.side1Margin);
+      if(f.side2Margin) set('mu-side2', f.side2Margin);
+      if(f.roadWidth) set('mu-road', f.roadWidth);
+      if(f.floors) set('mu-floors', f.floors);
+
+      if(typeof muRender==='function') muRender();
+      if(!silent && typeof showOk==='function') showOk('Margin form auto-filled');
+    }catch(e){ console.warn('muFillShared', e); }
+  };
+
+  // Collect margin fields back into shared when user types
+  document.addEventListener('input', function(ev){
+    var t=ev.target;
+    if(!t||!t.id||t.id.indexOf('mu-')!==0) return;
+    try{
+      if(typeof db==='undefined'||!db) return;
+      if(!db.permShared) db.permShared={owners:[], fields:{}, rels:[], relation:''};
+      if(!db.permShared.fields) db.permShared.fields={};
+      var map={
+        'mu-front':'frontMargin','mu-rear':'rearMargin','mu-side1':'side1Margin','mu-side2':'side2Margin',
+        'mu-road':'roadWidth','mu-floors':'floors','mu-mobile':'mobile'
+      };
+      if(map[t.id] && t.value) db.permShared.fields[map[t.id]]=String(t.value).trim();
+      if(t.id==='mu-owners' && t.value){
+        db.permShared.owners=String(t.value).split(/\s*,\s*|\s*व\s*/).map(function(x){return x.trim();}).filter(Boolean);
+      }
+    }catch(e){}
+  }, true);
+
+  window.muSaveLocal = function(){
+    try{
+      var data={
+        date:v('mu-date'), place:v('mu-place'), owners:v('mu-owners'), mobile:v('mu-mobile'),
+        site:v('mu-site'), front:v('mu-front'), rear:v('mu-rear'), side1:v('mu-side1'), side2:v('mu-side2'),
+        road:v('mu-road'), floors:v('mu-floors'), eng:v('mu-eng'), englic:v('mu-englic'), extra:v('mu-extra')
+      };
+      if(typeof db!=='undefined'&&db){
+        db.marginUtDraft=data;
+        if(typeof saveAll==='function') saveAll();
+        else if(typeof saveLocal==='function') saveLocal();
+      }
+      try{ localStorage.setItem('gs_margin_ut', JSON.stringify(data)); }catch(e){}
+      if(typeof showOk==='function') showOk('Draft saved');
+      else alert('Saved');
+    }catch(e){ alert(e.message||e); }
+  };
+
+  window.muLoadLocal = function(){
+    try{
+      var data=null;
+      if(typeof db!=='undefined'&&db&&db.marginUtDraft) data=db.marginUtDraft;
+      if(!data){ try{ data=JSON.parse(localStorage.getItem('gs_margin_ut')||'null'); }catch(e){} }
+      if(!data) return;
+      Object.keys(data).forEach(function(k){ set('mu-'+k, data[k]); });
+    }catch(e){}
+  };
+
+  window.muPrint = function(){
+    muRender();
+    var prev=document.getElementById('mu-preview');
+    if(!prev) return;
+    var w=window.open('','_blank');
+    if(!w){ alert('Popup blocked'); return; }
+    w.document.write('<!DOCTYPE html><html><head><title>Margin Undertaking</title><meta charset="utf-8">'+
+      '<style>body{margin:0;background:#fff} .mu-sheet{box-shadow:none!important;max-width:100%!important;padding:16mm!important}'+
+      '@page{size:A4;margin:12mm} @media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body>'+
+      prev.innerHTML+'<script>setTimeout(function(){window.print();},300)<\\/script></body></html>');
+    w.document.close();
+  };
+
+  // switchView hook
+  var _sv=window.switchView;
+  if(typeof _sv==='function' && !_sv._muHook){
+    window.switchView=function(v){
+      var r=_sv.apply(this,arguments);
+      if(v==='marginut') setTimeout(function(){ if(window.renderMarginUtView) renderMarginUtView(); }, 40);
+      return r;
+    };
+    window.switchView._muHook=true;
+  }
 })();
 </script>
 
