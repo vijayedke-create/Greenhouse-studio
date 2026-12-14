@@ -4259,8 +4259,9 @@ header,.topbar{position:relative;z-index:15}
     <p id="gs-lock-msg" style="font-size:13px;color:#b8c0ba;line-height:1.55;margin:0 0 16px">तुमची validity संपली आहे. Data safe आहे — renew केल्यावर पुन्हा full access मिळेल.</p>
     <div id="gs-lock-meta" style="font-size:12px;color:#8a938c;margin-bottom:18px"></div>
     <button type="button" onclick="gsLogout()" style="width:100%;padding:12px;border-radius:9px;border:1px solid rgba(255,255,255,.15);background:transparent;color:#ddd;font-weight:700;cursor:pointer;margin-bottom:8px">Logout</button>
-    <button type="button" onclick="gsShowRenewInfo()" style="width:100%;padding:12px;border-radius:9px;border:none;background:#e8c56a;color:#1a1a1a;font-weight:800;cursor:pointer">Renew / Contact</button>
-    <p style="font-size:11px;color:#6a736e;margin:14px 0 0;line-height:1.4">Phase 4 मध्ये Razorpay online payment जोडले जाईल. आत्ता renew साठी admin / owner शी संपर्क करा.</p>
+    <a href="pricing.html" target="_blank" style="display:block;color:#e8c56a;margin-bottom:10px">Plans पाहा / Online payment</a>
+      <button type="button" onclick="gsShowRenewInfo()" style="width:100%;padding:12px;border-radius:9px;border:none;background:#e8c56a;color:#1a1a1a;font-weight:800;cursor:pointer">Renew / Contact</button>
+    <p style="font-size:11px;color:#6a736e;margin:14px 0 0;line-height:1.4">Payment नंतर 24 तासांत plan सुरू होईल. <a href="terms.html" style="color:#aaa">Terms</a> · <a href="privacy.html" style="color:#aaa">Privacy</a></p>
   </div>
 </div>
 <div id="app-shell" style="display:flex;width:100%;height:100%;overflow:hidden">
@@ -4303,6 +4304,7 @@ header,.topbar{position:relative;z-index:15}
     <button class="nav-btn" data-view="tools" onclick="switchView('tools')"><span class="nav-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><path d="M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg></span>Tools</button>
     <button class="nav-btn" data-view="drawingset" onclick="switchView('drawingset')"><span class="nav-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 7h8M8 11h8M8 15h5"/></svg></span>Drawing Set PDF</button>
     <div class="nav-sec">Manage</div>
+    <button type="button" class="nav-btn" id="gs-admin-btn" style="display:none" onclick="gsAdminOpen()"><span class="nav-icon" aria-hidden="true">👥</span> Admin panel</button>
     <button type="button" class="nav-btn" onclick="gsLetterOpen()"><span class="nav-icon" aria-hidden="true">✉</span> Custom letter</button>
     <button type="button" class="nav-btn" onclick="gsDownloadMyBackup()"><span class="nav-icon" aria-hidden="true">⬇</span> Download my backup</button>
     <button class="nav-btn" data-view="settings" onclick="switchView('settings')"><span class="nav-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V8h4v12M10 20V4h4v16M16 20v-7h4v7"/></svg></span>Settings & Sync</button>
@@ -4885,7 +4887,7 @@ header,.topbar{position:relative;z-index:15}
 
       <div class="setting-section" id="app-version-section">
         <h3>ℹ️ App version</h3>
-        <p>Version <b class="gs-ver">2026.12.14.7</b></p>
+        <p>Version <b class="gs-ver">2026.12.14.9</b></p>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button type="button" class="btn btn-p" onclick="gsDownloadMyBackup()">⬇ Download my backup (JSON)</button>
           <button type="button" class="btn btn-s" onclick="gsCheckUpdate(true)">🔄 Check for update</button>
@@ -37475,7 +37477,7 @@ window.quickAddProjectClient = function(){
 
 <script>
 /* Phase 6: version, backup, fresh load */
-var APP_VERSION='2026.12.14.7';
+var APP_VERSION='2026.12.14.9';
 function gsDownloadMyBackup(){
   var s=window.gsSession||{};
   var data={db:db,officeInfo:officeInfo,exportedAt:new Date().toISOString(),version:'2.0',appVersion:APP_VERSION};
@@ -37589,6 +37591,75 @@ function gsLetterPrint(){
   w.document.write('<!DOCTYPE html><meta charset="utf-8"><title>'+e(document.getElementById('gl-title').value||'Letter')+'</title><style>@page{size:A4;margin:18mm}body{font:14px/1.7 "Noto Sans Devanagari",sans-serif;color:#111}</style><div style="border-bottom:2px solid #14532d;padding-bottom:8px">'+(o.logo?'<img src="'+e(o.logo)+'" style="height:56px;float:right">':'')+'<b style="font-size:20px">'+e(o.name)+'</b><br>'+e(o.addr)+'<br>'+e(o.phone)+' '+e(o.email)+'</div><p style="text-align:right">'+new Date().toLocaleDateString('en-IN')+'</p><h3 style="text-align:center">'+e(document.getElementById('gl-title').value)+'</h3><div style="white-space:pre-wrap">'+e(document.getElementById('gl-text').value)+'</div><p style="margin-top:40px">'+sign+'<b>'+e(o.arch)+'</b></p>');
   w.document.close(); setTimeout(function(){ w.focus(); w.print(); },500);
 }
+</script>
+<script>
+/* First-time setup + Admin panel */
+function gsIsAdmin(){ var s=gsSess(); return !!(s&&gsTok()&&String(s.email).toLowerCase()===GS_OWNER.email); }
+function gsEl(tag,text,css){ var e=document.createElement(tag); if(text) e.textContent=text; if(css) e.style.cssText=css; return e; }
+function gsModal(id,title){
+  var d=gsEl('div','','position:fixed;inset:0;z-index:99996;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:12px'); d.id=id;
+  var box=gsEl('div','','background:#fff;color:#111;border-radius:12px;padding:18px;width:100%;max-width:640px;max-height:90vh;overflow:auto');
+  box.appendChild(gsEl('h3',title,'margin:0 0 12px')); d.appendChild(box); document.body.appendChild(d); return box;
+}
+function gsSetup(){
+  var s=gsSess(); if(!s||!gsTok()||gsIsAdmin()||document.getElementById('gs-setup')) return;
+  var o=officeInfo; if(o.setupDone||o.addr||(o.email&&o.email!==s.email)) return;
+  var box=gsModal('gs-setup','स्वागत! आधी तुमच्या office ची माहिती भरा'), f={};
+  [['name','Office / firm नाव'],['arch','तुमचे नाव'],['addr','पत्ता'],['phone','मोबाईल'],['logo','Logo','file'],['signature','Signature','file']].forEach(function(x){
+    box.appendChild(gsEl('label',x[1],'display:block;font-size:12px;margin-top:8px'));
+    var i=gsEl('input','','width:100%;padding:8px'); i.type=x[2]||'text';
+    if(x[2]){ i.accept='image/*'; i.onchange=function(){ var file=i.files[0]; if(!file) return; if(file.size>300000){ alert('300 KB पेक्षा लहान image निवडा'); i.value=''; return; } var r=new FileReader(); r.onload=function(){ f[x[0]].data=r.result; }; r.readAsDataURL(file); }; }
+    else i.value=o[x[0]]||'';
+    f[x[0]]=i; box.appendChild(i);
+  });
+  function done(save){
+    if(save) Object.keys(f).forEach(function(k){ var v=f[k].type==='file'?f[k].data:f[k].value.trim(); if(v) officeInfo[k]=v; });
+    officeInfo.setupDone=true; saveAll(); gsBrand(); document.getElementById('gs-setup').remove();
+  }
+  var b=gsEl('button','Save करा','margin:14px 8px 0 0;padding:10px 18px;background:#14532d;color:#fff;border:0;border-radius:8px'); b.onclick=function(){ done(true); };
+  var l=gsEl('button','नंतर भरतो','padding:10px;background:none;border:0;color:#555'); l.onclick=function(){ done(false); };
+  box.appendChild(b); box.appendChild(l);
+}
+async function gsAdminOpen(){
+  if(!gsIsAdmin()||document.getElementById('gs-admin')) return;
+  var box=gsModal('gs-admin','Admin panel');
+  var close=gsEl('button','Close','margin-bottom:10px'); close.onclick=function(){ document.getElementById('gs-admin').remove(); }; box.appendChild(close);
+  var list=gsEl('div','Loading…'); box.appendChild(list);
+  async function load(){
+    var r=await fetch(GS_DB_URL+'/gsAccounts.json',{cache:'no-store'});
+    if(!r.ok){ list.textContent='Users वाचता आले नाहीत ('+r.status+'). Rules तपासा.'; return; }
+    var all=await r.json()||{}; list.textContent='';
+    Object.keys(all).forEach(function(uid){
+      var a=all[uid]; if(!a||!a.email||!a.createdAt) return;
+      var end=a.validUntil?new Date(a.validUntil):new Date(a.createdAt+7*864e5), days=Math.ceil((end-Date.now())/864e5);
+      var row=gsEl('div','','border-top:1px solid #ddd;padding:10px 0');
+      row.appendChild(gsEl('b',(a.name||'')+' · '+a.email));
+      row.appendChild(gsEl('div',a.email===GS_OWNER.email?'Admin':(a.plan||'trial')+' · '+end.toLocaleDateString('en-IN')+' · '+(days<0?'संपले':days+' दिवस'),'font-size:12px;margin:4px 0;color:'+(days<=3?'#b91c1c':'#555')));
+      function btn(t,fn){ var b=gsEl('button',t,'margin:0 6px 4px 0;padding:5px 10px'); b.onclick=fn; row.appendChild(b); }
+      async function patch(d){ var w=await fetch(GS_DB_URL+'/gsAccounts/'+uid+'.json',{method:'PATCH',body:JSON.stringify(d)}); if(!w.ok) alert('Update झाले नाही ('+w.status+')'); load(); }
+      if(a.email!==GS_OWNER.email){
+        btn('+30 दिवस',function(){ patch({validUntil:new Date(Math.max(end,Date.now())+30*864e5).toISOString(),plan:a.plan==='pro'?'pro':'basic'}); });
+        btn('Pro करा',function(){ patch({plan:'pro',validUntil:new Date(Math.max(end,Date.now())).toISOString()}); });
+        btn('बंद करा',function(){ if(confirm(a.email+' चा access बंद करायचा?')) patch({validUntil:new Date(Date.now()-864e5).toISOString()}); });
+        btn('Password reset email',async function(){ try{ await gsAuthCall('sendOobCode',{requestType:'PASSWORD_RESET',email:a.email}); alert('पाठवला'); }catch(e){ alert(e.message); } });
+      }
+    });
+  }
+  load();
+}
+/* admin ने केलेला बदल user ला app उघडल्यावर लागू */
+async function gsRefreshPlan(){
+  var s=gsSess(); if(!s||!gsTok()) return;
+  try{
+    var r=await fetch(GS_DB_URL+'/gsAccounts/'+s.uid+'.json',{cache:'no-store'}); if(!r.ok) return;
+    var a=await r.json(); if(!a||!a.createdAt) return;
+    s.plan=a.plan; s.validUntil=s.trialEndsAt=a.validUntil||new Date(a.createdAt+7*864e5).toISOString();
+    window.gsSession=s; localStorage.setItem('gs_session_v1',JSON.stringify(s)); if(window.gsCheckLicence) gsCheckLicence();
+  }catch(e){}
+}
+setTimeout(gsRefreshPlan,2500);
+setInterval(function(){ var b=document.getElementById('gs-admin-btn'); if(b) b.style.display=gsIsAdmin()?'':'none'; },2000);
+setInterval(gsSetup,4000);
 </script>
 </body>
 </html>
