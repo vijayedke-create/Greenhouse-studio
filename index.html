@@ -37629,6 +37629,14 @@ async function gsAdminOpen(){
     var r=await fetch(GS_DB_URL+'/gsAccounts.json',{cache:'no-store'});
     if(!r.ok){ list.textContent='Users वाचता आले नाहीत ('+r.status+'). Rules तपासा.'; return; }
     var all=await r.json()||{}; list.textContent='';
+    var me=gsSess(), mine=all[me.uid]||{};
+    if(!mine.email||!mine.createdAt){
+      var fix={}; if(!mine.email) fix.email=me.email; if(!mine.name) fix.name=me.name||me.email; if(!mine.createdAt) fix.createdAt={'.sv':'timestamp'};
+      var w=await fetch(GS_DB_URL+'/gsAccounts/'+me.uid+'.json',{method:'PATCH',body:JSON.stringify(fix)});
+      if(!w.ok){ list.textContent='तुमचा account record सापडला नाही आणि तयार करता आला नाही ('+w.status+'). Database rules तपासा.'; return; }
+      var again=await fetch(GS_DB_URL+'/gsAccounts.json',{cache:'no-store'}); all=(again.ok&&await again.json())||{};
+    }
+    if(!Object.keys(all).some(function(k){ return all[k]&&all[k].email&&all[k].createdAt; })) list.textContent='अजून एकही user record सापडला नाही.';
     Object.keys(all).forEach(function(uid){
       var a=all[uid]; if(!a||!a.email||!a.createdAt) return;
       var end=a.validUntil?new Date(a.validUntil):new Date(a.createdAt+7*864e5), days=Math.ceil((end-Date.now())/864e5);
@@ -37708,5 +37716,6 @@ setInterval(gsSetup,4000);
   },1500);
 })();
 </script>
+<script>(function(){var a=document.getElementById('gs-auth-screen');if(!a)return;var p=document.createElement('p');p.style.cssText='text-align:center;font-size:12px';p.innerHTML=['terms.html|Terms','privacy.html|Privacy','terms.html#refund|Refunds','terms.html#contact|Contact'].map(function(x){x=x.split('|');return '<a style="color:#e8c56a;margin:0 8px" href="'+x[0]+'">'+x[1]+'</a>';}).join('');(a.firstElementChild||a).appendChild(p);})();</script>
 </body>
 </html>
