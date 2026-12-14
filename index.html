@@ -4885,7 +4885,7 @@ header,.topbar{position:relative;z-index:15}
 
       <div class="setting-section" id="app-version-section">
         <h3>ℹ️ App version</h3>
-        <p>Version <b class="gs-ver">2026.12.14.5</b></p>
+        <p>Version <b class="gs-ver">2026.12.14.6</b></p>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button type="button" class="btn btn-p" onclick="gsDownloadMyBackup()">⬇ Download my backup (JSON)</button>
           <button type="button" class="btn btn-s" onclick="gsCheckUpdate(true)">🔄 Check for update</button>
@@ -37349,7 +37349,9 @@ window.quickAddProjectClient = function(){
     }catch(e){ return null; }
   }
 
+  function isOwner(s){ return !!(s&&window.GS_OWNER&&GS_OWNER.email&&String(s.email||'').toLowerCase()===GS_OWNER.email.toLowerCase()); }
   function endDate(s){
+    if(isOwner(s)) return null; /* admin: trial / expiry नाही */
     if(!s) return null;
     var d=s.validUntil||s.trialEndsAt||null;
     if(!d) return null;
@@ -37367,6 +37369,7 @@ window.quickAddProjectClient = function(){
 
   window.gsIsLicenceValid = function(){
     var s=session();
+    if(isOwner(s)) return true;
     if(!s||!s.uid) return false;
     var end=endDate(s);
     // If no dates (old session), grant 7 days from now once
@@ -37471,7 +37474,7 @@ window.quickAddProjectClient = function(){
     if(!host){
       host=document.createElement('div');
       host.id='gs-trial-banner';
-      host.style.cssText='display:none;padding:8px 14px;font-size:12px;font-weight:600;border-bottom:1px solid var(--bdr);background:rgba(197,160,75,.12);color:var(--ink)';
+      host.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:6px;z-index:60;border-radius:8px;display:none;padding:8px 14px;font-size:12px;font-weight:600;border-bottom:1px solid var(--bdr);background:rgba(197,160,75,.12);color:var(--ink)';
       var main=document.querySelector('.main, #main, .content, #content-area');
       var shell=document.getElementById('app-shell');
       if(main && main.parentNode) main.parentNode.insertBefore(host, main);
@@ -37555,7 +37558,7 @@ window.quickAddProjectClient = function(){
 
 <script>
 /* Phase 6: version, backup, fresh load */
-var APP_VERSION='2026.12.14.5';
+var APP_VERSION='2026.12.14.6';
 function gsDownloadMyBackup(){
   var s=window.gsSession||{};
   var data={db:db,officeInfo:officeInfo,exportedAt:new Date().toISOString(),version:'2.0',appVersion:APP_VERSION};
@@ -37594,7 +37597,7 @@ document.addEventListener('visibilitychange',function(){ if(!document.hidden) gs
 /* Phase 7 */
 var GS_DB_URL=''; /* तुमचा Firebase URL: नवीन device वर login साठी */
 if(GS_DB_URL && !localStorage.getItem('gs_fb_url')) localStorage.setItem('gs_fb_url',GS_DB_URL);
-var GS_OWNER={whatsapp:'',email:''}; /* तुमचा नंबर (91XXXXXXXXXX) आणि email */
+var GS_OWNER={whatsapp:'',email:'vijayedke@gmail.com'}; /* तुमचा नंबर (91XXXXXXXXXX) आणि email */
 function gsSess(){ try{return window.gsSession||JSON.parse(localStorage.getItem('gs_session_v1'))||null;}catch(e){return null;} }
 function gsBrand(){
   var o=officeInfo||{};
@@ -37611,8 +37614,8 @@ function gsPolish(){
   var s=gsSess(), bar=document.getElementById('gs-exp-bar'), pw=document.getElementById('gs-powered');
   if(!pw){ pw=document.createElement('div'); pw.id='gs-powered'; pw.textContent='Powered by Greenhouse Studio';
     pw.style.cssText='position:fixed;right:8px;bottom:4px;font-size:10px;opacity:.55;pointer-events:none;z-index:50'; document.body.appendChild(pw); }
-  pw.style.display=(s&&s.plan==='pro')?'none':'block';
-  var end=s&&(s.validUntil||s.trialEndsAt), days=end?Math.ceil((new Date(end)-Date.now())/864e5):null;
+  pw.style.display=(own||(s&&s.plan==='pro'))?'none':'block';
+  var end=!own&&s&&(s.validUntil||s.trialEndsAt), days=end?Math.ceil((new Date(end)-Date.now())/864e5):null;
   if(days===null||days<0||days>3){ if(bar) bar.remove(); return; }
   if(bar) return;
   var t='Greenhouse Studio renewal: '+(s.email||'')+' ची validity '+new Date(end).toLocaleDateString('en-IN')+' ला संपते.';
