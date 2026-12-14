@@ -4885,7 +4885,7 @@ header,.topbar{position:relative;z-index:15}
 
       <div class="setting-section" id="app-version-section">
         <h3>ℹ️ App version</h3>
-        <p>Version <b class="gs-ver">2026.12.14.6</b></p>
+        <p>Version <b class="gs-ver">2026.12.14.7</b></p>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button type="button" class="btn btn-p" onclick="gsDownloadMyBackup()">⬇ Download my backup (JSON)</button>
           <button type="button" class="btn btn-s" onclick="gsCheckUpdate(true)">🔄 Check for update</button>
@@ -37064,122 +37064,39 @@ window.quickAddProjectClient = function(){
     };
   }
 
-  window.gsDoSignup = async function(){
-    msg('Creating account…', true);
+  window.gsDoSignup = function(){ return gsEnter(true); };
+  window.gsDoLogin = function(){ return gsEnter(false); };
+  async function gsEnter(isNew){
+    function val(id){ var e=document.getElementById(id); return e?e.value:''; }
+    var p=isNew?'gs-su-':'gs-login-';
+    var email=val(p+'email').trim().toLowerCase(), pass=val(p+'pass'), name=val('gs-su-name').trim();
+    if(!email||pass.length<6){ msg('Email आणि किमान 6 अक्षरांचा password द्या'); return; }
+    var box=document.getElementById('gs-su-import'), doImport=isNew&&box&&box.checked;
+    var imported=doImport?JSON.parse(JSON.stringify(currentAppPayload())):null;
+    msg('थांबा…', true);
     try{
-      var name=(document.getElementById('gs-su-name')||{}).value||'';
-      var email=(document.getElementById('gs-su-email')||{}).value||'';
-      var pass=(document.getElementById('gs-su-pass')||{}).value||'';
-      var doImport=document.getElementById('gs-su-import')?document.getElementById('gs-su-import').checked:false;
-      email=String(email).trim().toLowerCase();
-      if(!email || email.indexOf('@')<0){ msg('Valid email required'); return; }
-      if(String(pass).length<6){ msg('Password min 6 characters'); return; }
-
-      var key=emailKey(email);
-      var accounts = loadLocalAccounts();
-      var cloud = await fetchAccountsCloud();
-      if(cloud && typeof cloud==='object'){
-        Object.keys(cloud).forEach(function(k){ accounts[k]=cloud[k]; });
+      var au=await gsAuthCall(isNew?'signUp':'signInWithPassword',{email:email,password:pass,returnSecureToken:true});
+      gsSaveToken(au);
+      var recUrl=GS_DB_URL+'/gsAccounts/'+au.localId+'.json';
+      var res=await fetch(recUrl); if(!res.ok) throw new Error('Database rules तपासा ('+res.status+')');
+      var rec=await res.json();
+      if(!rec){
+        var w=await fetch(recUrl,{method:'PUT',body:JSON.stringify({email:email,name:name||email.split('@')[0],plan:'trial',createdAt:{'.sv':'timestamp'}})});
+        if(!w.ok) throw new Error('Account save झाले नाही ('+w.status+')');
+        rec=await (await fetch(recUrl)).json();
       }
-      if(accounts[key]){ msg('Account already exists — please Login'); return; }
-
-      var salt=randomSalt();
-      var passHash=await hashPass(pass, salt);
-      var uid=uidFromEmail(email)+'_'+Date.now().toString(36).slice(-4);
-      var trialEnds=new Date(); trialEnds.setDate(trialEnds.getDate()+7);
-
-      var profile={
-        uid:uid,
-        email:email,
-        name:String(name||'').trim()||email.split('@')[0],
-        passHash:passHash,
-        salt:salt,
-        createdAt:new Date().toISOString(),
-        trialEndsAt: trialEnds.toISOString(),
-        validUntil: trialEnds.toISOString(),
-        plan: 'trial'
-      };
-      accounts[key]=profile;
-      saveLocalAccounts(accounts);
-      await saveAccountsCloud(accounts);
-
-      var payload;
-      if(doImport){
-        payload=currentAppPayload();
-      } else {
-        payload={
-          db:{contacts:[],projects:[],payments:[],activities:[],expenses:[]},
-          officeInfo:{
-            name: profile.name,
-            arch: profile.name,
-            phone:'',
-            addr:'',
-            email: email
-          },
-          savedAt:new Date().toISOString()
-        };
-      }
-      // stamp office
-      if(payload.officeInfo){
-        if(!payload.officeInfo.email) payload.officeInfo.email=email;
-        if(name){ payload.officeInfo.arch=name; if(!payload.officeInfo.name||payload.officeInfo.name==='Greenhouse Studio') payload.officeInfo.name=name; }
-      }
-      await writeTenantPayload(uid, payload);
-
-      setSession({uid:uid, email:email, name:profile.name, plan:profile.plan, validUntil:profile.validUntil, trialEndsAt:profile.trialEndsAt});
-      applyTenantToApp(payload);
-      showAuth(false);
-      updateAuthChrome();
-      msg('');
-      if(typeof showOk==='function') showOk('Account created · data is separate for your login');
-      else alert('Account created');
-    }catch(e){
-      console.error(e);
-      msg('Signup failed: '+(e.message||e));
-    }
-  };
-
-  window.gsDoLogin = async function(){
-    msg('Logging in…', true);
-    try{
-      var email=(document.getElementById('gs-login-email')||{}).value||'';
-      var pass=(document.getElementById('gs-login-pass')||{}).value||'';
-      email=String(email).trim().toLowerCase();
-      if(!email||!pass){ msg('Email & password required'); return; }
-
-      var key=emailKey(email);
-      var accounts=loadLocalAccounts();
-      var cloud=await fetchAccountsCloud();
-      if(cloud && cloud[key]) accounts[key]=cloud[key];
-      // also merge all cloud into local cache
-      if(cloud){ Object.keys(cloud).forEach(function(k){ if(!accounts[k]) accounts[k]=cloud[k]; }); saveLocalAccounts(accounts); }
-
-      var profile=accounts[key];
-      if(!profile){ msg('No account found — Sign up first'); return; }
-      var hash=await hashPass(pass, profile.salt||'');
-      if(hash!==profile.passHash){ msg('Wrong password'); return; }
-
-      setSession({
-        uid:profile.uid,
-        email:profile.email,
-        name:profile.name,
-        plan:profile.plan||'trial',
-        validUntil:profile.validUntil||profile.trialEndsAt,
-        trialEndsAt:profile.trialEndsAt
-      });
-
-      var payload=await readTenantPayload(profile.uid);
-      if(payload) applyTenantToApp(payload);
-      showAuth(false);
-      updateAuthChrome();
-      msg('');
-      if(typeof showOk==='function') showOk('Logged in as '+profile.email);
-    }catch(e){
-      console.error(e);
-      msg('Login failed: '+(e.message||e));
-    }
-  };
-
+      var until=rec.validUntil||new Date(rec.createdAt+7*864e5).toISOString();
+      setSession({uid:au.localId,email:email,name:rec.name,plan:rec.plan,validUntil:until,trialEndsAt:until});
+      var payload=await readTenantPayload(au.localId);
+      if(!payload){
+        payload=imported||{db:{contacts:[],projects:[],payments:[]},officeInfo:{arch:rec.name,email:email}};
+        applyTenantToApp(payload);
+        await writeTenantPayload(au.localId,payload);
+      } else applyTenantToApp(payload);
+      showAuth(false); updateAuthChrome(); msg('');
+      if(window.gsCheckLicence) gsCheckLicence();
+    }catch(e){ console.error(e); msg(e.message||String(e)); }
+  }
   window.gsLogout = function(){
     // save current tenant first
     try{
@@ -37558,7 +37475,7 @@ window.quickAddProjectClient = function(){
 
 <script>
 /* Phase 6: version, backup, fresh load */
-var APP_VERSION='2026.12.14.6';
+var APP_VERSION='2026.12.14.7';
 function gsDownloadMyBackup(){
   var s=window.gsSession||{};
   var data={db:db,officeInfo:officeInfo,exportedAt:new Date().toISOString(),version:'2.0',appVersion:APP_VERSION};
@@ -37595,8 +37512,39 @@ document.addEventListener('visibilitychange',function(){ if(!document.hidden) gs
 </script>
 <script>
 /* Phase 7 */
-var GS_DB_URL=''; /* तुमचा Firebase URL: नवीन device वर login साठी */
+var GS_DB_URL='https://greenhouse-payment-app-default-rtdb.asia-southeast1.firebasedatabase.app'; /* तुमचा Firebase URL: नवीन device वर login साठी */
 if(GS_DB_URL && !localStorage.getItem('gs_fb_url')) localStorage.setItem('gs_fb_url',GS_DB_URL);
+var GS_API_KEY='AIzaSyAMXzovVd-d9vLGyCE65mnAi_xPwqn0pRE';
+function gsTok(){ try{return JSON.parse(localStorage.getItem('gs_fbauth'));}catch(e){return null;} }
+function gsSaveToken(a){ localStorage.setItem('gs_fbauth',JSON.stringify({id:a.idToken||a.id_token,rt:a.refreshToken||a.refresh_token,exp:Date.now()+3500000})); }
+var gsRawFetch=window.fetch.bind(window);
+async function gsAuthCall(method,body){
+  var r=await gsRawFetch('https://identitytoolkit.googleapis.com/v1/accounts:'+method+'?key='+GS_API_KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  var j=await r.json(); if(r.ok) return j;
+  var c=(j.error&&j.error.message)||'';
+  var m={EMAIL_EXISTS:'हा email आधीच आहे. Login करा.',INVALID_LOGIN_CREDENTIALS:'Email किंवा password चुकीचा',OPERATION_NOT_ALLOWED:'Firebase मध्ये Email/Password enable करा'};
+  throw new Error(m[c]||c||'Auth error');
+}
+window.fetch=async function(url,opt){
+  var t=gsTok();
+  if(t&&typeof url==='string'&&url.indexOf(GS_DB_URL)===0){
+    if(Date.now()>t.exp){
+      var r=await gsRawFetch('https://securetoken.googleapis.com/v1/token?key='+GS_API_KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(t.rt)});
+      if(r.ok){ gsSaveToken(await r.json()); t=gsTok(); }
+    }
+    url+=(url.indexOf('?')<0?'?':'&')+'auth='+t.id;
+  }
+  return gsRawFetch(url,opt);
+};
+async function gsForgot(){
+  var e=(document.getElementById('gs-login-email')||{}).value;
+  if(!e){ alert('आधी email टाका'); return; }
+  try{ await gsAuthCall('sendOobCode',{requestType:'PASSWORD_RESET',email:e.trim()}); alert('Password reset email पाठवला (Spam folder पण पाहा).'); }catch(x){ alert(x.message); }
+}
+if(!gsTok()) localStorage.removeItem('gs_session_v1');
+localStorage.setItem('gs_fb_url',GS_DB_URL);
+(function(){ var p=document.getElementById('gs-login-pass'); if(!p) return; var b=document.createElement('button'); b.type='button'; b.textContent='Forgot password?'; b.onclick=gsForgot; b.style.cssText='background:none;border:0;color:#e8c56a;cursor:pointer;margin:0 0 10px'; p.insertAdjacentElement('afterend',b); })();
+window.addEventListener('DOMContentLoaded',function(){ var o=window.gsLogout; window.gsLogout=function(){ var was=localStorage.getItem('gs_fbauth'); o(); setTimeout(function(){ if(localStorage.getItem('gs_fbauth')===was) localStorage.removeItem('gs_fbauth'); },4000); }; });
 var GS_OWNER={whatsapp:'',email:'vijayedke@gmail.com'}; /* तुमचा नंबर (91XXXXXXXXXX) आणि email */
 function gsSess(){ try{return window.gsSession||JSON.parse(localStorage.getItem('gs_session_v1'))||null;}catch(e){return null;} }
 function gsBrand(){
