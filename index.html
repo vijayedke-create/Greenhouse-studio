@@ -4250,6 +4250,19 @@ header,.topbar{position:relative;z-index:15}
   </div>
 </div>
 
+
+<!-- Phase 3: Licence / trial lock -->
+<div id="gs-licence-lock" style="display:none;position:fixed;inset:0;z-index:100001;background:rgba(10,14,12,.92);color:#f5f2eb;font-family:system-ui,sans-serif;align-items:center;justify-content:center;padding:24px">
+  <div style="max-width:420px;width:100%;background:#1a221e;border:1px solid rgba(232,197,106,.35);border-radius:16px;padding:28px 24px;text-align:center">
+    <div style="font-size:28px;margin-bottom:8px">🔒</div>
+    <div style="font-size:18px;font-weight:800;color:#e8c56a;margin-bottom:8px">Subscription / Trial ended</div>
+    <p id="gs-lock-msg" style="font-size:13px;color:#b8c0ba;line-height:1.55;margin:0 0 16px">तुमची validity संपली आहे. Data safe आहे — renew केल्यावर पुन्हा full access मिळेल.</p>
+    <div id="gs-lock-meta" style="font-size:12px;color:#8a938c;margin-bottom:18px"></div>
+    <button type="button" onclick="gsLogout()" style="width:100%;padding:12px;border-radius:9px;border:1px solid rgba(255,255,255,.15);background:transparent;color:#ddd;font-weight:700;cursor:pointer;margin-bottom:8px">Logout</button>
+    <button type="button" onclick="gsShowRenewInfo()" style="width:100%;padding:12px;border-radius:9px;border:none;background:#e8c56a;color:#1a1a1a;font-weight:800;cursor:pointer">Renew / Contact</button>
+    <p style="font-size:11px;color:#6a736e;margin:14px 0 0;line-height:1.4">Phase 4 मध्ये Razorpay online payment जोडले जाईल. आत्ता renew साठी admin / owner शी संपर्क करा.</p>
+  </div>
+</div>
 <div id="app-shell" style="display:flex;width:100%;height:100%;overflow:hidden">
 <div id="mob-bg" class="mob-bg" onclick="closeSidebar()"></div>
 
@@ -4975,7 +4988,18 @@ header,.topbar{position:relative;z-index:15}
           <div class="fg"><label>Phone</label><input class="fi" id="s-phone" placeholder="9XXXXXXXXX"></div>
           <div class="fg"><label>Email</label><input class="fi" id="s-email" placeholder="office@email.com"></div>
         </div>
-        <button class="btn btn-gold" onclick="saveOfficeInfo()" style="margin-top:4px">Save Office Info</button>
+        <div class="form-row c2">
+          <div class="fg"><label>WhatsApp</label><input class="fi" id="s-whatsapp" placeholder="Same as phone / 9XXXXXXXXX"></div>
+          <div class="fg"><label>Licence / CoA / State Reg. No.</label><input class="fi" id="s-license" placeholder="STATE/R/… / CoA-…"></div>
+        </div>
+        <div class="form-row c2">
+          <div class="fg"><label>Tagline (PDFs)</label><input class="fi" id="s-tagline" placeholder="Architecture · Interiors · Permissions"></div>
+          <div class="fg"><label>GSTIN (optional)</label><input class="fi" id="s-gstin" placeholder="27XXXXXXXXXXX"></div>
+        </div>
+        <div class="card" style="padding:10px 12px;margin:10px 0;border-left:3px solid var(--gold);font-size:12px;color:var(--mut);line-height:1.45">
+          <b style="color:var(--ink)">Phase 2 — Your branding:</b> Logo, name, address, phone, signature are saved to <b>your login account</b> (cloud). Other engineers see only their own office details on PDFs.
+        </div>
+        <button class="btn btn-gold" onclick="saveOfficeInfo()" style="margin-top:4px">💾 Save Office Branding</button>
       </div>
 
       <!-- ── ROLES & PINS (Settings only) ── -->
@@ -9731,6 +9755,16 @@ function renderSettings(){
   sv('s-office-addr',officeInfo.addr||'');
   sv('s-phone',officeInfo.phone||'');
   sv('s-email',officeInfo.email||'');
+  sv('s-whatsapp',officeInfo.whatsapp||officeInfo.phone||'');
+  sv('s-license',officeInfo.license||officeInfo.licence||'');
+  sv('s-tagline',officeInfo.tagline||'');
+  sv('s-gstin',officeInfo.gstin||'');
+  try{
+    var lp=document.getElementById('logo-preview-img');
+    if(lp && officeInfo.logo) lp.src=officeInfo.logo;
+    var sp=document.getElementById('set-sign-preview');
+    if(sp && officeInfo.signature) sp.innerHTML='<img src="'+officeInfo.signature+'" style="max-width:100%;max-height:52px;object-fit:contain">';
+  }catch(e){}
   st('last-saved',localStorage.getItem('gs_saved')||'—');
   st('data-counts',`${(db.contacts||[]).length} contacts, ${(db.projects||[]).length} projects, ${(db.payments||[]).length} payments`);
   if(!officeInfo.roles) officeInfo.roles={admin:'1111',engineer:'2222',staff:'3333'};
@@ -9838,15 +9872,45 @@ window.resetRolePermissions=function(){
 };
 
 function saveOfficeInfo(){
-  officeInfo=Object.assign({},officeInfo,{
-    name:document.getElementById('s-office-name').value.trim()||'Greenhouse Studio',
-    arch:document.getElementById('s-arch-name').value.trim()||'Vijay Edke',
-    addr:document.getElementById('s-office-addr').value.trim()||'497, Sakhar Peth, Solapur',
-    phone:document.getElementById('s-phone').value.trim(),
-    email:document.getElementById('s-email').value.trim(),
-  });
-  saveAll();
-  alert('Office info saved!');
+  try{
+    if(typeof officeInfo==='undefined'||!officeInfo) window.officeInfo={};
+    function gv(id){ var e=document.getElementById(id); return e?String(e.value||'').trim():''; }
+    officeInfo=Object.assign({},officeInfo,{
+      name: gv('s-office-name')||officeInfo.name||'My Architecture Studio',
+      arch: gv('s-arch-name')||officeInfo.arch||'',
+      addr: gv('s-office-addr')||officeInfo.addr||'',
+      phone: gv('s-phone'),
+      email: gv('s-email'),
+      whatsapp: gv('s-whatsapp')||gv('s-phone'),
+      license: gv('s-license'),
+      licence: gv('s-license'),
+      tagline: gv('s-tagline')||officeInfo.tagline||'Architecture · Interiors · Permissions',
+      gstin: gv('s-gstin')
+    });
+    // keep logo & signature if already set
+    try{
+      var prev=document.getElementById('logo-preview-img');
+      if(prev && prev.src && prev.src.indexOf('data:')===0) officeInfo.logo=prev.src;
+    }catch(e){}
+    if(typeof saveAll==='function') saveAll();
+    // also push tenant immediately for multi-user
+    try{
+      if(window.gsSession && gsSession.uid && typeof currentAppPayload==='function'){ /* optional */ }
+      if(window.gsSession && gsSession.uid){
+        var payload={db:db, officeInfo:officeInfo, savedAt:new Date().toISOString()};
+        try{ localStorage.setItem('gs_tenant_v1_'+gsSession.uid, JSON.stringify(payload)); }catch(e){}
+      }
+    }catch(e){}
+    // refresh sidebar name/logo
+    try{
+      var sideImg=document.querySelector('.logo-badge img, .sidebar img.logo, #side-logo');
+      if(sideImg && officeInfo.logo) sideImg.src=officeInfo.logo;
+      var nm=document.querySelector('.logo-text, .brand-name, .sidebar .studio-name');
+      if(nm && officeInfo.name) nm.textContent=officeInfo.name;
+    }catch(e){}
+    if(typeof showOk==='function') showOk('Office branding saved · your account only');
+    else alert('Office branding saved!');
+  }catch(e){ alert('Save failed: '+(e.message||e)); }
 }
 
 // ════════════════════════════════════════════════
@@ -20517,9 +20581,20 @@ function initSigPad(){
 function clearSig(){if(sigCtx){const c=document.getElementById('sig-canvas');sigCtx.clearRect(0,0,c.width,c.height);document.getElementById('saved-sig-info').textContent='';}}
 function saveSig(){
   const canvas=document.getElementById('sig-canvas');
-  localStorage.setItem('gs_signature',canvas.toDataURL('image/png'));
-  document.getElementById('saved-sig-info').textContent='✓ Signature saved! Will appear in all PDFs.';
-  alert('Signature saved!');
+  if(!canvas){ alert('Signature pad not found'); return; }
+  const data=canvas.toDataURL('image/png');
+  try{ localStorage.setItem('gs_signature',data); localStorage.setItem('gs_auth_signature',data); }catch(e){}
+  try{
+    if(typeof officeInfo==='undefined'||!officeInfo) window.officeInfo={};
+    officeInfo.signature=data;
+    if(typeof saveAll==='function') saveAll();
+  }catch(e){}
+  var info=document.getElementById('saved-sig-info');
+  if(info) info.textContent='✓ Signature saved to your account · PDFs / receipts';
+  var sp=document.getElementById('set-sign-preview');
+  if(sp) sp.innerHTML='<img src="'+data+'" style="max-width:100%;max-height:52px;object-fit:contain">';
+  if(typeof showOk==='function') showOk('Signature saved');
+  else alert('Signature saved!');
 }
 
 // ════════════════════════════════════════════════
@@ -37214,6 +37289,283 @@ window.quickAddProjectClient = function(){
     if(su && su.style.display!=='none') gsDoSignup();
     else gsDoLogin();
   });
+})();
+</script>
+
+
+<script>
+/* Phase 2 — Office branding helpers (per logged-in user) */
+(function(){
+  window.gsFillOfficeForm = function(){
+    try{
+      if(typeof officeInfo==='undefined'||!officeInfo) return;
+      function sv(id,val){ var e=document.getElementById(id); if(e) e.value=val||''; }
+      sv('s-office-name', officeInfo.name);
+      sv('s-arch-name', officeInfo.arch);
+      sv('s-office-addr', officeInfo.addr);
+      sv('s-phone', officeInfo.phone);
+      sv('s-email', officeInfo.email);
+      sv('s-whatsapp', officeInfo.whatsapp||officeInfo.phone);
+      sv('s-license', officeInfo.license||officeInfo.licence);
+      sv('s-tagline', officeInfo.tagline);
+      sv('s-gstin', officeInfo.gstin);
+      var lp=document.getElementById('logo-preview-img');
+      if(lp && officeInfo.logo) lp.src=officeInfo.logo;
+      var sp=document.getElementById('set-sign-preview');
+      if(sp && officeInfo.signature){
+        sp.innerHTML='<img src="'+officeInfo.signature+'" alt="sign" style="max-width:100%;max-height:52px;object-fit:contain">';
+      }
+    }catch(e){ console.warn(e); }
+  };
+
+  // Hook settings view
+  var _sv=window.switchView;
+  if(typeof _sv==='function' && !_sv._brandHook){
+    window.switchView=function(v){
+      var r=_sv.apply(this, arguments);
+      if(v==='settings') setTimeout(function(){ gsFillOfficeForm(); }, 80);
+      return r;
+    };
+    window.switchView._brandHook=true;
+  }
+
+  // After auth boot, fill if settings already in DOM
+  var _boot=window.gsAuthBoot;
+  if(typeof _boot==='function' && !_boot._brand){
+    window.gsAuthBoot=async function(){
+      var r=await _boot.apply(this, arguments);
+      setTimeout(function(){ gsFillOfficeForm(); }, 400);
+      return r;
+    };
+    window.gsAuthBoot._brand=true;
+  }
+
+  // Ensure getOfficeSignature helper for PDFs
+  if(typeof window.getOfficeSignature!=='function'){
+    window.getOfficeSignature=function(){
+      try{
+        if(typeof officeInfo!=='undefined' && officeInfo && officeInfo.signature) return officeInfo.signature;
+        return localStorage.getItem('gs_auth_signature')||localStorage.getItem('gs_signature')||'';
+      }catch(e){ return ''; }
+    };
+  }
+})();
+</script>
+
+
+<script>
+/* ═══════════════════════════════════════════════════
+   PHASE 3 — Trial 7 days + validity lock
+═══════════════════════════════════════════════════ */
+(function(){
+  function session(){
+    try{
+      if(window.gsSession && gsSession.uid) return gsSession;
+      return JSON.parse(localStorage.getItem('gs_session_v1')||'null');
+    }catch(e){ return null; }
+  }
+
+  function endDate(s){
+    if(!s) return null;
+    var d=s.validUntil||s.trialEndsAt||null;
+    if(!d) return null;
+    var t=new Date(d).getTime();
+    return isNaN(t)?null:t;
+  }
+
+  window.gsLicenceDaysLeft = function(){
+    var s=session();
+    var end=endDate(s);
+    if(end==null) return null; // no limit (legacy)
+    var ms=end-Date.now();
+    return Math.ceil(ms/86400000);
+  };
+
+  window.gsIsLicenceValid = function(){
+    var s=session();
+    if(!s||!s.uid) return false;
+    var end=endDate(s);
+    // If no dates (old session), grant 7 days from now once
+    if(end==null){
+      try{
+        var until=new Date(); until.setDate(until.getDate()+7);
+        s.validUntil=until.toISOString();
+        s.trialEndsAt=s.trialEndsAt||until.toISOString();
+        s.plan=s.plan||'trial';
+        window.gsSession=s;
+        localStorage.setItem('gs_session_v1', JSON.stringify(s));
+        gsPersistAccountDates(s);
+      }catch(e){}
+      return true;
+    }
+    return Date.now() <= end + 6*3600*1000; // 6h grace
+  };
+
+  function gsPersistAccountDates(s){
+    try{
+      var key=String(s.email||'').trim().toLowerCase().replace(/[^a-z0-9@._+-]/g,'').replace(/\./g,',');
+      var raw=localStorage.getItem('gs_accounts_v1');
+      var accounts=raw?JSON.parse(raw):{};
+      if(accounts[key]){
+        accounts[key].validUntil=s.validUntil;
+        accounts[key].trialEndsAt=s.trialEndsAt||s.validUntil;
+        accounts[key].plan=s.plan||accounts[key].plan;
+        localStorage.setItem('gs_accounts_v1', JSON.stringify(accounts));
+      }
+    }catch(e){}
+  }
+
+  window.gsShowLicenceLock = function(show){
+    var el=document.getElementById('gs-licence-lock');
+    if(!el) return;
+    el.style.display = show ? 'flex' : 'none';
+    if(show){
+      var s=session();
+      var meta=document.getElementById('gs-lock-meta');
+      var msg=document.getElementById('gs-lock-msg');
+      if(meta){
+        var bits=[];
+        if(s&&s.email) bits.push(s.email);
+        if(s&&s.plan) bits.push('Plan: '+s.plan);
+        if(s&&(s.validUntil||s.trialEndsAt)){
+          bits.push('Ended: '+new Date(s.validUntil||s.trialEndsAt).toLocaleDateString('en-IN'));
+        }
+        meta.textContent=bits.join(' · ');
+      }
+      if(msg) msg.textContent='तुमची validity संपली आहे. Projects / contacts cloud वर safe आहेत. Renew केल्याशिवाय edit/save बंद.';
+    }
+  };
+
+  window.gsCheckLicence = function(){
+    var s=session();
+    if(!s||!s.uid){
+      gsShowLicenceLock(false);
+      return true;
+    }
+    var ok=gsIsLicenceValid();
+    gsShowLicenceLock(!ok);
+    gsUpdateTrialBanner();
+    return ok;
+  };
+
+  window.gsShowRenewInfo = function(){
+    var s=session();
+    var days=gsLicenceDaysLeft();
+    alert(
+      'Renew Greenhouse Studio access\n\n'+
+      'Account: '+(s&&s.email||'—')+'\n'+
+      'Plan: '+(s&&s.plan||'trial')+'\n'+
+      'Valid until: '+(s&&(s.validUntil||s.trialEndsAt)?new Date(s.validUntil||s.trialEndsAt).toLocaleString('en-IN'):'—')+'\n\n'+
+      'Phase 4: Online payment (Monthly / Yearly / 3-Year).\n'+
+      'आत्ता: Owner / admin ला WhatsApp / call करा — validity extend करतील.\n\n'+
+      'Owner tip: Browser console → gsExtendLicence(30)  // 30 days'
+    );
+  };
+
+  /** Owner/dev: extend current user by N days */
+  window.gsExtendLicence = function(days){
+    days=parseInt(days,10)||30;
+    var s=session();
+    if(!s||!s.uid){ alert('Login first'); return; }
+    var base=endDate(s);
+    var from=base && base>Date.now()? base : Date.now();
+    var until=new Date(from);
+    until.setDate(until.getDate()+days);
+    s.validUntil=until.toISOString();
+    s.plan = (s.plan==='trial') ? 'extended' : (s.plan||'extended');
+    window.gsSession=s;
+    try{ localStorage.setItem('gs_session_v1', JSON.stringify(s)); }catch(e){}
+    gsPersistAccountDates(s);
+    gsShowLicenceLock(false);
+    gsUpdateTrialBanner();
+    if(typeof showOk==='function') showOk('Extended by '+days+' days → '+until.toLocaleDateString('en-IN'));
+    else alert('Extended until '+until.toLocaleString('en-IN'));
+  };
+
+  window.gsUpdateTrialBanner = function(){
+    var host=document.getElementById('gs-trial-banner');
+    if(!host){
+      host=document.createElement('div');
+      host.id='gs-trial-banner';
+      host.style.cssText='display:none;padding:8px 14px;font-size:12px;font-weight:600;border-bottom:1px solid var(--bdr);background:rgba(197,160,75,.12);color:var(--ink)';
+      var main=document.querySelector('.main, #main, .content, #content-area');
+      var shell=document.getElementById('app-shell');
+      if(main && main.parentNode) main.parentNode.insertBefore(host, main);
+      else if(shell) shell.insertBefore(host, shell.firstChild);
+      else document.body.appendChild(host);
+    }
+    var s=session();
+    if(!s||!s.uid){ host.style.display='none'; return; }
+    var days=gsLicenceDaysLeft();
+    if(days==null){ host.style.display='none'; return; }
+    if(days<0){
+      host.style.display='block';
+      host.style.background='rgba(180,60,60,.15)';
+      host.innerHTML='🔒 Validity ended · data safe · <a href="#" onclick="gsShowRenewInfo();return false" style="color:var(--gold)">Renew info</a>';
+      return;
+    }
+    host.style.display='block';
+    if(days<=3){
+      host.style.background='rgba(180,100,40,.18)';
+      host.innerHTML='⚠️ '+(s.plan==='trial'?'Trial':'Plan')+' ends in <b>'+days+'</b> day(s) · <a href="#" onclick="gsShowRenewInfo();return false" style="color:var(--gold)">Renew</a>';
+    } else {
+      host.style.background='rgba(197,160,75,.12)';
+      host.innerHTML='🗓️ '+(s.plan==='trial'?'Trial':'Plan')+': <b>'+days+'</b> day(s) left · until '+new Date(s.validUntil||s.trialEndsAt).toLocaleDateString('en-IN');
+    }
+  };
+
+  // Block save when expired (soft lock)
+  var _saveAll=window.saveAll;
+  if(typeof _saveAll==='function' && !_saveAll._licLock){
+    window.saveAll=function(){
+      if(session() && session().uid && !gsIsLicenceValid()){
+        gsShowLicenceLock(true);
+        if(typeof showErr==='function') showErr('Validity ended — renew to save');
+        else alert('Validity ended — renew to save changes');
+        return;
+      }
+      return _saveAll.apply(this, arguments);
+    };
+    window.saveAll._licLock=true;
+  }
+
+  // After auth boot
+  var _boot=window.gsAuthBoot;
+  if(typeof _boot==='function' && !_boot._lic){
+    window.gsAuthBoot=async function(){
+      var r=await _boot.apply(this, arguments);
+      setTimeout(function(){ gsCheckLicence(); }, 300);
+      return r;
+    };
+    window.gsAuthBoot._lic=true;
+  } else {
+    setTimeout(function(){ try{ gsCheckLicence(); }catch(e){} }, 800);
+  }
+
+  // Periodic check every 5 min
+  setInterval(function(){ try{ gsCheckLicence(); }catch(e){} }, 300000);
+
+  // User bar days
+  var _chrome=window.updateAuthChrome;
+  // updateAuthChrome is inside IIFE - patch via interval on #gs-user-bar
+  setInterval(function(){
+    try{
+      var bar=document.getElementById('gs-user-bar');
+      var s=session();
+      if(!bar||!s) return;
+      var days=gsLicenceDaysLeft();
+      var line=bar.querySelector('.gs-lic-line');
+      if(!line){
+        line=document.createElement('div');
+        line.className='gs-lic-line';
+        line.style.cssText='font-size:10px;opacity:.9';
+        bar.insertBefore(line, bar.lastChild);
+      }
+      if(days==null) line.textContent='';
+      else if(days<0) line.textContent='🔒 Expired';
+      else line.textContent=(s.plan||'trial')+': '+days+'d left';
+    }catch(e){}
+  }, 4000);
 })();
 </script>
 
