@@ -4209,6 +4209,47 @@ header,.topbar{position:relative;z-index:15}
 </div>
 
 
+
+<!-- ══ GS Auth — Phase 1 multi-user ══ -->
+<div id="gs-auth-screen" style="display:none;position:fixed;inset:0;z-index:100000;background:#121816;color:#f5f2eb;font-family:system-ui,sans-serif;overflow:auto">
+  <div style="min-height:100%;display:flex;align-items:center;justify-content:center;padding:28px 16px">
+    <div style="width:100%;max-width:400px">
+      <div style="text-align:center;margin-bottom:22px">
+        <div style="font-size:22px;font-weight:800;letter-spacing:.02em;color:#e8c56a">Greenhouse Studio</div>
+        <div style="font-size:12px;color:#9aa39c;margin-top:6px">Architecture office · Multi-user cloud</div>
+      </div>
+      <div style="background:rgba(255,255,255,.04);border:1px solid rgba(232,197,106,.25);border-radius:14px;padding:22px 20px">
+        <div style="display:flex;gap:8px;margin-bottom:16px">
+          <button type="button" id="gs-auth-tab-login" onclick="gsAuthTab('login')" style="flex:1;padding:10px;border-radius:8px;border:none;background:#e8c56a;color:#1a1a1a;font-weight:700;cursor:pointer">Login</button>
+          <button type="button" id="gs-auth-tab-signup" onclick="gsAuthTab('signup')" style="flex:1;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,.15);background:transparent;color:#ddd;font-weight:600;cursor:pointer">Sign up</button>
+        </div>
+        <div id="gs-auth-login-pane">
+          <label style="font-size:11px;color:#9aa39c">Email</label>
+          <input id="gs-login-email" type="email" autocomplete="username" placeholder="you@email.com" style="width:100%;margin:4px 0 12px;padding:11px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:#0e1210;color:#fff;box-sizing:border-box">
+          <label style="font-size:11px;color:#9aa39c">Password</label>
+          <input id="gs-login-pass" type="password" autocomplete="current-password" placeholder="••••••••" style="width:100%;margin:4px 0 16px;padding:11px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:#0e1210;color:#fff;box-sizing:border-box">
+          <button type="button" onclick="gsDoLogin()" style="width:100%;padding:12px;border:none;border-radius:9px;background:#e8c56a;color:#1a1a1a;font-weight:800;cursor:pointer">Login →</button>
+        </div>
+        <div id="gs-auth-signup-pane" style="display:none">
+          <label style="font-size:11px;color:#9aa39c">Your name / Office</label>
+          <input id="gs-su-name" type="text" placeholder="Architect / Firm name" style="width:100%;margin:4px 0 12px;padding:11px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:#0e1210;color:#fff;box-sizing:border-box">
+          <label style="font-size:11px;color:#9aa39c">Email</label>
+          <input id="gs-su-email" type="email" autocomplete="email" placeholder="you@email.com" style="width:100%;margin:4px 0 12px;padding:11px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:#0e1210;color:#fff;box-sizing:border-box">
+          <label style="font-size:11px;color:#9aa39c">Password (min 6)</label>
+          <input id="gs-su-pass" type="password" autocomplete="new-password" placeholder="••••••••" style="width:100%;margin:4px 0 12px;padding:11px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:#0e1210;color:#fff;box-sizing:border-box">
+          <label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;color:#b8c0ba;margin-bottom:14px;cursor:pointer">
+            <input type="checkbox" id="gs-su-import" checked style="margin-top:3px">
+            <span>Import this browser’s existing Greenhouse data into my new account</span>
+          </label>
+          <button type="button" onclick="gsDoSignup()" style="width:100%;padding:12px;border:none;border-radius:9px;background:#e8c56a;color:#1a1a1a;font-weight:800;cursor:pointer">Create account (7-day trial prep)</button>
+        </div>
+        <p id="gs-auth-msg" style="font-size:12px;color:#e8a0a0;margin:12px 0 0;min-height:18px"></p>
+        <p style="font-size:11px;color:#6a736e;margin:14px 0 0;line-height:1.45">Phase 1: each engineer gets separate cloud data. Settings → Firebase URL must be set (owner) for multi-device sync.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="app-shell" style="display:flex;width:100%;height:100%;overflow:hidden">
 <div id="mob-bg" class="mob-bg" onclick="closeSidebar()"></div>
 
@@ -6689,7 +6730,17 @@ async function pollRemote(){
 function fbUrl(){
   var base=(fbDbUrl||'').replace(/\/+$/,'');
   if(!base) return '';
+  try{
+    if(window.gsSession && gsSession.uid){
+      return base+'/gsTenants/'+encodeURIComponent(String(gsSession.uid))+'.json';
+    }
+  }catch(e){}
   return base+'/greenhouseStudio.json';
+}
+function fbAccountsUrl(){
+  var base=(fbDbUrl||'').replace(/\/+$/,'');
+  if(!base) return '';
+  return base+'/gsAccounts.json';
 }
 async function syncFirebase(){
   if(!fbDbUrl)return;
@@ -36785,6 +36836,384 @@ window.quickAddProjectClient = function(){
     };
     window.switchView._isAgr=true;
   }
+})();
+</script>
+
+
+<script>
+/* ═══════════════════════════════════════════════════
+   PHASE 1 — Multi-user Login + per-user cloud/local data
+═══════════════════════════════════════════════════ */
+(function(){
+  var SESSION_KEY = 'gs_session_v1';
+  var LOCAL_USERS = 'gs_accounts_v1';
+  var LOCAL_TENANT_PREFIX = 'gs_tenant_v1_';
+
+  function msg(t, ok){
+    var el=document.getElementById('gs-auth-msg');
+    if(!el) return;
+    el.style.color = ok ? '#8fd4a8' : '#e8a0a0';
+    el.textContent = t||'';
+  }
+
+  window.gsAuthTab = function(which){
+    var login=document.getElementById('gs-auth-login-pane');
+    var su=document.getElementById('gs-auth-signup-pane');
+    var bL=document.getElementById('gs-auth-tab-login');
+    var bS=document.getElementById('gs-auth-tab-signup');
+    if(!login||!su) return;
+    var isLogin = which!=='signup';
+    login.style.display = isLogin ? 'block' : 'none';
+    su.style.display = isLogin ? 'none' : 'block';
+    if(bL){ bL.style.background=isLogin?'#e8c56a':'transparent'; bL.style.color=isLogin?'#1a1a1a':'#ddd'; bL.style.border=isLogin?'none':'1px solid rgba(255,255,255,.15)'; }
+    if(bS){ bS.style.background=!isLogin?'#e8c56a':'transparent'; bS.style.color=!isLogin?'#1a1a1a':'#ddd'; bS.style.border=!isLogin?'none':'1px solid rgba(255,255,255,.15)'; }
+    msg('');
+  };
+
+  function emailKey(email){
+    return String(email||'').trim().toLowerCase().replace(/[^a-z0-9@._+-]/g,'').replace(/\./g,',');
+  }
+
+  function uidFromEmail(email){
+    var e=String(email||'').trim().toLowerCase();
+    var h=0;
+    for(var i=0;i<e.length;i++){ h=((h<<5)-h)+e.charCodeAt(i); h|=0; }
+    return 'u'+Math.abs(h).toString(36)+'_'+e.length.toString(36);
+  }
+
+  async function hashPass(pass, salt){
+    var enc=new TextEncoder();
+    var data=enc.encode(String(salt)+'::'+String(pass));
+    var buf=await crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
+  }
+
+  function randomSalt(){
+    var a=new Uint8Array(8);
+    crypto.getRandomValues(a);
+    return Array.from(a).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
+  }
+
+  function loadLocalAccounts(){
+    try{ return JSON.parse(localStorage.getItem(LOCAL_USERS)||'{}')||{}; }catch(e){ return {}; }
+  }
+  function saveLocalAccounts(map){
+    try{ localStorage.setItem(LOCAL_USERS, JSON.stringify(map)); }catch(e){}
+  }
+
+  async function fetchAccountsCloud(){
+    if(!fbDbUrl || typeof fbAccountsUrl!=='function') return null;
+    var url=fbAccountsUrl();
+    if(!url) return null;
+    try{
+      var r=await fetch(url);
+      if(!r.ok) return null;
+      var data=await r.json();
+      return data||{};
+    }catch(e){ return null; }
+  }
+
+  async function saveAccountsCloud(map){
+    if(!fbDbUrl || typeof fbAccountsUrl!=='function') return false;
+    var url=fbAccountsUrl();
+    if(!url) return false;
+    try{
+      var r=await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(map)});
+      return r.ok;
+    }catch(e){ return false; }
+  }
+
+  function getSession(){
+    try{ return JSON.parse(localStorage.getItem(SESSION_KEY)||'null'); }catch(e){ return null; }
+  }
+  function setSession(s){
+    window.gsSession = s;
+    try{
+      if(s) localStorage.setItem(SESSION_KEY, JSON.stringify(s));
+      else localStorage.removeItem(SESSION_KEY);
+    }catch(e){}
+  }
+
+  function showAuth(show){
+    var sc=document.getElementById('gs-auth-screen');
+    var shell=document.getElementById('app-shell');
+    if(sc) sc.style.display = show ? 'block' : 'none';
+    if(shell) shell.style.display = show ? 'none' : 'flex';
+  }
+
+  async function writeTenantPayload(uid, payload){
+    // local always
+    try{ localStorage.setItem(LOCAL_TENANT_PREFIX+uid, JSON.stringify(payload)); }catch(e){}
+    if(fbDbUrl && typeof fbUrl==='function'){
+      try{
+        var url = (fbDbUrl||'').replace(/\/+$/,'')+'/gsTenants/'+encodeURIComponent(uid)+'.json';
+        await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      }catch(e){ console.warn('tenant cloud write', e); }
+    }
+  }
+
+  async function readTenantPayload(uid){
+    // prefer cloud if FB
+    if(fbDbUrl){
+      try{
+        var url=(fbDbUrl||'').replace(/\/+$/,'')+'/gsTenants/'+encodeURIComponent(uid)+'.json';
+        var r=await fetch(url);
+        if(r.ok){
+          var data=await r.json();
+          if(data && (data.db || data.officeInfo)) return data;
+        }
+      }catch(e){}
+    }
+    try{
+      var raw=localStorage.getItem(LOCAL_TENANT_PREFIX+uid);
+      if(raw) return JSON.parse(raw);
+    }catch(e){}
+    return null;
+  }
+
+  function applyTenantToApp(payload){
+    if(!payload) return;
+    try{
+      if(payload.db && typeof db!=='undefined'){
+        // merge carefully
+        var d=payload.db;
+        ['contacts','projects','payments','activities','expenses','estimates','siteVisits','gallery'].forEach(function(k){
+          if(d[k]) db[k]=d[k];
+        });
+        Object.keys(d).forEach(function(k){
+          if(db[k]===undefined) db[k]=d[k];
+          else if(Array.isArray(d[k])) db[k]=d[k];
+          else if(d[k] && typeof d[k]==='object' && !Array.isArray(d[k])) db[k]=d[k];
+        });
+      }
+      if(payload.officeInfo && typeof officeInfo!=='undefined'){
+        Object.keys(payload.officeInfo).forEach(function(k){ officeInfo[k]=payload.officeInfo[k]; });
+      }
+      try{ if(typeof saveLocal==='function') saveLocal(); }catch(e){}
+      try{
+        if(typeof refreshAll==='function') refreshAll();
+        else if(typeof renderDashboard==='function') renderDashboard();
+      }catch(e){}
+    }catch(e){ console.error(e); }
+  }
+
+  function currentAppPayload(){
+    return {
+      db: (typeof db!=='undefined'?db:{}),
+      officeInfo: (typeof officeInfo!=='undefined'?officeInfo:{}),
+      savedAt: new Date().toISOString()
+    };
+  }
+
+  window.gsDoSignup = async function(){
+    msg('Creating account…', true);
+    try{
+      var name=(document.getElementById('gs-su-name')||{}).value||'';
+      var email=(document.getElementById('gs-su-email')||{}).value||'';
+      var pass=(document.getElementById('gs-su-pass')||{}).value||'';
+      var doImport=document.getElementById('gs-su-import')?document.getElementById('gs-su-import').checked:false;
+      email=String(email).trim().toLowerCase();
+      if(!email || email.indexOf('@')<0){ msg('Valid email required'); return; }
+      if(String(pass).length<6){ msg('Password min 6 characters'); return; }
+
+      var key=emailKey(email);
+      var accounts = loadLocalAccounts();
+      var cloud = await fetchAccountsCloud();
+      if(cloud && typeof cloud==='object'){
+        Object.keys(cloud).forEach(function(k){ accounts[k]=cloud[k]; });
+      }
+      if(accounts[key]){ msg('Account already exists — please Login'); return; }
+
+      var salt=randomSalt();
+      var passHash=await hashPass(pass, salt);
+      var uid=uidFromEmail(email)+'_'+Date.now().toString(36).slice(-4);
+      var trialEnds=new Date(); trialEnds.setDate(trialEnds.getDate()+7);
+
+      var profile={
+        uid:uid,
+        email:email,
+        name:String(name||'').trim()||email.split('@')[0],
+        passHash:passHash,
+        salt:salt,
+        createdAt:new Date().toISOString(),
+        trialEndsAt: trialEnds.toISOString(),
+        validUntil: trialEnds.toISOString(),
+        plan: 'trial'
+      };
+      accounts[key]=profile;
+      saveLocalAccounts(accounts);
+      await saveAccountsCloud(accounts);
+
+      var payload;
+      if(doImport){
+        payload=currentAppPayload();
+      } else {
+        payload={
+          db:{contacts:[],projects:[],payments:[],activities:[],expenses:[]},
+          officeInfo:{
+            name: profile.name,
+            arch: profile.name,
+            phone:'',
+            addr:'',
+            email: email
+          },
+          savedAt:new Date().toISOString()
+        };
+      }
+      // stamp office
+      if(payload.officeInfo){
+        if(!payload.officeInfo.email) payload.officeInfo.email=email;
+        if(name){ payload.officeInfo.arch=name; if(!payload.officeInfo.name||payload.officeInfo.name==='Greenhouse Studio') payload.officeInfo.name=name; }
+      }
+      await writeTenantPayload(uid, payload);
+
+      setSession({uid:uid, email:email, name:profile.name, plan:profile.plan, validUntil:profile.validUntil, trialEndsAt:profile.trialEndsAt});
+      applyTenantToApp(payload);
+      showAuth(false);
+      updateAuthChrome();
+      msg('');
+      if(typeof showOk==='function') showOk('Account created · data is separate for your login');
+      else alert('Account created');
+    }catch(e){
+      console.error(e);
+      msg('Signup failed: '+(e.message||e));
+    }
+  };
+
+  window.gsDoLogin = async function(){
+    msg('Logging in…', true);
+    try{
+      var email=(document.getElementById('gs-login-email')||{}).value||'';
+      var pass=(document.getElementById('gs-login-pass')||{}).value||'';
+      email=String(email).trim().toLowerCase();
+      if(!email||!pass){ msg('Email & password required'); return; }
+
+      var key=emailKey(email);
+      var accounts=loadLocalAccounts();
+      var cloud=await fetchAccountsCloud();
+      if(cloud && cloud[key]) accounts[key]=cloud[key];
+      // also merge all cloud into local cache
+      if(cloud){ Object.keys(cloud).forEach(function(k){ if(!accounts[k]) accounts[k]=cloud[k]; }); saveLocalAccounts(accounts); }
+
+      var profile=accounts[key];
+      if(!profile){ msg('No account found — Sign up first'); return; }
+      var hash=await hashPass(pass, profile.salt||'');
+      if(hash!==profile.passHash){ msg('Wrong password'); return; }
+
+      setSession({
+        uid:profile.uid,
+        email:profile.email,
+        name:profile.name,
+        plan:profile.plan||'trial',
+        validUntil:profile.validUntil||profile.trialEndsAt,
+        trialEndsAt:profile.trialEndsAt
+      });
+
+      var payload=await readTenantPayload(profile.uid);
+      if(payload) applyTenantToApp(payload);
+      showAuth(false);
+      updateAuthChrome();
+      msg('');
+      if(typeof showOk==='function') showOk('Logged in as '+profile.email);
+    }catch(e){
+      console.error(e);
+      msg('Login failed: '+(e.message||e));
+    }
+  };
+
+  window.gsLogout = function(){
+    // save current tenant first
+    try{
+      if(window.gsSession && gsSession.uid){
+        writeTenantPayload(gsSession.uid, currentAppPayload());
+      }
+    }catch(e){}
+    setSession(null);
+    showAuth(true);
+    updateAuthChrome();
+    gsAuthTab('login');
+  };
+
+  function updateAuthChrome(){
+    var s=getSession();
+    window.gsSession=s;
+    // badge in sidebar if exists
+    var host=document.querySelector('.sidebar .user-card, #sidebar-user, .side-user');
+    var bar=document.getElementById('gs-user-bar');
+    if(!bar){
+      bar=document.createElement('div');
+      bar.id='gs-user-bar';
+      bar.style.cssText='padding:8px 12px;font-size:11px;color:var(--mut);border-top:1px solid var(--bdr);display:flex;flex-direction:column;gap:6px';
+      var side=document.querySelector('.sidebar, #sidebar, aside');
+      if(side) side.appendChild(bar);
+      else return;
+    }
+    if(!s){
+      bar.innerHTML='<span>Not logged in</span><button type="button" class="btn btn-s btn-sm" onclick="showAuth(true);gsAuthTab(\'login\')">Login</button>';
+      return;
+    }
+    bar.innerHTML=
+      '<div style="font-weight:700;color:var(--ink);font-size:12px">'+(s.name||s.email)+'</div>'+
+      '<div style="opacity:.8">'+s.email+' · '+(s.plan||'trial')+'</div>'+
+      '<button type="button" class="btn btn-s btn-sm" onclick="gsLogout()">Logout</button>';
+  }
+
+  // Wrap saveAll to always write tenant
+  var _saveAll = window.saveAll;
+  window.saveAll = function(){
+    var r;
+    try{ r = typeof _saveAll==='function' ? _saveAll.apply(this, arguments) : (typeof saveLocal==='function'?saveLocal():null); }catch(e){ console.error(e); }
+    try{
+      var s=getSession();
+      if(s && s.uid){
+        var payload=currentAppPayload();
+        try{ localStorage.setItem(LOCAL_TENANT_PREFIX+s.uid, JSON.stringify(payload)); }catch(e){}
+        // cloud via existing syncFirebase which uses fbUrl() tenant path
+      }
+    }catch(e){}
+    return r;
+  };
+
+  // Boot
+  window.gsAuthBoot = async function(){
+    // load fb url from settings/local if needed
+    try{
+      if(typeof fbDbUrl!=='undefined' && !fbDbUrl){
+        var stored=localStorage.getItem('fbDbUrl')||localStorage.getItem('gs_fb_url');
+        if(stored) fbDbUrl=stored;
+      }
+    }catch(e){}
+
+    var s=getSession();
+    window.gsSession=s;
+    if(!s || !s.uid){
+      showAuth(true);
+      updateAuthChrome();
+      return;
+    }
+    showAuth(false);
+    try{
+      var payload=await readTenantPayload(s.uid);
+      if(payload) applyTenantToApp(payload);
+    }catch(e){ console.warn(e); }
+    updateAuthChrome();
+  };
+
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded', function(){ setTimeout(gsAuthBoot, 200); });
+  } else {
+    setTimeout(gsAuthBoot, 200);
+  }
+
+  // Enter key on login
+  document.addEventListener('keydown', function(e){
+    if(e.key!=='Enter') return;
+    var sc=document.getElementById('gs-auth-screen');
+    if(!sc||sc.style.display==='none') return;
+    var su=document.getElementById('gs-auth-signup-pane');
+    if(su && su.style.display!=='none') gsDoSignup();
+    else gsDoLogin();
+  });
 })();
 </script>
 
