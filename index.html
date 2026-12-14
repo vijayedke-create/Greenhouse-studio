@@ -4255,6 +4255,7 @@ header,.topbar{position:relative;z-index:15}
     <button class="nav-btn" data-view="clientportal" style="color:var(--gold2);font-weight:700" onclick="openClientPortalMgr()"><span class="nav-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="2.5"/><circle cx="16" cy="9" r="2"/><path d="M3 19c.8-2.5 2.5-4 6-4s5 1.5 6 4"/><path d="M14 15c1.5-.6 2.8-.6 4.5.2 1.2.6 2 1.8 2.5 3.8"/></svg></span>Client Portal</button>
     <button class="nav-btn" data-view="udcpr" onclick="switchView('udcpr')"><span class="nav-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="16" rx="1"/><path d="M5 8h3M5 12h2M5 16h3M16 8h3M15 12h4M16 16h3"/></svg></span>UDCPR Q&A</button>
     <button class="nav-btn" data-view="agreement" onclick="switchView('agreement')"><span class="nav-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6V3z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h5"/><path d="M9 9h3"/></svg></span>Agreement</button>
+        <button class="nav-btn" data-view="intsupagr" onclick="switchView('intsupagr')"><span class="nav-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 9h18M9 21V9"/></svg></span>Int. Supervision Agr</button>
     
     <button class="nav-btn" data-view="timeline" onclick="switchView('timeline')"><span class="nav-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><circle cx="7" cy="12" r="2.5" fill="none"/><circle cx="12" cy="12" r="2.5"/><circle cx="17" cy="12" r="2.5"/></svg></span>Timeline</button>
     <button class="nav-btn" data-view="materials" onclick="switchView('materials')"><span class="nav-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16l9 5 9-5"/><path d="M3 12l9 5 9-5"/><path d="M3 8l9-5 9 5-9 5L3 8z"/></svg></span>Materials</button>
@@ -4780,7 +4781,7 @@ header,.topbar{position:relative;z-index:15}
         <h3>🖥 Public Client Presentation</h3>
         <p style="font-size:12px;color:var(--mut);margin-bottom:10px;line-height:1.6">
           TV / tablet वर client meeting साठी fullscreen portfolio. Sidebar दिसत नाही.
-          Link: <b style="color:var(--grn)">your-site.netlify.app/#present</b>
+          Link: <b style="color:var(--grn)">vijayedke-create.github.io/Greenhouse-studio/#present</b>
         </p>
         <button type="button" class="btn btn-gold" onclick="openPresentation()">▶ Start Presentation</button>
       </div>
@@ -5107,6 +5108,7 @@ header,.topbar{position:relative;z-index:15}
     <div id="view-agreement" class="view-section">
       <div id="agr-body"></div>
     </div>
+    <div id="view-intsupagr" class="view-section"><div id="intsupagr-body"></div></div>
     <div id="view-invoice" class="view-section">
       <div class="sec-head">
         <div>
@@ -6196,7 +6198,7 @@ const DRAWINGS=[
 const VIEW_TITLES={
   dashboard:'Dashboard',contacts:'Contacts',projects:'Projects',
   payments:'Payment Records',reports:'Reports & PDF',settings:'Settings & Sync',
-  permcase:'Permission Case File',liccert:'Certificate by Licensed Person',marginut:'मार्जिन अंडरटेकिंग (Client)',tpabhipray:'TP अभिप्राय पत्र',archproj:'Architectural Projection',leads:'Leads & Enquiries',quotations:'Professional Quotations',drawingset:'Client Drawing Set',
+  permcase:'Permission Case File',intsupagr:'Interior Supervision Agreement',liccert:'Certificate by Licensed Person',marginut:'मार्जिन अंडरटेकिंग (Client)',tpabhipray:'TP अभिप्राय पत्र',archproj:'Architectural Projection',leads:'Leads & Enquiries',quotations:'Professional Quotations',drawingset:'Client Drawing Set',
   expenses:'Expense Tracker',analytics:'Analytics',passvault:'🔐 Password Vault'
 };
 
@@ -7490,6 +7492,7 @@ function renderView(v){
     clientportal:renderClientPortalMgr,
     udcpr:renderUDCPR,
     agreement:renderAgreementView,
+    intsupagr:function(){if(window.renderIntSupAgrView)renderIntSupAgrView();},
     invoice:renderInvoiceView,
     timeline:renderTimelineView,
     materials:renderMaterialsView,interiorest:renderInteriorEstList,intcomm:renderIntComm,
@@ -30101,7 +30104,20 @@ html += '</div>';
   window.presExit=function(){ if(presAuto){ clearInterval(presAuto); presAuto=null; } var root=document.getElementById('present-root'); if(root) root.classList.remove('on'); document.body.style.overflow=''; try{ if(location.hash==='#present'||location.hash==='#presentation') history.replaceState(null,'',location.pathname+location.search); }catch(e){} };
   window.openPresentation=function(){ presIdx=0; presMode='slides'; var root=document.getElementById('present-root'); if(!root) return; root.classList.add('on'); document.body.style.overflow='hidden'; presRender(); try{ location.hash='present'; }catch(e){} };
   document.addEventListener('keydown', function(e){ var root=document.getElementById('present-root'); if(!root||!root.classList.contains('on')) return; if(e.key==='Escape') presExit(); if(e.key==='ArrowRight'||e.key===' '){ e.preventDefault(); presNext(); } if(e.key==='ArrowLeft'){ e.preventDefault(); presPrev(); } if(e.key==='g'||e.key==='G') presShowGrid(); });
-  function presCheckHash(){ if(location.hash==='#present'||location.hash==='#presentation') setTimeout(function(){ openPresentation(); },300); }
+  function presIsPublicHash(){
+    var h=(location.hash||'').toLowerCase();
+    return h==='#present'||h==='#presentation'||h==='#work'||h==='#portfolio'||h==='#gallery';
+  }
+  async function presCheckHash(){
+    if(!presIsPublicHash()) return;
+    // External client link: try Firebase sync first so projects appear
+    try{
+      if(typeof fbPoll==='function') await fbPoll();
+      else if(typeof loadRemoteData==='function') await loadRemoteData();
+      else if(typeof pollRemote==='function') await pollRemote();
+    }catch(e){ console.warn('pres sync', e); }
+    setTimeout(function(){ if(typeof openPresentation==='function') openPresentation(); }, 200);
+  }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', presCheckHash); else presCheckHash();
   window.addEventListener('hashchange', presCheckHash);
 
@@ -36407,6 +36423,367 @@ window.quickAddProjectClient = function(){
       return r;
     };
     window.switchView._muHook=true;
+  }
+})();
+</script>
+
+
+<script>
+/* Public share links for new clients — portfolio / portal */
+(function(){
+  function gsPublicBase(){
+    try{
+      return location.origin + location.pathname.replace(/index\.html$/i,'');
+    }catch(e){ return 'https://vijayedke-create.github.io/Greenhouse-studio/'; }
+  }
+  window.gsShareLinks = function(){
+    var b=gsPublicBase();
+    return {
+      portfolio: b + (b.slice(-1)==='/'?'':'/') + '#present',
+      work: b + (b.slice(-1)==='/'?'':'/') + '#work',
+      portal: b + (b.slice(-1)==='/'?'':'/') + '?portal=1'
+    };
+  };
+  window.gsCopyShareLink = function(kind){
+    var L=gsShareLinks();
+    var url=L[kind]||L.portfolio;
+    function ok(){ if(typeof showOk==='function') showOk('Link copied'); else alert('Copied:\n'+url); }
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(url).then(ok).catch(function(){ prompt('Copy link:', url); });
+    } else prompt('Copy link:', url);
+  };
+  window.gsOpenSharePanel = function(){
+    var L=gsShareLinks();
+    var html=
+      '<div style="padding:4px 0 8px">'+
+      '<div style="font-size:15px;font-weight:800;margin-bottom:6px">🔗 Client Share Links</div>'+
+      '<p style="font-size:12px;color:var(--mut);line-height:1.5;margin:0 0 12px">नवीन क्लायंटला portfolio बघण्यासाठी खालील link WhatsApp / SMS वर पाठवा. Login नको — थेट काम दिसेल.</p>'+
+      '<div style="border:1px solid var(--bdr);border-radius:10px;padding:12px;margin-bottom:10px;background:var(--surf2)">'+
+        '<div style="font-size:11px;font-weight:700;color:var(--mut);margin-bottom:4px">PORTFOLIO / WORK (public)</div>'+
+        '<div style="font-size:12px;word-break:break-all;color:var(--ink);margin-bottom:8px">'+L.portfolio+'</div>'+
+        '<button type="button" class="btn btn-gold btn-sm" onclick="gsCopyShareLink(\'portfolio\')">📋 Copy Portfolio Link</button> '+
+        '<button type="button" class="btn btn-s btn-sm" onclick="window.open(gsShareLinks().portfolio,\'_blank\')">Open</button>'+
+      '</div>'+
+      '<div style="border:1px solid var(--bdr);border-radius:10px;padding:12px;margin-bottom:10px;background:var(--surf2)">'+
+        '<div style="font-size:11px;font-weight:700;color:var(--mut);margin-bottom:4px">CLIENT PORTAL (PIN — existing client)</div>'+
+        '<div style="font-size:12px;word-break:break-all;color:var(--ink);margin-bottom:8px">'+L.portal+'</div>'+
+        '<button type="button" class="btn btn-s btn-sm" onclick="gsCopyShareLink(\'portal\')">📋 Copy Portal Link</button>'+
+      '</div>'+
+      '<p style="font-size:11px;color:var(--mut);line-height:1.45;margin:0"><b>Tip:</b> Portfolio मध्ये project cover photos दिसतात. Firebase Sync ON असल्यास क्लायंटला तुमचे projects दिसतील. Cover photo project edit मध्ये upload करा.</p>'+
+      '</div>';
+    // Prefer modal if available
+    var m=document.getElementById('m-gs-share');
+    if(!m){
+      m=document.createElement('div');
+      m.id='m-gs-share';
+      m.className='modal-bg';
+      m.style.zIndex='600';
+      m.innerHTML='<div class="modal-box" style="width:480px;max-width:96vw"><div class="modal-head"><div class="modal-title">Share with Clients</div><button type="button" class="modal-close" onclick="closeModal(\'m-gs-share\')">✕</button></div><div class="modal-body" id="m-gs-share-body"></div></div>';
+      document.body.appendChild(m);
+    }
+    var body=document.getElementById('m-gs-share-body');
+    if(body) body.innerHTML=html;
+    if(typeof openModal==='function') openModal('m-gs-share');
+    else { m.style.display='flex'; m.classList.add('open'); }
+  };
+
+  // Add floating helper on dashboard once
+  function injectBtn(){
+    if(document.getElementById('gs-share-fab')) return;
+    var btn=document.createElement('button');
+    btn.id='gs-share-fab';
+    btn.type='button';
+    btn.className='btn btn-gold btn-sm';
+    btn.textContent='🔗 Share work link';
+    btn.title='नवीन क्लायंटला portfolio link';
+    btn.style.cssText='position:fixed;right:16px;bottom:18px;z-index:800;box-shadow:0 4px 18px rgba(0,0,0,.18)';
+    btn.onclick=function(){ gsOpenSharePanel(); };
+    document.body.appendChild(btn);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', injectBtn);
+  else injectBtn();
+})();
+</script>
+
+
+<script>
+/* ═══════════════════════════════════════════════════
+   INTERIOR SUPERVISION AGREEMENT
+   Residential / Commercial / Hospital etc.
+   Design + Drawings + Material + Labour mgmt + Site visits
+═══════════════════════════════════════════════════ */
+(function(){
+  function vv(id){ var e=document.getElementById(id); return e?String(e.value||'').trim():''; }
+  function chk(id){ var e=document.getElementById(id); return !!(e&&e.checked); }
+  function setv(id,val){ var e=document.getElementById(id); if(e) e.value=val||''; }
+  function esc(s){ return String(s||'').replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]);}); }
+  function money(n){ n=parseFloat(n); if(isNaN(n)) return '—'; return '₹ '+n.toLocaleString('en-IN'); }
+
+  var SCOPE = [
+    {id:'is-sc-design', label:'Concept & Interior Design (layout, mood, zoning)', mr:'कॉन्सेप्ट व इंटिरियर डिझाईन'},
+    {id:'is-sc-draw', label:'Detailed drawings (plans, elevations, sections, details)', mr:'डिटेल ड्रॉइंग्ज (प्लॅन, एलिवेशन, सेक्शन, डिटेल्स)'},
+    {id:'is-sc-3d', label:'3D views / mood references (as agreed)', mr:'३डी व्ह्यू / संदर्भ (ठरल्यानुसार)'},
+    {id:'is-sc-mat', label:'Material selection & finishes guidance', mr:'मटेरियल व फिनिश सिलेक्शन मार्गदर्शन'},
+    {id:'is-sc-labour', label:'Labour / contractor coordination & work-front management', mr:'लेबर / ठेकेदार समन्वय व कामाचे व्यवस्थापन'},
+    {id:'is-sc-visit', label:'Periodic site visits & supervision', mr:'नियमित साईट व्हिजिट व सुपरव्हिजन'},
+    {id:'is-sc-qc', label:'Quality observation during visits (report to Client)', mr:'व्हिजिट दरम्यान गुणवत्ता निरीक्षण (क्लायंटला कळवणे)'},
+    {id:'is-sc-shop', label:'Shop drawing / vendor drawing review (coordination)', mr:'शॉप / व्हेन्डर ड्रॉइंग रिव्ह्यू'},
+    {id:'is-sc-bill', label:'Measurement / billing support (if agreed)', mr:'मेजरमेंट / बिलिंग सहाय्य (ठरल्यास)'}
+  ];
+
+  window.isAgrRender = function(){
+    var box=document.getElementById('is-preview');
+    if(!box) return;
+    var o=(typeof officeInfo!=='undefined'&&officeInfo)?officeInfo:{};
+    var firm=vv('is-firm')||o.name||'Greenhouse Studio';
+    var arch=vv('is-arch')||o.arch||'Vijay Edke';
+    var aphone=vv('is-aphone')||o.phone||'';
+    var aaddr=vv('is-aaddr')||o.addr||'';
+    var client=vv('is-client')||'____________________';
+    var cphone=vv('is-cphone')||'____________';
+    var caddr=vv('is-caddr')||'____________________';
+    var ptype=vv('is-ptype')||'Residential';
+    var pname=vv('is-pname')||'Interior Project';
+    var site=vv('is-site')||'____________________';
+    var date=vv('is-date')||'____/____/________';
+    var duration=vv('is-duration')||'____ months';
+    var visits=vv('is-visits')||'____';
+    var feeDesign=vv('is-fee-design');
+    var feeVisit=vv('is-fee-visit');
+    var feeMonth=vv('is-fee-month');
+    var feeTotal=vv('is-fee-total');
+    var advance=vv('is-advance');
+    var extra=vv('is-extra');
+    var excl=vv('is-excl');
+
+    var scopeRows=SCOPE.filter(function(s){ return chk(s.id); }).map(function(s,i){
+      return '<tr><td style="width:28px">'+(i+1)+'</td><td>'+esc(s.label)+'<br><span style="font-size:11px;color:#555">'+esc(s.mr)+'</span></td></tr>';
+    }).join('');
+    if(!scopeRows) scopeRows='<tr><td colspan="2">— Scope select करा —</td></tr>';
+
+    box.innerHTML=
+'<div class="is-sheet">'+
+'<div class="is-head">'+
+  '<div class="is-firm">'+esc(firm)+'</div>'+
+  '<div class="is-sub">Interior Design · Supervision · Material · Site Coordination</div>'+
+  '<div class="is-sub2">'+esc(arch)+(aphone?' · '+esc(aphone):'')+(aaddr?' · '+esc(aaddr):'')+'</div>'+
+'</div>'+
+'<div class="is-title">INTERIOR PROJECT — SUPERVISION AGREEMENT<br><span>इंटिरियर प्रोजेक्ट सुपरव्हिजन करारनामा</span></div>'+
+'<div class="is-meta"><b>Date:</b> '+esc(date)+' &nbsp;|&nbsp; <b>Project:</b> '+esc(pname)+' &nbsp;|&nbsp; <b>Type:</b> '+esc(ptype)+'</div>'+
+
+'<h3 class="is-h">1. Parties / पक्षकार</h3>'+
+'<p class="is-p"><b>Party A (Architect / Designer):</b> '+esc(firm)+', represented by '+esc(arch)+'.</p>'+
+'<p class="is-p"><b>Party B (Client):</b> '+esc(client)+' &nbsp; Mobile: '+esc(cphone)+'<br>Address: '+esc(caddr)+'</p>'+
+'<p class="is-p"><b>Site / Project location:</b> '+esc(site)+'</p>'+
+'<p class="is-p">This Agreement covers <b>interior works on supervision basis</b> for the project type stated above (Residential / Commercial / Hospital / other as selected).</p>'+
+
+'<h3 class="is-h">2. Scope of Architect\'s Role / आर्किटेक्टची भूमिका</h3>'+
+'<p class="is-p">Party A shall provide the following services as checked and agreed:</p>'+
+'<table class="is-tbl">'+scopeRows+'</table>'+
+'<p class="is-p"><b>Site visits:</b> Approximately <b>'+esc(visits)+'</b> visits during the supervision period (or as mutually revised in writing).<br>'+
+'<b>Expected duration:</b> '+esc(duration)+'</p>'+
+
+'<h3 class="is-h">3. Nature of Supervision / सुपरव्हिजनचे स्वरूप</h3>'+
+'<ol class="is-ol">'+
+'<li><b>Drawings:</b> Party A will issue design / working drawings for interior works as per agreed scope. Client shall not execute major changes without revised drawings.</li>'+
+'<li><b>Material selection:</b> Party A will guide selection of materials, finishes, fittings within the approved design intent and budget discussed with Client. Final purchase orders and payments to vendors remain Client\'s responsibility unless otherwise agreed in writing.</li>'+
+'<li><b>Labour management:</b> Party A will coordinate and supervise labour / contractor work-fronts on site during visits, issue instructions for sequence and finish quality <i>as an architect-supervisor</i>. Party A does <b>not</b> become the employer of labour or the main contractor unless a separate works contract is signed.</li>'+
+'<li><b>Site visits:</b> During visits Party A will check progress against drawings, note deviations, and advise Client. Day-to-day continuous presence is not included unless a separate resident supervision fee is agreed.</li>'+
+'</ol>'+
+
+'<h3 class="is-h">4. Client Responsibilities / क्लायंट जबाबदारी</h3>'+
+'<ol class="is-ol">'+
+'<li>Provide timely decisions, approvals and access to site.</li>'+
+'<li>Pay vendors, labour and statutory dues directly (unless Party A is separately appointed as turnkey contractor).</li>'+
+'<li>Not instruct labour contrary to issued drawings without informing Party A.</li>'+
+'<li>Inform Party A of any site accident, dispute or stoppage promptly.</li>'+
+'</ol>'+
+
+'<h3 class="is-h">5. Fees / शुल्क</h3>'+
+'<table class="is-tbl">'+
+'<tr><td>Design / Drawing fee</td><td style="text-align:right">'+esc(feeDesign?money(feeDesign):'—')+'</td></tr>'+
+'<tr><td>Supervision — per visit</td><td style="text-align:right">'+esc(feeVisit?money(feeVisit):'—')+'</td></tr>'+
+'<tr><td>Supervision — monthly (if applicable)</td><td style="text-align:right">'+esc(feeMonth?money(feeMonth):'—')+'</td></tr>'+
+'<tr><td><b>Total agreed (approx.)</b></td><td style="text-align:right"><b>'+esc(feeTotal?money(feeTotal):'—')+'</b></td></tr>'+
+'<tr><td>Advance payable on signing</td><td style="text-align:right">'+esc(advance?money(advance):'—')+'</td></tr>'+
+'</table>'+
+'<p class="is-p">Balance as per milestones: Design issue · Mid supervision · Completion / handover of drawings & final visit. Extra visits beyond agreed number may be charged at the per-visit rate.</p>'+
+
+'<h3 class="is-h">6. Exclusions / वगळलेले</h3>'+
+'<p class="is-p">Unless expressly included in writing, Party A is <b>not</b> responsible for: structural design certification of civil works by others; contractor\'s workmanship guarantee; vendor payment defaults; statutory permissions for interior fit-out (to be obtained by Client); cost overruns due to Client-driven changes; or continuous full-time site staffing.'+
+(excl?(' '+esc(excl)):'')+'</p>'+
+
+'<h3 class="is-h">7. Changes & Termination</h3>'+
+'<p class="is-p">Design changes after drawing freeze may attract additional fees. Either party may terminate with written notice; fees for work done and visits completed till date remain payable.</p>'+
+(extra?('<h3 class="is-h">8. Special Terms</h3><p class="is-p">'+esc(extra).replace(/\n/g,'<br>')+'</p>'):'')+
+
+'<p class="is-p" style="margin-top:16px">Both parties have read and agree to the above <b>Interior Supervision</b> terms for the stated project type.</p>'+
+'<div class="is-signs">'+
+  '<div><div class="is-line"></div>Party A — Architect<br><span style="font-size:11px">'+esc(arch)+'</span></div>'+
+  '<div><div class="is-line"></div>Party B — Client<br><span style="font-size:11px">'+esc(client)+'</span></div>'+
+'</div>'+
+'<div class="is-signs">'+
+  '<div><div class="is-line"></div>Witness</div>'+
+  '<div><div class="is-line"></div>Date</div>'+
+'</div>'+
+'<p class="is-note">This is a professional service agreement for design & supervision. It is not a construction turnkey contract unless separately executed.</p>'+
+'</div>';
+  };
+
+  window.renderIntSupAgrView = function(){
+    var el=document.getElementById('intsupagr-body');
+    if(!el) return;
+    if(el.dataset.built==='1'){ isAgrRender(); return; }
+    el.dataset.built='1';
+    var o=(typeof officeInfo!=='undefined'&&officeInfo)?officeInfo:{};
+    var today=new Date().toISOString().slice(0,10);
+    var scopeHtml=SCOPE.map(function(s){
+      return '<label style="display:flex;gap:8px;align-items:flex-start;margin-bottom:6px;font-size:12px;cursor:pointer">'+
+        '<input type="checkbox" id="'+s.id+'" checked onchange="isAgrRender()" style="margin-top:3px">'+
+        '<span><b>'+s.label+'</b><br><span style="color:var(--mut);font-size:11px">'+s.mr+'</span></span></label>';
+    }).join('');
+
+    var projOpts='<option value="">— Project —</option>';
+    try{
+      (db.projects||[]).forEach(function(p){
+        projOpts+='<option value="'+p.id+'">'+(p.name||p.id)+'</option>';
+      });
+    }catch(e){}
+
+    el.innerHTML=
+      '<div class="sec-head">'+
+        '<div class="sec-title">🛋️ Interior Supervision Agreement</div>'+
+        '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+          '<button type="button" class="btn btn-s" onclick="isAgrSave()">💾 Save</button>'+
+          '<button type="button" class="btn btn-gold" onclick="isAgrPrint()">🖨 Print / PDF</button>'+
+        '</div>'+
+      '</div>'+
+      '<div class="card" style="padding:12px 14px;margin-bottom:12px;border-left:3px solid var(--gold);font-size:12px;line-height:1.5;color:var(--mut)">'+
+        'Residential / Commercial / Hospital — <b>supervision basis</b>: Design & drawings, material selection, labour coordination, site visits. क्लायंट सहीपूर्वी scope + fees स्पष्ट करा.'+
+      '</div>'+
+      '<div style="display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:16px;align-items:start">'+
+        '<div class="card" style="padding:14px;max-height:78vh;overflow:auto">'+
+          '<label>Auto-fill project</label>'+
+          '<select class="fi fi-sel" id="is-proj" onchange="isAgrLoadProj()">'+projOpts+'</select>'+
+          '<div style="font-size:11px;font-weight:700;color:var(--mut);margin:12px 0 6px">PROJECT</div>'+
+          '<label>Project name</label><input class="fi" id="is-pname" oninput="isAgrRender()">'+
+          '<label style="margin-top:6px">Type</label>'+
+          '<select class="fi fi-sel" id="is-ptype" onchange="isAgrRender()">'+
+            '<option>Residential</option><option>Commercial</option><option>Hospital / Healthcare</option>'+
+            '<option>Office</option><option>Retail / Showroom</option><option>Hotel / Hospitality</option><option>Other</option>'+
+          '</select>'+
+          '<label style="margin-top:6px">Site address</label><textarea class="fi" id="is-site" rows="2" oninput="isAgrRender()"></textarea>'+
+          '<label style="margin-top:6px">Date</label><input class="fi" id="is-date" type="date" value="'+today+'" oninput="isAgrRender()">'+
+          '<div style="font-size:11px;font-weight:700;color:var(--mut);margin:12px 0 6px">PARTY A — ARCHITECT</div>'+
+          '<input class="fi" id="is-firm" placeholder="Firm" value="'+esc(o.name||'Greenhouse Studio')+'" oninput="isAgrRender()">'+
+          '<input class="fi" id="is-arch" placeholder="Architect" value="'+esc(o.arch||'Vijay Edke')+'" style="margin-top:6px" oninput="isAgrRender()">'+
+          '<input class="fi" id="is-aphone" placeholder="Phone" value="'+esc(o.phone||'')+'" style="margin-top:6px" oninput="isAgrRender()">'+
+          '<input class="fi" id="is-aaddr" placeholder="Office address" value="'+esc(o.addr||'')+'" style="margin-top:6px" oninput="isAgrRender()">'+
+          '<div style="font-size:11px;font-weight:700;color:var(--mut);margin:12px 0 6px">PARTY B — CLIENT</div>'+
+          '<input class="fi" id="is-client" placeholder="Client name" oninput="isAgrRender()">'+
+          '<input class="fi" id="is-cphone" placeholder="Mobile" style="margin-top:6px" oninput="isAgrRender()">'+
+          '<input class="fi" id="is-caddr" placeholder="Client address" style="margin-top:6px" oninput="isAgrRender()">'+
+          '<div style="font-size:11px;font-weight:700;color:var(--mut);margin:12px 0 6px">SCOPE (तुमची भूमिका)</div>'+
+          scopeHtml+
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">'+
+            '<div><label>Duration</label><input class="fi" id="is-duration" placeholder="e.g. 4 months" oninput="isAgrRender()"></div>'+
+            '<div><label>Site visits (nos.)</label><input class="fi" id="is-visits" placeholder="e.g. 12" oninput="isAgrRender()"></div>'+
+          '</div>'+
+          '<div style="font-size:11px;font-weight:700;color:var(--mut);margin:12px 0 6px">FEES (₹)</div>'+
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+
+            '<div><label>Design / drawings</label><input class="fi" id="is-fee-design" type="number" oninput="isAgrRender()"></div>'+
+            '<div><label>Per visit</label><input class="fi" id="is-fee-visit" type="number" oninput="isAgrRender()"></div>'+
+            '<div><label>Monthly supervision</label><input class="fi" id="is-fee-month" type="number" oninput="isAgrRender()"></div>'+
+            '<div><label>Total (approx)</label><input class="fi" id="is-fee-total" type="number" oninput="isAgrRender()"></div>'+
+            '<div><label>Advance</label><input class="fi" id="is-advance" type="number" oninput="isAgrRender()"></div>'+
+          '</div>'+
+          '<label style="margin-top:8px">Extra exclusions</label><textarea class="fi" id="is-excl" rows="2" placeholder="Optional…" oninput="isAgrRender()"></textarea>'+
+          '<label style="margin-top:8px">Special terms</label><textarea class="fi" id="is-extra" rows="2" oninput="isAgrRender()"></textarea>'+
+        '</div>'+
+        '<div class="card" style="padding:0;background:#e8e4dc;overflow:auto;max-height:78vh">'+
+          '<div id="is-preview" style="padding:10px"></div>'+
+        '</div>'+
+      '</div>'+
+      '<style>'+
+        '.is-sheet{background:#fff;color:#1a1a1a;padding:22px 26px;max-width:820px;margin:0 auto;font-family:\"Noto Sans Devanagari\",\"Segoe UI\",sans-serif;font-size:12.5px;line-height:1.55;box-shadow:0 2px 12px rgba(0,0,0,.08)}'+
+        '.is-head{text-align:center;margin-bottom:8px}'+
+        '.is-firm{font-size:17px;font-weight:800;color:#1a3a2a}'+
+        '.is-sub{font-size:10px;color:#666;letter-spacing:.06em;text-transform:uppercase;margin-top:2px}'+
+        '.is-sub2{font-size:10px;color:#555;margin-top:2px}'+
+        '.is-title{text-align:center;font-size:14px;font-weight:800;margin:12px 0;line-height:1.35}'+
+        '.is-title span{font-size:12px;font-weight:600;color:#444}'+
+        '.is-meta{font-size:11px;text-align:center;margin-bottom:12px;color:#333}'+
+        '.is-h{font-size:12px;font-weight:800;margin:14px 0 6px;color:#1a3a2a;border-bottom:1px solid #c5a04b;padding-bottom:3px}'+
+        '.is-p{margin:0 0 8px;text-align:justify}'+
+        '.is-ol{margin:0 0 10px 18px;padding:0}.is-ol li{margin-bottom:5px}'+
+        '.is-tbl{width:100%;border-collapse:collapse;margin:6px 0 10px;font-size:12px}'+
+        '.is-tbl td{border:1px solid #ccc;padding:6px 8px;vertical-align:top}'+
+        '.is-signs{display:flex;gap:28px;justify-content:space-between;margin-top:36px}'+
+        '.is-signs>div{flex:1;text-align:center;font-size:11px}'+
+        '.is-line{border-top:1px solid #222;margin:40px 10px 6px}'+
+        '.is-note{font-size:10px;color:#666;margin-top:24px;border-top:1px dashed #bbb;padding-top:8px}'+
+      '</style>';
+    isAgrRender();
+  };
+
+  window.isAgrLoadProj = function(){
+    var id=vv('is-proj');
+    if(!id||typeof gp!=='function') return;
+    var p=gp(id); if(!p) return;
+    setv('is-pname', p.name||'');
+    setv('is-site', p.address||'');
+    setv('is-fee-total', p.total||'');
+    var c=(typeof gc==='function')?gc(p.clientId):null;
+    if(c){
+      setv('is-client', c.name||'');
+      setv('is-cphone', c.wa||c.phone||'');
+      setv('is-caddr', c.address||'');
+    }
+    // guess type from services/name
+    var blob=((p.name||'')+' '+(p.services||[]).join(' ')).toLowerCase();
+    if(/hospital|clinic|health/.test(blob)) setv('is-ptype','Hospital / Healthcare');
+    else if(/office|commercial|shop|retail/.test(blob)) setv('is-ptype','Commercial');
+    else setv('is-ptype','Residential');
+    isAgrRender();
+  };
+
+  window.isAgrSave = function(){
+    try{
+      if(typeof db==='undefined'||!db){ alert('DB not ready'); return; }
+      var data={};
+      ['pname','ptype','site','date','firm','arch','aphone','aaddr','client','cphone','caddr','duration','visits','fee-design','fee-visit','fee-month','fee-total','advance','excl','extra'].forEach(function(k){
+        data[k]=vv('is-'+k);
+      });
+      data.scope={};
+      SCOPE.forEach(function(s){ data.scope[s.id]=chk(s.id); });
+      db.intSupAgrDraft=data;
+      if(typeof saveAll==='function') saveAll();
+      else if(typeof saveLocal==='function') saveLocal();
+      if(typeof showOk==='function') showOk('Agreement draft saved');
+      else alert('Saved');
+    }catch(e){ alert(e.message||e); }
+  };
+
+  window.isAgrPrint = function(){
+    isAgrRender();
+    var prev=document.getElementById('is-preview');
+    if(!prev) return;
+    var w=window.open('','_blank');
+    if(!w){ alert('Popup blocked'); return; }
+    w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Interior Supervision Agreement</title>'+
+      '<style>body{margin:0} .is-sheet{box-shadow:none!important;max-width:100%!important}@page{size:A4;margin:12mm}</style></head><body>'+
+      prev.innerHTML+'<script>setTimeout(function(){window.print();},250)<\\/script></body></html>');
+    w.document.close();
+  };
+
+  var _sv=window.switchView;
+  if(typeof _sv==='function' && !_sv._isAgr){
+    window.switchView=function(v){
+      var r=_sv.apply(this,arguments);
+      if(v==='intsupagr') setTimeout(function(){ if(window.renderIntSupAgrView) renderIntSupAgrView(); }, 40);
+      return r;
+    };
+    window.switchView._isAgr=true;
   }
 })();
 </script>
