@@ -25439,8 +25439,8 @@ window.renderBankEstView=function(){
   eq('date').value=etoday();
   eq('ssr').value='2021-2022';
   eq('days').value='90';
-  eq('eng').value=(typeof officeInfo==='object'&&officeInfo.arch)?officeInfo.arch:'';
-  eq('lic').value='STATE/R/2025/APL/21936';
+  eq('eng').value='';
+  eq('lic').value='';
   eq('ref').value=estNextRef();
   eq('ptitle').value='Proposed Estimate of Residential Building';
   estEx=[{name:'Electrification (4%)',pct:4},{name:'Plumbing (4%)',pct:4}];
@@ -26569,8 +26569,8 @@ window.estNew=function(){
   estId=null;EST_FIELDS.forEach(f=>{if(eq(f))eq(f).value='';});
   eq('date').value=etoday();eq('ref').value=estNextRef();eq('cert').value=EST_CERT;
   eq('ssr').value='2021-2022';eq('days').value='90';
-  eq('eng').value=(typeof officeInfo==='object'&&officeInfo.arch)?officeInfo.arch:'';
-  eq('lic').value='STATE/R/2025/APL/21936';
+  eq('eng').value='';
+  eq('lic').value='';
   eq('ptitle').value='Proposed Estimate of Residential Building';
   estSec=[];estEx=[{name:'Electrification (4%)',pct:4},{name:'Plumbing (4%)',pct:4}];
   estDrawSecs();estDrawEx();estRender();
@@ -28489,8 +28489,8 @@ function tpRender(){
   const allplot=te(tv('subplot')||tv('allplot')||'');
   const purpose=te(tv('purpose')||'बांधकाम परवानगी / एकत्रीकरण / विभागणी / लेआउट / TDR');
   const engName=te(tv('engname')||'');
-  const engLic=te(tv('englic')||'STATE/R/2025/APL/21936');
-  const engMob=te(tv('engmob')||'9175038900');
+  const engLic=te(tv('englic')||'');
+  const engMob=te(tv('engmob')||'');
   const extra=te(tv('extra')||'');
   /* Preserve side-edits if user typed in preview (data-tp-lock) */
   var pv=tq('pv');
@@ -28558,9 +28558,9 @@ window.renderTPAbhiprayView=function(){
       var en=document.getElementById('tp-engname');
       if(en&&!en.value) en.value='';
       var el=document.getElementById('tp-englic');
-      if(el&&!el.value) el.value='STATE/R/2025/APL/21936';
+      if(el&&!el.value) el.value='';
       var em=document.getElementById('tp-engmob');
-      if(em&&!em.value) em.value='9175038900';
+      if(em&&!em.value) em.value='';
       tpRender();return;
     }
   }
@@ -28600,8 +28600,8 @@ window.renderTPAbhiprayView=function(){
     </div></div></div>
     <div class="tp-card"><h4 onclick="tpTog(this)">👷 इंजिनिअर / आर्किटेक्ट<span class="ar">▼</span></h4><div class="eb"><div class="tp-f">
       <label>नाव</label><input id="tp-engname" value="" placeholder="इंजिनिअर / आर्कि. / सर्वेअर" oninput="tpRender()">
-      <label>लायसन्स नं.</label><input id="tp-englic" value="STATE/R/2025/APL/21936" oninput="tpRender()">
-      <label>मो. नं.</label><input id="tp-engmob" value="9175038900" oninput="tpRender()">
+      <label>लायसन्स नं.</label><input id="tp-englic" value="" oninput="tpRender()">
+      <label>मो. नं.</label><input id="tp-engmob" value="" oninput="tpRender()">
       <label>अतिरिक्त नोंद (ऐच्छिक)</label><textarea id="tp-extra" placeholder="आवश्यक असल्यास..." oninput="tpRender()"></textarea>
     </div></div></div>
   </div><div><div class="tp-pvbox"><div style="margin-bottom:9px;font-size:11px;color:var(--mut);font-weight:600">Preview — A4 Portrait</div><div id="tp-pv"></div></div></div></div>`;
@@ -28613,8 +28613,8 @@ window.tpNew=()=>{
   ['applicant','mobile','fileno','peth','nagar','oldcts','newcts','gatno','surveyno','plotno','finalplot','subplot','tps','scheme','cs','sn','allplot','extra','areaname','road','village','taluka','district'].forEach(id=>{const e=tq(id);if(e)e.value=''});
   const purpose=tq('purpose');if(purpose)purpose.value='बांधकाम परवानगी / एकत्रीकरण / विभागणी / लेआउट / TDR';
   const en=tq('engname');if(en)en.value='';
-  const el=tq('englic');if(el)el.value='STATE/R/2025/APL/21936';
-  const em=tq('engmob');if(em)em.value='9175038900';
+  const el=tq('englic');if(el)el.value='';
+  const em=tq('engmob');if(em)em.value='';
   var pv=tq('pv'); if(pv) pv.removeAttribute('data-tp-edited');
   try{tpOwners=[''];if(typeof tpDrawOwners==='function')tpDrawOwners();}catch(e){} tpRender();
 };
@@ -33715,7 +33715,7 @@ function lcToday(){
 window.lcRender=function(){
   if(!lcDrawn) return;
   var name=lcEsc(lcVal('name')||'');
-  var reg=lcEsc(lcVal('reg')||'STATE/R/2025/APL/21936');
+  var reg=lcEsc(lcVal('reg')||'');
   var date=lcDmy(lcVal('date'));
   var city=lcEsc(lcVal('city')||'Solapur');
   var client=lcEsc(lcVal('client')||'___________________________');
@@ -33761,7 +33761,7 @@ window.lcRender=function(){
 window.lcNew=function(){
   var d=lcEl('date'); if(d) d.value=lcToday();
   var n=lcEl('name'); if(n) n.value='';
-  var r=lcEl('reg'); if(r) r.value='STATE/R/2025/APL/21936';
+  var r=lcEl('reg'); if(r) r.value='';
   var c=lcEl('city'); if(c) c.value='Solapur';
   var cl=lcEl('client'); if(cl) cl.value='';
   var s=lcEl('site'); if(s) s.value='';
@@ -33824,7 +33824,7 @@ window.renderLicCertView=function(){
       '</div></div>'+
       '<div class="card" style="margin-bottom:12px"><div class="card-head"><div class="card-title">Licensed Person</div></div><div class="card-body">'+
         '<div class="fg"><label>Name of Licensed Person</label><input class="fi" id="lc-name" value="" oninput="lcRender()"></div>'+
-        '<div class="fg"><label>Registration No.</label><input class="fi" id="lc-reg" value="STATE/R/2025/APL/21936" oninput="lcRender()"></div>'+
+        '<div class="fg"><label>Registration No.</label><input class="fi" id="lc-reg" value="" oninput="lcRender()"></div>'+
         '<div class="form-row c2"><div class="fg"><label>Date</label><input class="fi" type="date" id="lc-date" oninput="lcRender()"></div>'+
         '<div class="fg"><label>Place</label><input class="fi" id="lc-city" value="Solapur" oninput="lcRender()"></div></div>'+
         '<div class="fg"><label>Additional note (optional)</label><textarea class="fi" id="lc-extra" rows="2" oninput="lcRender()" placeholder="Optional extra line..."></textarea></div>'+
@@ -36358,8 +36358,8 @@ window.quickAddProjectClient = function(){
       '</style>';
     // defaults from office
     var o=(typeof officeInfo!=='undefined'&&officeInfo)?officeInfo:{};
-    set('mu-eng', o.arch||'');
-    set('mu-englic', o.license||'STATE/R/2025/APL/21936');
+    set('mu-eng', '');
+    set('mu-englic', '');
     muFillShared();
     muLoadLocal();
     muRender();
@@ -37660,6 +37660,53 @@ async function gsRefreshPlan(){
 setTimeout(gsRefreshPlan,2500);
 setInterval(function(){ var b=document.getElementById('gs-admin-btn'); if(b) b.style.display=gsIsAdmin()?'':'none'; },2000);
 setInterval(gsSetup,4000);
+</script>
+<script>
+/* तांत्रिक व्यक्ती: एकदा भरा, सगळ्या फॉर्ममध्ये आपोआप */
+(function(){
+  var ROLES=[['eng','इंजिनिअर'],['arch','आर्किटेक्ट'],['sup','सुपरवायझर']], later=false;
+  function team(){ return (typeof officeInfo!=='undefined'&&officeInfo&&officeInfo.team)||null; }
+  function el(id){ return document.getElementById(id); }
+  window.gsTeamForm=function(){
+    if(el('gs-team')) return;
+    var t=team()||{}, d=document.createElement('div');
+    d.id='gs-team';
+    d.style.cssText='position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.65);overflow:auto;padding:16px';
+    var h='<div style="max-width:440px;margin:auto;background:#fff;color:#1a1a1a;border-radius:12px;padding:18px"><h3 style="margin:0 0 4px">तांत्रिक व्यक्तींची माहिती</h3><p style="font-size:12px;margin:0 0 10px">एकदा भरा. कागदपत्रांमधील रिकाम्या जागा आपोआप भरतील.</p>';
+    function inp(id,label){ return '<label style="display:block;font-size:12px;margin-top:6px">'+label+'<input id="gst-'+id+'" style="display:block;width:100%;box-sizing:border-box;padding:8px;border:1px solid #bbb;border-radius:6px"></label>'; }
+    ROLES.forEach(function(r){ h+='<b style="display:block;margin-top:12px">'+r[1]+'</b>'+inp(r[0]+'Name','नाव')+inp(r[0]+'Lic','लायसन्स नं.')+inp(r[0]+'Mob','मोबाईल नं.'); });
+    h+='<label style="display:block;margin-top:12px;font-size:12px">कागदपत्रांवर सही कोणाची?<select id="gst-signer" style="display:block;width:100%;padding:8px">'+ROLES.map(function(r){return '<option value="'+r[0]+'">'+r[1]+'</option>';}).join('')+'</select></label><div style="display:flex;gap:8px;margin-top:14px"><button type="button" id="gst-save" style="flex:1;padding:10px;border:0;border-radius:8px;background:#14532d;color:#fff;font-weight:700">सेव्ह करा</button><button type="button" id="gst-later" style="padding:10px 14px;border:1px solid #bbb;border-radius:8px;background:#fff;color:#1a1a1a">नंतर</button></div></div>';
+    d.innerHTML=h; document.body.appendChild(d);
+    ROLES.forEach(function(r){ ['Name','Lic','Mob'].forEach(function(k){ el('gst-'+r[0]+k).value=t[r[0]+k]||''; }); });
+    el('gst-signer').value=t.signer||'eng';
+    el('gst-later').onclick=function(){ later=true; d.remove(); };
+    el('gst-save').onclick=function(){
+      var n={signer:el('gst-signer').value};
+      ROLES.forEach(function(r){ ['Name','Lic','Mob'].forEach(function(k){ n[r[0]+k]=el('gst-'+r[0]+k).value.trim(); }); });
+      officeInfo.team=n; if(typeof saveAll==='function') saveAll(); d.remove(); fill();
+    };
+  };
+  function fill(){
+    var t=team(); if(!t) return;
+    var p=t.signer||'eng', name=t[p+'Name'], lic=t[p+'Lic'], mob=t[p+'Mob'];
+    var map={'tp-engname':name,'tp-englic':lic,'tp-engmob':mob,'est-eng':name,'est-lic':lic,'mu-eng':name,'mu-englic':lic,
+      'lc-name':name,'lc-reg':lic,'cs-ltp':name,'pc-architectLicense':t.archLic,'agr-arch':t.archName};
+    Object.keys(map).forEach(function(id){
+      var e=el(id); if(!e||e.value||!map[id]||document.activeElement===e) return;
+      e.value=map[id]; e.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+  }
+  setInterval(function(){
+    fill();
+    var a=el('s-license'), box=a&&a.closest('.fg');
+    if(box&&!el('gs-team-btn')){
+      var b=document.createElement('button'); b.id='gs-team-btn'; b.type='button'; b.className='btn btn-s';
+      b.textContent='इंजिनिअर / आर्किटेक्ट / सुपरवायझर माहिती'; b.onclick=window.gsTeamForm; box.after(b);
+    }
+    var sc=el('gs-auth-screen');
+    if(!later&&!team()&&window.gsSession&&gsSession.uid&&(!sc||sc.style.display==='none')) gsTeamForm();
+  },1500);
+})();
 </script>
 </body>
 </html>
