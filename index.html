@@ -19163,11 +19163,12 @@ function ieAddRow(data) {
   if(!rowsEl) return;
   const row = document.createElement('div');
   row.id = 'ie-row-' + idx;
-  row.style.cssText = 'display:grid;grid-template-columns:40px 1fr 110px 140px 110px;gap:8px;padding:8px 12px;border-bottom:1px solid var(--bdr);align-items:center;background:' + (idx%2===0?'var(--surf2)':'#fff');
+  row.style.cssText = 'display:grid;grid-template-columns:64px 1fr 110px 140px 110px;gap:8px;padding:8px 12px;border-bottom:1px solid var(--bdr);align-items:center;background:' + (idx%2===0?'var(--surf2)':'#fff');
   row.innerHTML = `
     <div style="font-size:12px;font-weight:700;color:var(--mut);display:flex;align-items:center;gap:4px">
       ${idx}
-      <button onclick="ieRemoveRow(${idx})" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:14px;padding:0;line-height:1">×</button>
+      <input type="checkbox" id="ie-opt-${idx}" title="Optional — total मध्ये धरू नका" ${data&&data.opt?'checked':''} onchange="ieCalcTotal()">
+<button onclick="ieRemoveRow(${idx})" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:14px;padding:0;line-height:1">×</button>
     </div>
     <input class="fi" id="ie-desc-${idx}" placeholder="Item description..." value="${data?data.desc||'':''}" oninput="ieCalcTotal()" style="font-size:13px;padding:7px 10px">
     <input class="fi" id="ie-cat-${idx}" list="ie-cats" placeholder="Category" value="${data?data.cat||'':''}" style="font-size:12px;padding:7px 10px">
@@ -19184,7 +19185,7 @@ function ieRemoveRow(idx){
 
 function ieCompute(items){
   var n=function(id){ var e=document.getElementById(id); return parseFloat(e&&e.value)||0; };
-  var sub=0; if(items){ items.forEach(function(i){ sub+=i.amt; }); } else { for(var i=1;i<=_ieRowCount;i++){ var el=document.getElementById('ie-amt-'+i); if(el) sub+=parseFloat(el.value)||0; } }
+  var sub=0; if(items){ items.forEach(function(i){ if(!i.opt) sub+=i.amt; }); } else { for(var i=1;i<=_ieRowCount;i++){ var el=document.getElementById('ie-amt-'+i), op=document.getElementById('ie-opt-'+i); if(el&&!(op&&op.checked)) sub+=parseFloat(el.value)||0; } }
   var addl=n('ie-addl'), disc=n('ie-disc'), gst=n('ie-gst'), taxable=Math.max(0,sub+addl-disc), gstAmt=taxable*gst/100, raw=taxable+gstAmt;
   var rnd=!!(document.getElementById('ie-round')||{}).checked, total=rnd?Math.round(raw/100)*100:raw;
   return {sub:sub,addl:addl,disc:disc,gst:gst,gstAmt:gstAmt,round:rnd,roundAmt:total-raw,total:total};
@@ -19205,7 +19206,7 @@ function saveInteriorEst(){
     const desc = document.getElementById('ie-desc-'+i)?.value.trim();
     const size = document.getElementById('ie-size-'+i)?.value.trim();
     const amt  = parseFloat(document.getElementById('ie-amt-'+i)?.value)||0;
-    if(desc) items.push({desc, size, amt, cat:(document.getElementById('ie-cat-'+i)?.value||'').trim()});
+    if(desc) items.push({desc, size, amt, cat:(document.getElementById('ie-cat-'+i)?.value||'').trim(), opt:!!document.getElementById('ie-opt-'+i)?.checked});
   }
   if(!items.length){ showErr('कमीत कमी एक item add करा'); return; }
 
@@ -19226,7 +19227,7 @@ function saveInteriorEst(){
     address:  document.getElementById('ie-address').value.trim(),
     date:     document.getElementById('ie-date').value,
     ref:      document.getElementById('ie-ref').value.trim() || ieAutoRef(),
-addl:_c.addl, disc:_c.disc, gstAmt:_c.gstAmt, round:_c.round, roundAmt:_c.roundAmt, status:(document.getElementById('ie-status')||{}).value||'Draft', hideAmt:!!(document.getElementById('ie-hideamt')||{}).checked,
+cost:ieCollectCost(), addl:_c.addl, disc:_c.disc, gstAmt:_c.gstAmt, round:_c.round, roundAmt:_c.roundAmt, status:(document.getElementById('ie-status')||{}).value||'Draft', hideAmt:!!(document.getElementById('ie-hideamt')||{}).checked,
     items, sub, gst, total,
     materials, includes, excludes,
     payMode: (document.getElementById('ie-paymode') && document.getElementById('ie-paymode').value) || '',
@@ -19238,7 +19239,7 @@ addl:_c.addl, disc:_c.disc, gstAmt:_c.gstAmt, round:_c.round, roundAmt:_c.roundA
   if(!db.interiorEstimates) db.interiorEstimates = [];
   if(_ieEditId){
     const idx = db.interiorEstimates.findIndex(e=>e.id===_ieEditId);
-    if(idx>-1) db.interiorEstimates[idx] = est;
+    if(idx>-1) db.interiorEstimates[idx] = Object.assign({}, db.interiorEstimates[idx], est);
   } else {
     db.interiorEstimates.push(est);
   }
@@ -19264,18 +19265,23 @@ function renderInteriorEstList(){
       <div style="background:linear-gradient(135deg,#1a3a6a,#2c5f8a);padding:14px 18px;display:flex;justify-content:space-between;align-items:center">
         <div>
           <div style="color:#fff;font-weight:800;font-size:15px">${e.projName||'Interior Estimate'}</div>
-          <div style="color:rgba(255,255,255,.6);font-size:11px">${c?c.name:'—'} · ${e.date||''} · Ref: ${e.ref||'—'} · ${e.status||'Draft'}</div>
+          <div style="color:rgba(255,255,255,.6);font-size:11px">${c?c.name:'—'} · ${e.date||''} · Ref: ${e.ref||'—'} · ${e.status||'Draft'}${e.rev?' · R'+e.rev:''}${ieRevTxt(e)}</div>
         </div>
         <div style="text-align:right">
           <div style="font-size:22px;font-weight:800;color:#c9a84c">${fmt(e.total)}</div>
-          <div style="font-size:10px;color:rgba(255,255,255,.5)">${e.items.length} items${e.gst>0?' · GST '+e.gst+'%':''}</div>
+          <div style="font-size:10px;color:rgba(255,255,255,.5)">${e.items.length} items${ieProfitTxt(e)}${e.gst>0?' · GST '+e.gst+'%':''}</div>
         </div>
       </div>
       <div style="padding:12px 18px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <div style="flex:1;font-size:12px;color:var(--mut)">${e.items.slice(0,3).map(i=>i.desc).join(' · ')}${e.items.length>3?' +'+( e.items.length-3)+' more':''}</div>
         <button onclick="interiorEstPDF('${e.id}')" style="padding:7px 14px;background:#1a3a6a;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">📄 PDF</button>
+<button onclick="interiorEstPDF('${e.id}',true)" style="padding:7px 14px;background:#1a3a6a;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">↔ Landscape</button>
         <button onclick="openInteriorEst('${e.id}')" style="padding:7px 14px;background:var(--surf2);color:var(--mut);border:1px solid var(--bdr);border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">✏️ Edit</button>
-        <button onclick="duplicateInteriorEst('${e.id}')" style="padding:7px 14px;background:var(--surf2);color:var(--mut);border:1px solid var(--bdr);border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">⧉ Duplicate</button>
+        <button onclick="ieWhatsApp('${e.id}')" style="padding:7px 12px;background:var(--surf2);color:var(--mut);border:1px solid var(--bdr);border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">💬 WhatsApp</button>
+<button onclick="reviseInteriorEst('${e.id}')" style="padding:7px 12px;background:var(--surf2);color:var(--mut);border:1px solid var(--bdr);border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">⟳ Revise</button>
+<button onclick="ieToWorkOrder('${e.id}')" style="padding:7px 12px;background:var(--surf2);color:var(--mut);border:1px solid var(--bdr);border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">🛠 Work Order</button>
+<button onclick="ieToInvoice('${e.id}')" style="padding:7px 12px;background:var(--surf2);color:var(--mut);border:1px solid var(--bdr);border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">🧾 Invoice</button>
+<button onclick="duplicateInteriorEst('${e.id}')" style="padding:7px 14px;background:var(--surf2);color:var(--mut);border:1px solid var(--bdr);border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">⧉ Duplicate</button>
 <button onclick="delInteriorEst('${e.id}')" style="padding:7px 14px;background:#fdecea;color:var(--red);border:1px solid #f5c6c6;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">🗑</button>
       </div>
     </div>`;
@@ -19330,7 +19336,7 @@ function ieFillPayStages(stages){
   });
 }
 
-function interiorEstPDF(id){
+function interiorEstPDF(id,landscape){
   const est = (db.interiorEstimates||[]).find(e=>e.id===id);
   if(!est) return;
   const c = gc(est.clientId);
@@ -19343,7 +19349,7 @@ function interiorEstPDF(id){
     : '';
 
   const rows = (function(){
-  var groups=[], idx={}; (est.items||[]).forEach(function(it){ var k=it.cat||''; if(!(k in idx)){ idx[k]=groups.length; groups.push({cat:k,items:[]}); } groups[idx[k]].items.push(it); });
+  var groups=[], idx={}; (est.items||[]).filter(function(x){return !x.opt;}).forEach(function(it){ var k=it.cat||''; if(!(k in idx)){ idx[k]=groups.length; groups.push({cat:k,items:[]}); } groups[idx[k]].items.push(it); });
   var hasCat=groups.some(function(g){return g.cat;}), n=0, out='';
   groups.forEach(function(g,gi){
     if(hasCat) out+='<tr><td colspan="4" style="padding:9px 14px;background:#1a3a2a;color:#f7f4ee;font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase">'+String(gi+1).padStart(2,'0')+' — '+(g.cat||'Other Works')+'</td></tr>';
@@ -19358,7 +19364,8 @@ function interiorEstPDF(id){
   return out;
 })();
 
-  const materials = (est.materials||[]).map(m=>
+  const optHtml=(est.items||[]).some(function(x){return x.opt;})?('<div style="margin-top:14px;font-size:12px;font-weight:800;color:#8a6d1a;text-transform:uppercase">Optional Items (total मध्ये समाविष्ट नाहीत)</div><table><tbody>'+(est.items||[]).filter(function(x){return x.opt;}).map(function(x){return '<tr><td style="padding:8px 14px;border-bottom:1px solid #e5e2db">'+(x.cat?x.cat+' — ':'')+(x.desc||'')+(x.size?' ('+x.size+')':'')+'</td><td style="padding:8px 14px;text-align:right;border-bottom:1px solid #e5e2db;font-weight:700">'+(est.hideAmt?'':fmt(x.amt))+'</td></tr>';}).join('')+'</tbody></table>'):'';
+const materials = (est.materials||[]).map(m=>
     '<span style="display:inline-block;padding:4px 11px;background:#eef5ef;border:1px solid #c5d9c8;border-radius:16px;font-size:11px;margin:2px 3px;color:#1a3a2a;font-weight:600">'+m+'</span>'
   ).join('');
   const includes = (est.includes||[]).map(i=>
@@ -19399,7 +19406,7 @@ function interiorEstPDF(id){
     +'<div style="font-size:11.5px;color:#6e6960;margin-top:6px">Amounts are calculated on Grand Total. Payable as per stage completion / agreement.</div>'
     +'</div>';
 
-  const html = '<!DOCTYPE html><html><head><meta charset="UTF-8">'
+  let html = '<!DOCTYPE html><html><head><meta charset="UTF-8">'
     +'<title>Interior Estimate - '+(est.projName||'')+'</title>'
     +'<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">'
     +'<style>'
@@ -19451,7 +19458,7 @@ function interiorEstPDF(id){
     +'<th>Item Description</th>'
     +'<th style="width:150px">Size / Qty</th>'
     +'<th style="width:110px;text-align:right">Amount</th>'
-    +'</tr></thead><tbody>'+rows+'</tbody></table>'
+    +'</tr></thead><tbody>'+rows+'</tbody></table>'+optHtml
 
     +'<div style="margin-top:16px;display:flex;justify-content:flex-end">'
     +'<div style="min-width:260px;border:2px solid #1a3a2a;border-radius:10px;overflow:hidden">'
@@ -19493,7 +19500,8 @@ function interiorEstPDF(id){
 
   const w = window.open('','_blank');
   if(!w){ alert('Pop-up blocked'); return; }
-  w.document.write(html);
+  if(landscape) html=html.replace('</head>','<style>@page{size:A4 landscape;margin:10mm}</style></head>');
+w.document.write(html);
   w.document.close();
 }
 
@@ -21000,7 +21008,7 @@ document.addEventListener('DOMContentLoaded',async ()=>{
 
       <!-- Material Specifications -->
       <div style="background:#f5f2ec;border:1px solid var(--bdr);border-radius:12px;padding:14px;margin-bottom:16px">
-        <div style="font-size:12px;font-weight:800;color:var(--grn);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">🔩 Material Specifications / साहित्य</div>
+        <div style="font-size:12px;font-weight:800;color:var(--grn);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">🔩 Material Specifications / साहित्य<button type="button" onclick="ieMatLibOpen()" style="padding:4px 10px;margin-left:8px;border:1px solid var(--bdr);border-radius:6px;background:#fff;font-size:11px;cursor:pointer;text-transform:none">📚 Material Library</button></div>
         <div style="display:flex;flex-wrap:wrap;gap:7px" id="ie-materials-list">
           <label style="display:flex;align-items:center;gap:6px;padding:6px 12px;background:#fff;border:1.5px solid var(--bdr);border-radius:20px;font-size:11px;font-weight:600;cursor:pointer"><input type="checkbox" value="Godrej Hardware" id="ie-mat-godrej" checked style="accent-color:var(--grn)"> Godrej Hardware</label>
           <label style="display:flex;align-items:center;gap:6px;padding:6px 12px;background:#fff;border:1.5px solid var(--bdr);border-radius:20px;font-size:11px;font-weight:600;cursor:pointer"><input type="checkbox" value="Hettich Hardware" style="accent-color:var(--grn)"> Hettich Hardware</label>
@@ -21019,11 +21027,11 @@ document.addEventListener('DOMContentLoaded',async ()=>{
       <div style="margin-bottom:14px">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
           <div style="font-size:12px;font-weight:800;color:#1a3a6a;text-transform:uppercase;letter-spacing:.5px">📋 Detailed Estimate Items</div>
-          <button onclick="ieAddRow()" style="padding:7px 16px;background:#1a3a6a;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif">+ Add Item</button>
+          <button onclick="ieAddRow()" style="padding:7px 16px;background:#1a3a6a;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif">+ Add Item</button><button type="button" onclick="ieItemLibOpen()" style="padding:4px 10px;margin-left:8px;border:1px solid var(--bdr);border-radius:6px;background:#fff;font-size:11px;cursor:pointer;text-transform:none">📦 Item Library</button>
         </div>
         <!-- Header -->
-        <div style="display:grid;grid-template-columns:40px 1fr 110px 140px 110px;gap:8px;padding:8px 12px;background:#1a3a6a;border-radius:8px 8px 0 0;font-size:11px;font-weight:700;color:#fff;text-transform:uppercase;letter-spacing:.5px">
-          <div>Sr</div><div>Item Description / तपशील</div><div>Category</div><div>Size / Qty</div><div style="text-align:right">Amount ₹</div>
+        <div style="display:grid;grid-template-columns:64px 1fr 110px 140px 110px;gap:8px;padding:8px 12px;background:#1a3a6a;border-radius:8px 8px 0 0;font-size:11px;font-weight:700;color:#fff;text-transform:uppercase;letter-spacing:.5px">
+          <div>Sr · Opt</div><div>Item Description / तपशील</div><div>Category</div><div>Size / Qty</div><div style="text-align:right">Amount ₹</div>
         </div>
         <datalist id="ie-cats"><option>Kitchen</option><option>Living Room</option><option>Bedroom</option><option>Dining</option><option>Puja Unit</option><option>Toilet</option><option>False Ceiling</option><option>Electrical</option><option>Painting</option><option>Civil Work</option><option>Flooring</option><option>Other Works</option></datalist>
 <div id="ie-rows" style="border:1px solid var(--bdr);border-top:none;border-radius:0 0 8px 8px;overflow:hidden"></div>
@@ -21044,7 +21052,12 @@ document.addEventListener('DOMContentLoaded',async ()=>{
         </div>
       </div>
 
-      <!-- Includes / Excludes -->
+      <div style="background:#fff8e6;border:1.5px dashed #c9a84c;border-radius:12px;padding:14px;margin-bottom:16px">
+<div style="font-size:12px;font-weight:800;color:#8a6d1a;text-transform:uppercase;margin-bottom:8px">🔒 Internal Costing — फक्त office साठी (PDF मध्ये येत नाही)</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">
+<input class="fi" id="ie-c-mat" type="number" placeholder="Material cost ₹" oninput="ieCalcTotal()"><input class="fi" id="ie-c-lab" type="number" placeholder="Labour / Carpenter ₹" oninput="ieCalcTotal()"><input class="fi" id="ie-c-trn" type="number" placeholder="Transport ₹" oninput="ieCalcTotal()"><input class="fi" id="ie-c-oh" type="number" placeholder="Overheads ₹" oninput="ieCalcTotal()"></div>
+<div id="ie-c-res" style="margin-top:8px;font-size:13px;font-weight:700"></div></div>
+<!-- Includes / Excludes -->
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px">
         <!-- INCLUDES -->
         <div style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:12px;padding:14px">
@@ -37486,7 +37499,7 @@ window.quickAddProjectClient = function(){
 
 <script>
 /* Phase 6: version, backup, fresh load */
-var APP_VERSION='2026.12.14.15';
+var APP_VERSION='2026.12.14.16';
 function gsDownloadMyBackup(){
   var s=window.gsSession||{};
   var data={db:db,officeInfo:officeInfo,exportedAt:new Date().toISOString(),version:'2.0',appVersion:APP_VERSION};
@@ -37854,6 +37867,88 @@ window.duplicateInteriorEst=function(id){ var e=(db.interiorEstimates||[]).find(
     set('ie-addl',e&&e.addl||''); set('ie-disc',e&&e.disc||''); set('ie-status',e&&e.status||'Draft');
     var r=document.getElementById('ie-round'); if(r) r.checked=!!(e&&e.round); var h=document.getElementById('ie-hideamt'); if(h) h.checked=!!(e&&e.hideAmt);
     if(typeof ieCalcTotal==='function') ieCalcTotal(); }; })();
+</script>
+<script>
+/* Interior Estimate: libraries, costing, revisions, WhatsApp, work order, invoice */
+function ieEsc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){return '&#'+c.charCodeAt(0)+';';}); }
+function ieFmt(n){ return '₹'+Number(n||0).toLocaleString('en-IN'); }
+function ieFind(id){ return (db.interiorEstimates||[]).find(function(x){return x.id===id;}); }
+function ieStore(){ try{ saveAll(); }catch(x){ saveLocal(); } if(typeof renderInteriorEstList==='function') renderInteriorEstList(); }
+function ieLib(k){ if(!db[k]) db[k]=[]; return db[k]; }
+function ieField(box,ph,w){ var i=gsEl('input','',''); i.className='fi'; i.placeholder=ph; i.style.cssText='margin:3px 4px 3px 0;width:'+(w||'31%'); box.appendChild(i); return i; }
+/* Material library */
+function ieChip(v,checked){ var box=document.getElementById('ie-materials-list'); if(!box) return;
+  var ex=[].slice.call(box.querySelectorAll('input')).filter(function(x){return x.value===v;})[0]; if(ex){ if(checked) ex.checked=true; return; }
+  var l=document.createElement('label'); l.className='ie-lib'; l.style.cssText='display:flex;align-items:center;gap:6px;padding:6px 12px;background:#fff;border:1.5px solid var(--bdr);border-radius:20px;font-size:11px;font-weight:600;cursor:pointer';
+  var c=document.createElement('input'); c.type='checkbox'; c.value=v; c.checked=!!checked; l.appendChild(c); l.appendChild(document.createTextNode(v)); box.appendChild(l); }
+function ieRenderMatLib(){ var box=document.getElementById('ie-materials-list'); if(!box) return; var keep={};
+  [].slice.call(box.querySelectorAll('.ie-lib input')).forEach(function(c){ keep[c.value]=c.checked; });
+  [].slice.call(box.querySelectorAll('.ie-lib')).forEach(function(e){ e.remove(); });
+  ieLib('ieMaterials').forEach(function(m){ var v=[m.name,m.brand,m.thick].filter(Boolean).join(' · ')+(m.rate?' · Selection ₹'+m.rate+'/'+(m.unit||'unit'):''); ieChip(v,keep[v]); }); }
+function ieMatLibOpen(){ if(document.getElementById('ie-matlib')) return; var box=gsModal('ie-matlib','📚 Material Library');
+  var f=[ieField(box,'Material (उदा. Plywood)'),ieField(box,'Brand / Grade'),ieField(box,'Thickness'),ieField(box,'Unit (Sq.ft)','31%'),ieField(box,'Selection rate ₹','31%')];
+  var add=gsEl('button','+ Add','padding:8px 16px;background:#14532d;color:#fff;border:0;border-radius:8px'); var list=gsEl('div','','margin-top:10px');
+  function draw(){ list.textContent=''; ieLib('ieMaterials').forEach(function(m,i){ var r=gsEl('div','','display:flex;justify-content:space-between;border-top:1px solid #ddd;padding:6px 0;font-size:13px');
+    r.appendChild(gsEl('span',[m.name,m.brand,m.thick,m.rate?'₹'+m.rate+'/'+(m.unit||''):''].filter(Boolean).join(' · ')));
+    var d=gsEl('button','🗑'); d.onclick=function(){ ieLib('ieMaterials').splice(i,1); ieStore(); draw(); }; r.appendChild(d); list.appendChild(r); }); }
+  add.onclick=function(){ if(!f[0].value.trim()) return; ieLib('ieMaterials').push({name:f[0].value.trim(),brand:f[1].value.trim(),thick:f[2].value.trim(),unit:f[3].value.trim(),rate:f[4].value.trim()}); f.forEach(function(x){x.value='';}); ieStore(); draw(); };
+  var cl=gsEl('button','Close','margin-left:8px;padding:8px 16px'); cl.onclick=function(){ document.getElementById('ie-matlib').remove(); ieRenderMatLib(); };
+  box.appendChild(add); box.appendChild(cl); box.appendChild(list); draw(); }
+/* Item library */
+function ieItemLibOpen(){ if(document.getElementById('ie-itemlib')) return; var box=gsModal('ie-itemlib','📦 Item Library'); var list=gsEl('div','','margin-top:10px');
+  var sv=gsEl('button','💾 सध्याचे items library मध्ये save करा','padding:8px 14px;background:#14532d;color:#fff;border:0;border-radius:8px'); var cl=gsEl('button','Close','margin-left:8px;padding:8px 16px'); cl.onclick=function(){ document.getElementById('ie-itemlib').remove(); };
+  function draw(){ list.textContent=''; ieLib('ieItemLib').forEach(function(it,i){ var r=gsEl('div','','display:flex;justify-content:space-between;gap:8px;border-top:1px solid #ddd;padding:6px 0;font-size:13px');
+    r.appendChild(gsEl('span',(it.cat?it.cat+' · ':'')+it.desc+(it.size?' ('+it.size+')':'')+(it.amt?' · '+ieFmt(it.amt):'')));
+    var a=gsEl('button','+ Add'); a.onclick=function(){ ieAddRow(it); ieCalcTotal(); }; var d=gsEl('button','🗑'); d.onclick=function(){ ieLib('ieItemLib').splice(i,1); ieStore(); draw(); };
+    var b=gsEl('span'); b.appendChild(a); b.appendChild(d); r.appendChild(b); list.appendChild(r); }); }
+  sv.onclick=function(){ var n=0; for(var i=1;i<=_ieRowCount;i++){ var d=(document.getElementById('ie-desc-'+i)||{}).value; if(!d||!d.trim()) continue; d=d.trim();
+    if(ieLib('ieItemLib').some(function(x){return x.desc===d;})) continue;
+    ieLib('ieItemLib').push({desc:d,size:(document.getElementById('ie-size-'+i)||{}).value||'',cat:(document.getElementById('ie-cat-'+i)||{}).value||'',amt:parseFloat((document.getElementById('ie-amt-'+i)||{}).value)||''}); n++; }
+    ieStore(); draw(); if(!n) alert('नवीन item नाही (आधीच library मध्ये आहेत)'); };
+  box.appendChild(sv); box.appendChild(cl); box.appendChild(list); draw(); }
+/* Internal costing */
+function ieCollectCost(){ var n=function(id){ return parseFloat((document.getElementById(id)||{}).value)||0; }; return {mat:n('ie-c-mat'),lab:n('ie-c-lab'),trn:n('ie-c-trn'),oh:n('ie-c-oh')}; }
+function ieProfit(rev,c){ var cost=c?(c.mat||0)+(c.lab||0)+(c.trn||0)+(c.oh||0):0; return {cost:cost,profit:rev-cost,pct:rev?(rev-cost)/rev*100:0}; }
+function ieProfitTxt(e){ if(!e.cost) return ''; var p=ieProfit((e.sub||0)+(e.addl||0)-(e.disc||0),e.cost); return p.cost?' · Profit '+ieFmt(p.profit)+' ('+p.pct.toFixed(0)+'%)':''; }
+(function(){ var o=window.ieCalcTotal; window.ieCalcTotal=function(){ o(); var t=ieCompute(), p=ieProfit(t.sub+t.addl-t.disc,ieCollectCost()), el=document.getElementById('ie-c-res');
+  if(el) el.textContent=p.cost?'Total cost '+ieFmt(p.cost)+' · Profit '+ieFmt(p.profit)+' ('+p.pct.toFixed(1)+'%)':''; }; })();
+/* Revision history */
+function ieBase(e){ return e.baseRef||String(e.ref||'').replace(/-R\d+$/,''); }
+function ieRevTxt(e){ var g=(db.interiorEstimates||[]).filter(function(x){return ieBase(x)===ieBase(e);}); if(g.length<2) return '';
+  return ' · 🕘 '+g.sort(function(a,b){return (a.rev||0)-(b.rev||0);}).map(function(x){return x.rev?'R'+x.rev:'Original';}).join(' → '); }
+window.reviseInteriorEst=function(id){ var e=ieFind(id); if(!e) return; var n=(e.rev||0)+1, c=JSON.parse(JSON.stringify(e)); c.id=uid('IE'); c.rev=n; c.baseRef=ieBase(e); c.ref=c.baseRef+'-R'+n; c.status='Draft'; c.woId=''; c.createdAt=new Date().toISOString();
+  e.status='Revised'; e.baseRef=c.baseRef; db.interiorEstimates.push(c); ieStore(); showOk('Revision '+c.ref+' तयार झाले'); };
+/* WhatsApp */
+window.ieWhatsApp=function(id){ var e=ieFind(id); if(!e) return; var c=gc(e.clientId)||{}, o=officeInfo||{};
+  var st=(e.payStages||[]).map(function(x){ return '• '+x.name+' '+x.pct+'% = '+ieFmt(Math.round(e.total*x.pct/100)); }).join('\n');
+  var msg='नमस्कार '+(c.name||'')+',\nInterior Estimate '+(e.ref||'')+(e.projName?' — '+e.projName:'')+'\nएकूण: '+ieFmt(e.total)+(e.gst>0?' (GST '+e.gst+'% सह)':'')+(st?'\n\nPayment:\n'+st:'')+'\n\nPDF पाठवत आहे.\n— '+(o.name||'');
+  var num=(typeof formatWA==='function'&&(c.wa||c.phone))?formatWA(c.wa||c.phone):''; window.open('https://wa.me/'+num+'?text='+encodeURIComponent(msg),'_blank'); };
+/* Work Order */
+window.ieToWorkOrder=function(id){ var e=ieFind(id); if(!e) return; var yr=new Date().getFullYear(), wo=(db.workOrders||[]).find(function(x){return x.id===e.woId;});
+  if(!wo){ if(!db.workOrders) db.workOrders=[]; wo={id:uid('WO'),woNo:'WO-'+yr+'-'+String(db.workOrders.length+1).padStart(3,'0'),estId:e.id,clientId:e.clientId,projName:e.projName,address:e.address,date:new Date().toISOString().slice(0,10),
+    items:e.items.filter(function(i){return !i.opt;}),total:e.total,payStages:e.payStages||[],materials:e.materials||[],notes:e.notes||'',status:'Open'}; db.workOrders.push(wo); e.woId=wo.id; e.status='Approved'; ieStore(); }
+  var o=officeInfo||{}, c=gc(wo.clientId)||{}, w=window.open('','_blank'); if(!w){ alert('Popup allow करा'); return; }
+  var rows=wo.items.map(function(i,n){ return '<tr><td>'+(n+1)+'</td><td>'+ieEsc((i.cat?i.cat+' — ':'')+i.desc)+'</td><td>'+ieEsc(i.size||'—')+'</td></tr>'; }).join('');
+  w.document.write('<!DOCTYPE html><meta charset="utf-8"><title>Work Order '+ieEsc(wo.woNo)+'</title><style>@page{size:A4;margin:14mm}body{font:13px/1.6 "Noto Sans Devanagari",sans-serif;color:#111}table{width:100%;border-collapse:collapse}td,th{border:1px solid #bbb;padding:7px;text-align:left}</style>'
+   +'<h2 style="margin:0">'+ieEsc(o.name)+'</h2><div>'+ieEsc(o.addr)+' '+ieEsc(o.phone)+'</div><h3 style="text-align:center">WORK ORDER</h3><p><b>No:</b> '+ieEsc(wo.woNo)+' &nbsp; <b>Date:</b> '+ieEsc(wo.date)+'<br><b>Client:</b> '+ieEsc(c.name||'')+'<br><b>Project / Site:</b> '+ieEsc(wo.projName)+' '+ieEsc(wo.address)+'</p>'
+   +'<table><tr><th>Sr</th><th>Work</th><th>Size / Qty</th></tr>'+rows+'</table>'
+   +(wo.materials.length?'<p><b>Materials:</b> '+wo.materials.map(ieEsc).join(', ')+'</p>':'')+'<p><b>Order value:</b> '+ieFmt(wo.total)+'</p>'
+   +(wo.payStages.length?'<p><b>Payment:</b> '+wo.payStages.map(function(x){return ieEsc(x.name)+' '+x.pct+'%';}).join(' · ')+'</p>':'')
+   +(wo.notes?'<p style="white-space:pre-line">'+ieEsc(wo.notes)+'</p>':'')+'<br><br><table style="border:0"><tr><td style="border:0">Client Signature</td><td style="border:0;text-align:right">Architect / Interior Designer</td></tr></table>');
+  w.document.close(); setTimeout(function(){ w.focus(); w.print(); },500); };
+/* Invoice */
+window.ieToInvoice=function(id){ var e=ieFind(id); if(!e) return; if(!confirm('हे estimate Tax Invoice मध्ये convert करायचे?')) return; var c=gc(e.clientId)||{}, yr=new Date().getFullYear();
+  if(!db.invoices) db.invoices=[]; var no='GS-'+yr+'-'+String(db.invoices.filter(function(x){return (x.invNo||'').indexOf('GS-'+yr)>=0;}).length+1).padStart(3,'0');
+  var items=e.items.filter(function(i){return !i.opt;}).map(function(i){ return {desc:(i.cat?i.cat+' — ':'')+i.desc+(i.size?' ('+i.size+')':''),amt:Number(i.amt)||0}; });
+  if(e.addl) items.push({desc:'Additional work',amt:e.addl}); if(e.disc) items.push({desc:'Discount',amt:-e.disc});
+  var sub=items.reduce(function(a,i){return a+i.amt;},0), gstAmt=Math.round(sub*(e.gst||0)/100);
+  db.invoices.unshift({id:uid('INV'),invNo:no,date:new Date().toISOString().slice(0,10),projectId:'',clientName:c.name||'',clientGst:'',clientAddr:c.address||e.address||'',items:items,gstPct:e.gst||0,sac:'998311',notes:'Ref: '+(e.ref||''),bank:'',subtotal:sub,gstAmt:gstAmt,total:sub+gstAmt,savedAt:new Date().toISOString()});
+  try{ saveAll(); }catch(x){ saveLocal(); } showOk('Invoice '+no+' तयार झाले'); if(typeof switchView==='function') switchView('invoice'); };
+/* open-form hook: library chips, saved materials, costing */
+(function(){ var o=window.openInteriorEst; if(typeof o!=='function') return; window.openInteriorEst=function(id){ o.apply(this,arguments); var e=id?ieFind(id):null; ieRenderMatLib();
+  (e&&e.materials||[]).forEach(function(m){ ieChip(m,true); }); var c=(e&&e.cost)||{}, set=function(k,v){ var el=document.getElementById(k); if(el) el.value=v||''; };
+  set('ie-c-mat',c.mat); set('ie-c-lab',c.lab); set('ie-c-trn',c.trn); set('ie-c-oh',c.oh); ieCalcTotal(); }; })();
+
 </script>
 </body>
 </html>
