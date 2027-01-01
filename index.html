@@ -19077,178 +19077,108 @@ function siteVisitPDF(pid){
 // ════════════════════════════════════════
 // 🛋️ INTERIOR WORK ESTIMATE
 // ════════════════════════════════════════
-let _ieRowCount = 0;
-let _ieEditId = null;
-
-// Default items matching the format
-const IE_DEFAULT_ITEMS = [
-  {desc:'Sofa Unit', size:'', amt:''},
-  {desc:'T.V Unit with uPVC Louvers & Drawers', size:'', amt:''},
-  {desc:'Wardrobe', size:"7' x 7'", amt:''},
-  {desc:'Kitchen Wall Unit with Glass Profile Shutters', size:'', amt:''},
-  {desc:'Loft Doors', size:'', amt:''},
-  {desc:'Dressing Unit', size:'', amt:''},
-];
-
-function openInteriorEst(editId) {
-  _ieRowCount = 0;
-  _ieEditId = editId || null;
-  const rowsEl = document.getElementById('ie-rows');
-  if(rowsEl) rowsEl.innerHTML = '';
-
-  // Populate client dropdown
-  const sel = document.getElementById('ie-client');
-  if(sel){
-    sel.innerHTML = '<option value="">Select Client</option>';
-    (db.contacts||[]).forEach(c=>{
-      const o = document.createElement('option');
-      o.value = c.id; o.textContent = c.name;
-      sel.appendChild(o);
-    });
-  }
-
-  // Set date
-  const dateEl = document.getElementById('ie-date');
-  if(dateEl) dateEl.value = new Date().toISOString().split('T')[0];
-
-  // Auto ref number
-  const refEl = document.getElementById('ie-ref');
-  const count = (db.interiorEstimates||[]).length + 1;
-  if(refEl) refEl.value = 'IE-' + new Date().getFullYear() + '-' + String(count).padStart(3,'0');
-
-  if(editId){
-    // Load existing
-    const est = (db.interiorEstimates||[]).find(e=>e.id===editId);
-    if(est){
-      document.getElementById('ie-client').value = est.clientId||'';
-      document.getElementById('ie-proj').value = est.projName||'';
-      document.getElementById('ie-address').value = est.address||'';
-      document.getElementById('ie-date').value = est.date||'';
-      document.getElementById('ie-ref').value = est.ref||'';
-      document.getElementById('ie-notes').value = est.notes||'';
-      var pm=document.getElementById('ie-paymode'); if(pm) pm.value=est.payMode||'';
-      if(typeof ieFillPayStages==='function' && est.payStages) ieFillPayStages(est.payStages);
-      document.getElementById('ie-gst').value = est.gst||'0';
-      // Load rows
-      (est.items||[]).forEach(item => ieAddRow(item));
-    }
-  } else {
-    // Add 3 blank rows
-    ieAddRow(); ieAddRow(); ieAddRow();
-  }
-
-  ieCalcTotal();
-  openModal('m-interior-est');
+const ieTemplate={"mats": [["Plywood", "IS 303 BWR Grade – 19 mm"], ["Back Panel", "9 mm / 12 mm Plywood"], ["External Laminate", "1.00 mm"], ["External Laminate Selection", "Up to ₹2,000/- per sheet"], ["Internal Fabric Laminate", "0.80 mm"], ["Internal Laminate Selection", "Up to ₹650/- per sheet"], ["Hardware", "Godrej / Hettich"], ["Kitchen Baskets", "SS 302 Grade"], ["Crockery Shutters", "Aluminium Profile with 4 mm Glass"], ["Bed Fittings", "Heavy-Duty Hydraulic Fittings"], ["Mattress", "50 Density Foam – 6\" Thick"], ["Sofa", "50 Density Foam with Selected Fabric"], ["TV Wall Panelling", "PVC Louvers & Laminate"], ["False Ceiling", "Jindal G.I. Sections & Gyproc"], ["Toilet False Ceiling", "MR Grade Gypsum / PVC Sheets"], ["Acoustic Treatment", "As per Approved Acoustic Specifications"]], "rooms": [{"name": "Kitchen & Crockery Unit", "rows": [{"desc": "Kitchen trolley unit with SS 302 jali baskets", "size": "6 Nos."}, {"desc": "Kitchen pull-out basket", "size": "1 No."}, {"desc": "Crockery unit with aluminium glass profile shutters", "size": "7' × Full Height"}, {"desc": "Decorative acrylic puja background", "size": "As per design"}, {"desc": "Loft shutters only", "size": "As per site"}]}, {"name": "Bedroom Interior", "rows": [{"desc": "East-side acoustic wall treatment", "size": "10' × Full Height"}, {"desc": "Acoustic door with sealing", "size": "1 No."}, {"desc": "Bed with hydraulic storage", "size": "6' × 6'"}, {"desc": "50-density foam mattress", "size": "6' × 6' × 6\""}, {"desc": "Left-side bedside table", "size": "1 No."}, {"desc": "Study table with storage", "size": "As per design"}, {"desc": "Bed back wall panelling", "size": "As per design"}, {"desc": "Wardrobe with internal storage", "size": "7' × 1'9\" × FH"}]}, {"name": "Living Room Interior", "rows": [{"desc": "L-shaped sofa with 50-density foam", "size": "14' × 2'6\""}, {"desc": "TV unit with PVC louvers and laminate panelling", "size": "6'6\" × 15\" × 7'"}, {"desc": "Entrance shoe rack", "size": "As per design"}]}, {"name": "Other Interior Works", "rows": [{"desc": "Counter basin storage cabinet", "size": "As per site"}, {"desc": "Living room single-layer false ceiling", "size": "As per drawing"}, {"desc": "Bedroom single-layer false ceiling", "size": "As per drawing"}, {"desc": "Toilet MR grade / PVC false ceiling", "size": "As per drawing"}]}], "clause": "The quoted amount is a consolidated lump sum contract price for the complete scope of interior work, including specified materials,   labour, fabrication, transportation and installation.\n\n  The estimate is based on the entire approved scope of work and is not an item-wise rate contract. Any addition, omission or   modification to the approved scope of work shall be subject to mutual agreement and revision of the contract amount before execution."};
+let _ieEditId=null;
+const ieEl=k=>document.getElementById('ie-'+k),ieV=k=>ieEl(k).value.trim(),ieEsc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;"),
+ieMoney=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2}), ieRound=n=>Math.round((n+Number.EPSILON)*100)/100,
+ieCostKey=id=>'af.offcost.v1.'+id,ieAll=(p,q)=>Array.from(p.querySelectorAll(q)),
+ieField=(cl,label,v='',num=false)=>'<input class="'+cl+'" aria-label="'+label+'" placeholder="'+label+'" value="'+ieEsc(v)+'" '+(num?'type="number" min="0" step="any"':'')+'>';
+function ieControls(){return '<span class="ie-actions"><button aria-label="Move up" onclick="ieMove(this,-1)">↑</button><button aria-label="Move down" onclick="ieMove(this,1)">↓</button><button aria-label="Remove" onclick="ieMove(this,0)">×</button></span>'}
+function ieMove(b,d){
+ const row=b.closest('.ie-entry'),p=row.parentNode;
+ if(!d)row.remove();else if(d<0&&row.previousElementSibling)p.insertBefore(row,row.previousElementSibling);else if(d>0&&row.nextElementSibling)p.insertBefore(row.nextElementSibling,row);
+ ieCalcTotal()
 }
-
+function ieLine(p,body){
+ const r=document.createElement('div');r.className='ie-row ie-entry';r.innerHTML=body+ieControls();p.append(r);return r
+}
+function ieMat([m,s]=[]){ieLine(ieEl('mats'),ieField('ie-other','Material',m)+ieField('ie-main','Specification',s))}
+function ieStage(d={}){ieLine(ieEl('stages'),ieField('ie-main','Stage',d.name)+ieField('ie-other','%',d.pct,true)+ieField('ie-other','Note',d.note))}
+function ieItem(room,i={}){
+ ieLine(room.querySelector('.ie-lines'),ieField('ie-main','Description',i.desc)+ieField('ie-other','Size / Qty',i.size)+ieField('ie-other ie-price','Qty',i.qty??1,true)+ieField('ie-other ie-price','Rate ₹',i.rate??i.amt??'',true)+'<b class="ie-price"></b>')
+}
+function ieRoom(g={}){
+ const box=document.createElement('div');box.className='ie-room ie-entry';
+ box.innerHTML='<div class="ie-row">'+ieField('ie-name ie-main','Room / category',g.name)+ieField('ie-cat ie-other','Room total ₹',g.amount,true)+ieControls()+'</div><div class="ie-lines"></div><button onclick="ieItem(this.parentNode)">+ Work item</button>';
+ ieEl('rooms').append(box);(g.rows||[{}]).forEach(i=>ieItem(box,i))
+}
 function ieAutoFill(){
-  const cid = document.getElementById('ie-client').value;
-  const c = gc(cid);
-  if(!c) return;
-  const addrEl = document.getElementById('ie-address');
-  if(addrEl && !addrEl.value) addrEl.value = c.address||'';
-  // Find linked project
-  const proj = (db.projects||[]).find(p=>p.clientId===cid);
-  const projEl = document.getElementById('ie-proj');
-  if(projEl && !projEl.value && proj) projEl.value = proj.name + ' - Interior';
+ const c=(db.contacts||[]).find(c=>String(c.id)===ieV('client'));
+ if(!c)return;
+ ieEl('clientName').value=c.name;ieEl('address').value=c.address||'';
+ const p=(db.projects||[]).find(p=>String(p.clientId)===ieV('client'));
+ ieEl('proj').value=p?p.name+' - Interior':''
 }
-
-function ieAddRow(data) {
-  _ieRowCount++;
-  const idx = _ieRowCount;
-  const rowsEl = document.getElementById('ie-rows');
-  if(!rowsEl) return;
-  const row = document.createElement('div');
-  row.id = 'ie-row-' + idx;
-  row.style.cssText = 'display:grid;grid-template-columns:40px 1fr 160px 120px;gap:8px;padding:8px 12px;border-bottom:1px solid var(--bdr);align-items:center;background:' + (idx%2===0?'var(--surf2)':'#fff');
-  row.innerHTML = `
-    <div style="font-size:12px;font-weight:700;color:var(--mut);display:flex;align-items:center;gap:4px">
-      ${idx}
-      <button onclick="ieRemoveRow(${idx})" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:14px;padding:0;line-height:1">×</button>
-    </div>
-    <input class="fi" id="ie-desc-${idx}" placeholder="Item description..." value="${data?data.desc||'':''}" oninput="ieCalcTotal()" style="font-size:13px;padding:7px 10px">
-    <input class="fi" id="ie-size-${idx}" placeholder="Size / Qty" value="${data?data.size||'':''}" style="font-size:12px;padding:7px 10px">
-    <input class="fi" id="ie-amt-${idx}" type="number" placeholder="0" value="${data?data.amt||'':''}" oninput="ieCalcTotal()" style="font-size:13px;padding:7px 10px;text-align:right;font-weight:700">`;
-  rowsEl.appendChild(row);
+function ieDemo(){
+ if(!confirm('Replace the current form with the Edke sample? The sample amount is ₹6,50,000.'))return;
+ openInteriorEst(null,true)
 }
-
-function ieRemoveRow(idx){
-  const row = document.getElementById('ie-row-'+idx);
-  if(row) row.remove();
-  ieCalcTotal();
+function openInteriorEst(id,demo=false){
+ const list=db.interiorEstimates||[],e=list.find(x=>x.id===id)||{};
+ _ieEditId=e.id||null;ieEl('demo').hidden=!!id;
+ const c=ieEl('client');c.replaceChildren(new Option('Enter name or select contact',''));
+ (db.contacts||[]).forEach(x=>c.add(new Option(x.name,x.id)));
+ const date=new Date();date.setMinutes(date.getMinutes()-date.getTimezoneOffset());
+ const base={client:e.clientId,clientName:e.clientName||gc(e.clientId)?.name,proj:e.projName,projectType:e.projectType,contractType:e.contractType??'With Material & Labour',address:e.address,date:e.date||date.toISOString().slice(0,10),ref:e.ref||'IE-'+date.getFullYear()+'-'+String(list.length+1).padStart(3,'0'),mode:e.mode||(id?'item':'lump'),final:e.final??(id?e.total:''),gst:e.gst||0,clause:e.clause??ieTemplate.clause,notes:e.notes,payMode:e.payMode,
+ includes:(e.includes??['Specified materials','Labour and fabrication','Transportation','Installation and fixing']).join('\n'),excludes:(e.excludes??['Electrical wiring and switch points','Painting work','Civil modifications','Appliances and electronics']).join('\n')};
+ if(demo)Object.assign(base,{clientName:'Mr. Chandrakant Edke',proj:'Edke Residence',projectType:'1 BHK Residential Interior',final:650000});
+ for(const [k,v] of Object.entries(base))ieEl(k).value=v??'';
+ for(const k of ['rooms','mats','stages'])ieEl(k).replaceChildren();
+ (demo?ieTemplate.rooms:e.rooms||[{name:'Interior works',rows:e.items?.length?e.items:[{}]}]).forEach(ieRoom);
+ (e.specs??(id?(e.materials||[]).map(x=>[x,'']):ieTemplate.mats)).forEach(ieMat);
+ (e.payStages??[{name:'Booking advance',pct:30},{name:'Material / fabrication',pct:40},{name:'Installation / handover',pct:30}]).forEach(ieStage);
+ let costs=demo?[300000,120000,15000,15000]:[];
+ if(id)try{costs=JSON.parse(localStorage.getItem(ieCostKey(id))||'[]')}catch{}
+ ieEl('private').open=false;
+ ieEl('costs').innerHTML=['Material cost','Labour cost','Transportation','Other expenses'].map((l,i)=>'<label>'+l+' (₹)'+ieField('',l,costs[i],true)+'</label>').join('');
+ ieCalcTotal();openModal('m-interior-est');document.querySelector('#m-interior-est .ie-scroll').scrollTop=0
 }
-
+function ieRead(check=false){
+ const mode=ieV('mode'),lump=mode==='lump',category=mode==='category';
+ const need=(ok,msg)=>{if(check&&!ok)throw Error(msg)};
+ const vals=r=>ieAll(r,'input').map(i=>i.value.trim());
+ need(ieV('clientName'),'Enter client name');
+ const rooms=ieAll(ieEl('rooms'),'.ie-room').map(box=>{
+ const rows=ieAll(box,'.ie-lines .ie-row').map(r=>{
+ const [desc,size,q,price]=vals(r),qty=+q,rate=+price,amt=ieRound(qty*rate);
+ r.querySelector('b').textContent=ieMoney(amt);
+ need(desc||(!size&&!price),'Enter work description');
+ if(desc&&mode==='item')need(qty>0&&price!==''&&rate>=0,'Enter quantity and rate for each item');
+ return {desc,size,qty,rate,amt}
+ }).filter(i=>i.desc);
+ const name=box.querySelector('.ie-name').value.trim(),amount=box.querySelector('.ie-cat').value;
+ need(name&&rows.length,'Each category needs a name and at least one item');
+ if(category)need(amount!==''&&+amount>=0,'Enter each room total');
+ return {name,amount,rows}
+ });
+ const items=rooms.flatMap(g=>g.rows);need(items.length,'Add scope of work');
+ const gst=lump?0:+ieV('gst'),sub=ieRound(lump?+ieV('final'):category?rooms.reduce((a,r)=>a+Number(r.amount),0):items.reduce((a,i)=>a+i.amt,0)),total=ieRound(sub+sub*gst/100);
+ need(total>0&&Number.isSafeInteger(Math.round(total*100)),'Enter a valid positive contract total');
+ const specs=ieAll(ieEl('mats'),'.ie-row').map(vals).filter(([m,s])=>m||s);
+ need(specs.every(([m])=>m),'Enter the material name');
+ const payStages=ieAll(ieEl('stages'),'.ie-row').map(vals).filter(v=>v.some(Boolean)).map(([name,p,note])=>({name,pct:+p,note}));
+ const pct=ieRound(payStages.reduce((a,v)=>a+v.pct,0));
+ ieEl('pct').textContent=payStages.length?'Payment schedule · '+pct+'%':'';
+ need(!payStages.length||pct===100&&payStages.every(v=>v.name&&v.pct>0),'Payment stages must be named and total 100% or remove all stages');
+ const lines=k=>ieV(k).split('\n').map(l=>l.trim()).filter(Boolean);
+ return {mode,rooms,items,gst,sub,total,final:ieV('final'),specs,materials:specs.map(v=>v.filter(Boolean).join(' — ')),payStages,includes:lines('includes'),excludes:lines('excludes'),clientId:ieV('client'),clientName:ieV('clientName'),projName:ieV('proj'),...Object.fromEntries(['date','ref','projectType','address','contractType','clause','notes','payMode'].map(k=>[k,ieV(k)]))}
+}
+function ieCosts(){return ieAll(ieEl('costs'),'input').map(i=>i.value)}
 function ieCalcTotal(){
-  let sub = 0;
-  for(let i=1; i<=_ieRowCount; i++){
-    const amtEl = document.getElementById('ie-amt-'+i);
-    if(amtEl) sub += parseFloat(amtEl.value)||0;
-  }
-  const gst = parseFloat(document.getElementById('ie-gst')?.value)||0;
-  const gstAmt = sub * gst / 100;
-  const total = sub + gstAmt;
-  const fmt = n => '₹' + Number(n).toLocaleString('en-IN');
-  const subEl = document.getElementById('ie-subtotal');
-  const gstEl = document.getElementById('ie-gst-amt');
-  const totEl = document.getElementById('ie-total');
-  if(subEl) subEl.textContent = fmt(sub);
-  if(gstEl) gstEl.textContent = gst>0 ? fmt(gstAmt) + ' ('+gst+'%)' : '—';
-  if(totEl) totEl.textContent = fmt(total);
+ const e=ieRead();document.getElementById('m-interior-est').dataset.mode=e.mode;
+ ieEl('total').textContent='Total '+ieMoney(e.total);
+ ieEl('math').textContent=e.mode==='lump'?'Client sees the contract total only. Payment stages show percentages.':'Subtotal '+ieMoney(e.sub)+' + GST '+ieMoney(e.total-e.sub);
+ const a=ieCosts(),cost=a.reduce((s,x)=>s+Number(x),0),p=ieRound(e.sub-cost);
+ ieEl('profit').textContent=a.some(Boolean)?'Estimated cost '+ieMoney(cost)+' · Profit '+ieMoney(p)+' · Margin '+(e.sub?(100*p/e.sub).toFixed(2)+'%':'—'):'Enter costs to estimate profit and margin.'
 }
-
 function saveInteriorEst(){
-  const clientId = document.getElementById('ie-client').value;
-  if(!clientId){ showErr('Client निवडा'); return; }
-
-  // Collect items
-  const items = [];
-  for(let i=1; i<=_ieRowCount; i++){
-    const desc = document.getElementById('ie-desc-'+i)?.value.trim();
-    const size = document.getElementById('ie-size-'+i)?.value.trim();
-    const amt  = parseFloat(document.getElementById('ie-amt-'+i)?.value)||0;
-    if(desc) items.push({desc, size, amt});
-  }
-  if(!items.length){ showErr('कमीत कमी एक item add करा'); return; }
-
-  const sub   = items.reduce((a,i)=>a+i.amt, 0);
-  const gst   = parseFloat(document.getElementById('ie-gst').value)||0;
-  const total = sub + (sub * gst / 100);
-
-  // Materials
-  const materials = [...document.querySelectorAll('#ie-materials-list input:checked')].map(e=>e.value);
-  // Includes
-  // Collect includes — editable text inputs with checkboxes
-  const includes = [...document.querySelectorAll('.ie-inc-row')].filter(r=>r.querySelector('input[type=checkbox]')?.checked).map(r=>r.querySelector('input[type=text]')?.value.trim()).filter(Boolean);
-  // Collect excludes
-  const excludes = [...document.querySelectorAll('.ie-exc-row')].filter(r=>r.querySelector('input[type=checkbox]')?.checked).map(r=>r.querySelector('input[type=text]')?.value.trim()).filter(Boolean);
-
-  const est = {
-    id: _ieEditId || uid('IE'),
-    clientId,
-    projName: document.getElementById('ie-proj').value.trim(),
-    address:  document.getElementById('ie-address').value.trim(),
-    date:     document.getElementById('ie-date').value,
-    ref:      document.getElementById('ie-ref').value.trim(),
-    items, sub, gst, total,
-    materials, includes, excludes,
-    payMode: (document.getElementById('ie-paymode') && document.getElementById('ie-paymode').value) || '',
-    payStages: (typeof ieCollectPayStages==='function' ? ieCollectPayStages() : []),
-    notes: document.getElementById('ie-notes').value.trim(),
-    createdAt: new Date().toISOString(),
-  };
-
-  if(!db.interiorEstimates) db.interiorEstimates = [];
-  if(_ieEditId){
-    const idx = db.interiorEstimates.findIndex(e=>e.id===_ieEditId);
-    if(idx>-1) db.interiorEstimates[idx] = est;
-  } else {
-    db.interiorEstimates.push(est);
-  }
-
-  try{ saveAll(); }catch(e){ saveLocal(); }
-  closeModal('m-interior-est');
-  renderInteriorEstList();
-  showOk('✅ Interior Estimate saved!');
+ let e;try{e=ieRead(true)}catch(err){return showErr(err.message)}
+ const costs=ieCosts();if(costs.some(x=>+x<0))return showErr('Costs cannot be negative');
+ const list=db.interiorEstimates??=[],old=list.find(x=>x.id===_ieEditId);
+ e.id=_ieEditId||uid('IE');e.createdAt=old?.createdAt||new Date().toISOString();
+ try{if(costs.some(Boolean))localStorage.setItem(ieCostKey(e.id),JSON.stringify(costs));else localStorage.removeItem(ieCostKey(e.id))}catch{return showErr('Could not save office costing. Check browser storage.')}
+ if(old)Object.assign(old,e);else list.push(e);
+ saveAll();closeModal('m-interior-est');renderInteriorEstList();showOk('Interior estimate saved')
 }
 
 function renderInteriorEstList(){
@@ -19265,8 +19195,8 @@ function renderInteriorEstList(){
     return `<div class="card" style="margin-bottom:12px;padding:0;overflow:hidden">
       <div style="background:linear-gradient(135deg,#1a3a6a,#2c5f8a);padding:14px 18px;display:flex;justify-content:space-between;align-items:center">
         <div>
-          <div style="color:#fff;font-weight:800;font-size:15px">${e.projName||'Interior Estimate'}</div>
-          <div style="color:rgba(255,255,255,.6);font-size:11px">${c?c.name:'—'} · ${e.date||''} · Ref: ${e.ref||'—'}</div>
+          <div style="color:#fff;font-weight:800;font-size:15px">${ieEsc(e.projName||'Interior Estimate')}</div>
+          <div style="color:rgba(255,255,255,.6);font-size:11px">${ieEsc(e.clientName||c?.name||'—')} · ${ieEsc(e.date)} · Ref: ${ieEsc(e.ref||'—')}</div>
         </div>
         <div style="text-align:right">
           <div style="font-size:22px;font-weight:800;color:#c9a84c">${fmt(e.total)}</div>
@@ -19274,7 +19204,7 @@ function renderInteriorEstList(){
         </div>
       </div>
       <div style="padding:12px 18px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <div style="flex:1;font-size:12px;color:var(--mut)">${e.items.slice(0,3).map(i=>i.desc).join(' · ')}${e.items.length>3?' +'+( e.items.length-3)+' more':''}</div>
+        <div style="flex:1;font-size:12px;color:var(--mut)">${e.items.slice(0,3).map(i=>ieEsc(i.desc)).join(' · ')}${e.items.length>3?' +'+( e.items.length-3)+' more':''}</div>
         <button onclick="interiorEstPDF('${e.id}')" style="padding:7px 14px;background:#1a3a6a;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">📄 PDF</button>
         <button onclick="openInteriorEst('${e.id}')" style="padding:7px 14px;background:var(--surf2);color:var(--mut);border:1px solid var(--bdr);border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">✏️ Edit</button>
         <button onclick="delInteriorEst('${e.id}')" style="padding:7px 14px;background:#fdecea;color:var(--red);border:1px solid #f5c6c6;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">🗑</button>
@@ -19285,214 +19215,49 @@ function renderInteriorEstList(){
 
 function delInteriorEst(id){
   if(!confirm('Delete this estimate?')) return;
+  try{localStorage.removeItem(ieCostKey(id))}catch{}
   db.interiorEstimates = (db.interiorEstimates||[]).filter(e=>e.id!==id);
   saveAll(); renderInteriorEstList();
 }
 
 
-window.ieAddPayStage=function(){
-  var box=document.getElementById('ie-pay-stages');
-  if(!box) return;
-  var row=document.createElement('div');
-  row.className='ie-ps-row';
-  row.style.cssText='display:grid;grid-template-columns:1.4fr 0.6fr 0.8fr auto;gap:6px;margin-bottom:6px;align-items:center';
-  row.innerHTML='<input class="fi ie-ps-name" placeholder="Stage name">'+
-    '<input class="fi ie-ps-pct" type="number" placeholder="%">'+
-    '<input class="fi ie-ps-note" placeholder="Optional note">'+
-    '<button type="button" class="btn btn-sm" onclick="this.parentElement.remove()">×</button>';
-  box.appendChild(row);
-};
-function ieCollectPayStages(){
-  var stages=[];
-  document.querySelectorAll('#ie-pay-stages .ie-ps-row').forEach(function(r){
-    var name=(r.querySelector('.ie-ps-name')||{}).value||'';
-    name=String(name).trim();
-    if(!name) return;
-    var pct=parseFloat((r.querySelector('.ie-ps-pct')||{}).value)||0;
-    var note=String((r.querySelector('.ie-ps-note')||{}).value||'').trim();
-    stages.push({name:name, pct:pct, note:note});
-  });
-  return stages;
+function iePreview(){try{iePrint(ieRead(true),false)}catch(err){showErr(err.message)}}
+function interiorEstPDF(id){const e=(db.interiorEstimates||[]).find(x=>x.id===id);if(e)iePrint(e,true)}
+function iePrint(e,auto){
+ const o=officeInfo||{},h=ieEsc,m=ieMoney,lump=e.mode==='lump',cat=e.mode==='category',item=!lump&&!cat;
+ const table=(titles,rows)=>'<table><thead><tr>'+titles.map(t=>'<th>'+h(t)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+h(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+ const section=(title,body)=>body?'<section><h2>'+h(title)+'</h2>'+body+'</section>':'';
+ const list=(label,arr)=>arr?.length?section(label,'<ul>'+arr.map(v=>'<li>'+h(v)+'</li>').join('')+'</ul>'):'';
+ const scope=(e.rooms||[{name:'Interior works',rows:e.items}]).map((g,i)=>'<article><h3>'+String(i+1).padStart(2,'0')+'. '+h(g.name)+(cat?'<span>'+m(g.amount)+'</span>':'')+'</h3>'+table(['Sr.','Work description','Size / Qty.',...item?['Qty','Rate','Amount']:[]],g.rows.map((v,j)=>[j+1,v.desc,v.size,...item?[v.qty??1,m(v.rate??v.amt),m(v.amt)]:[]]))+'</article>').join('');
+ const specs=e.specs||(e.materials||[]).map(x=>[x,'']);
+ const paise=Math.round(e.total*100),words='Rupees '+numToWords(Math.floor(paise/100))+(paise%100?' and '+numToWords(paise%100)+' Paise':'')+' Only.';
+ const terms=[lump?e.clause:'',e.notes].filter(Boolean).join('\n\n');
+ const stages=e.payStages||[];
+ const w=window.open('','_blank');if(!w)return alert('Allow pop-ups to preview the estimate.');
+ w.document.write(`<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Interior Estimate — ${h(e.projName)}</title>
+ <style>
+ *{box-sizing:border-box}body{margin:0 auto;max-width:850px;color:#1b302c;font:14px/1.48 Arial,sans-serif;padding:20px;overflow-wrap:anywhere}
+ header,.sum{padding:20px;background:#173f34;color:white;border-radius:8px}header img{max-width:110px;max-height:60px;float:right;background:white;padding:4px}
+ header strong,.sum label{color:#f3cf85;letter-spacing:1px}h1{margin:18px 0 2px;font: bold 24px Georgia,serif}h2{font:bold 19px Georgia,serif;margin:20px 0 8px}
+ h3{background:#e7f1ed;padding:8px;margin:12px 0 0;font-size:14px;border-left:3px solid #bf9b51}h3 span{float:right}
+ .info,.pair,footer{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;margin-top:16px}label{display:block;font-size:10px;font-weight:bold;text-transform:uppercase;letter-spacing:.8px;color:#557269}
+ table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:6px;border-bottom:1px solid #dbe4df}th{color:#436056;font-size:11px}td:last-child{width:32%}table:has(th:nth-child(6)) td:last-child{width:auto}
+ .sum{margin:16px 0 0}.sum b{font-size:24px;display:block}ul{padding-left:17px;margin:0}footer>div{border-top:1px solid #587068;margin-top:48px;padding-top:6px}
+ .terms{white-space:pre-line}button{padding:10px 20px;margin-bottom:12px;background:#f3cf85;border:none;border-radius:6px;cursor:pointer}
+ @page{size:A4;margin:11mm} @media print{body{padding:0;font-size:11px;print-color-adjust:exact;-webkit-print-color-adjust:exact}button{display:none}td,th{font-size:11px;padding:2.5px}header,.sum{padding:12px}h1{margin-top:9px}section:not(:has(article)){break-inside:avoid}h2{font-size:15px;margin-top:12px}h3{font-size:12px}h2,h3,thead{break-after:avoid}article,footer,.sum,tr,.pair,.terms,.info{break-inside:avoid}thead{display:table-header-group}}
+ @media screen and (max-width:560px){body{padding:9px}.pair{grid-template-columns:1fr}td,th{font-size:11px;padding:3px}}
+ </style><body><button onclick="window.print()">Print / Save PDF</button>
+ <header>${o.logo?'<img alt="Office logo" src="'+h(o.logo)+'">':''}<strong>${h(o.name||o.arch||'VIJAY PRAKASH EDKE')}</strong><br>Architecture • Interior Design • Engineering<br>${h([o.addr,o.phone,o.email].filter(Boolean).join(' · '))}
+ <h1>${lump?'TURNKEY INTERIOR ESTIMATE':'INTERIOR ESTIMATE'}</h1>${h(e.contractType??'')}</header>
+ <div class="info">${[['Client name',e.clientName||gc(e.clientId)?.name],['Project name',e.projName],['Project type',e.projectType],['Contract type',e.contractType],['Site address',e.address],['Reference / Date',[e.ref,e.date].filter(Boolean).join(' · ')]].filter(r=>r[1]).map(([l,v])=>'<div><label>'+l+'</label>'+h(v)+'</div>').join('')}</div>
+ ${section('Detailed scope of work',scope)}${specs.length?section('Material specifications',table(['Material','Specification'],specs)):''}
+ <div class="sum">${!lump&&e.gst?'Subtotal '+m(e.sub)+' · GST '+h(e.gst)+'% '+m(e.total-e.sub):''}<label>${lump?'Total turnkey contract amount':'Grand total'}</label><b>${m(e.total)}/-</b>${words}${lump&&e.contractType==='With Material & Labour'?'<br>Inclusive of specified material, labour and installation.':''}</div>
+ <div class="pair">${list('Estimate includes',e.includes)}${list('Excluding works',e.excludes)}</div>
+ ${section('Payment stages',(stages.length?table(['Stage','Share','Note',...lump?[]:['Amount']],stages.map(v=>[v.name,v.pct+'%',v.note,...lump?[]:[m(ieRound(e.total*v.pct/100))]])):'')+h(e.payMode))}
+ ${section('Terms & conditions',terms?'<div class="terms">'+h(terms)+'</div>':'')}
+ <footer><div>Client signature<br>Date __________</div><div>Contractor signature<br>${h(o.arch||o.name)} · Date __________</div></footer></body></html>`);
+ w.document.close();if(auto)w.print()
 }
-function ieFillPayStages(stages){
-  var box=document.getElementById('ie-pay-stages');
-  if(!box) return;
-  if(!stages||!stages.length) return;
-  box.innerHTML='';
-  stages.forEach(function(s){
-    var row=document.createElement('div');
-    row.className='ie-ps-row';
-    row.style.cssText='display:grid;grid-template-columns:1.4fr 0.6fr 0.8fr auto;gap:6px;margin-bottom:6px;align-items:center';
-    row.innerHTML='<input class="fi ie-ps-name" value="'+(s.name||'').replace(/"/g,'&quot;')+'" placeholder="Stage name">'+
-      '<input class="fi ie-ps-pct" type="number" value="'+(s.pct||'')+'" placeholder="%">'+
-      '<input class="fi ie-ps-note" value="'+(s.note||'').replace(/"/g,'&quot;')+'" placeholder="Optional note">'+
-      '<button type="button" class="btn btn-sm" onclick="this.parentElement.remove()">×</button>';
-    box.appendChild(row);
-  });
-}
-
-function interiorEstPDF(id){
-  const est = (db.interiorEstimates||[]).find(e=>e.id===id);
-  if(!est) return;
-  const c = gc(est.clientId);
-  const fmt = n => '₹' + Number(n||0).toLocaleString('en-IN');
-  const office = (typeof officeInfo!=='undefined' && officeInfo) ? officeInfo : {};
-  const logo = office.logo
-    ? ('<div style="background:#f7f4ee;border:1.5px solid #c9a84c;border-radius:8px;padding:5px 7px;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 1px 0 rgba(255,255,255,.4) inset">'
-      +'<img src="'+office.logo+'" alt="Logo" style="height:42px;width:auto;max-width:120px;object-fit:contain;display:block;background:transparent">'
-      +'</div>')
-    : '';
-
-  const rows = (est.items||[]).map((item,i)=>
-    '<tr style="background:'+(i%2===0?'#faf8f4':'#ffffff')+'">'
-    +'<td style="padding:11px 14px;font-size:13px;font-weight:700;color:#1a3a2a;text-align:center;border-bottom:1px solid #e5e2db">'+String(i+1)+'</td>'
-    +'<td style="padding:11px 14px;font-size:13px;color:#1c1b19;border-bottom:1px solid #e5e2db;line-height:1.45">'+(item.desc||'')+'</td>'
-    +'<td style="padding:11px 14px;font-size:12px;color:#4a4740;border-bottom:1px solid #e5e2db">'+(item.size||'—')+'</td>'
-    +'<td style="padding:11px 14px;font-size:13px;font-weight:700;text-align:right;color:#1a3a2a;border-bottom:1px solid #e5e2db">'+fmt(item.amt)+'</td>'
-    +'</tr>'
-  ).join('');
-
-  const materials = (est.materials||[]).map(m=>
-    '<span style="display:inline-block;padding:4px 11px;background:#eef5ef;border:1px solid #c5d9c8;border-radius:16px;font-size:11px;margin:2px 3px;color:#1a3a2a;font-weight:600">'+m+'</span>'
-  ).join('');
-  const includes = (est.includes||[]).map(i=>
-    '<div style="font-size:12.5px;padding:4px 0;color:#1a5c2e;font-weight:500">✓ '+i+'</div>'
-  ).join('') || '<div style="font-size:12px;color:#888">—</div>';
-  const excludes = (est.excludes||[]).map(i=>
-    '<div style="font-size:12.5px;padding:4px 0;color:#8b2e2e;font-weight:500">✗ '+i+'</div>'
-  ).join('') || '<div style="font-size:12px;color:#888">—</div>';
-
-  const gstAmt = (est.sub||0) * (est.gst||0) / 100;
-    const payMode = est.payMode || est.paymentMode || '';
-  const stages = (est.payStages && est.payStages.length) ? est.payStages : [
-    {name:'Booking Advance', pct:30, note:''},
-    {name:'Material / Fabrication', pct:40, note:''},
-    {name:'Installation / Handover', pct:30, note:''}
-  ];
-  const grand = Number(est.total||0);
-  var stageRows = stages.map(function(s, idx){
-    var pct = Number(s.pct)||0;
-    var amt = Math.round(grand * pct / 100);
-    return '<tr style="background:'+(idx%2===0?'#faf8f4':'#fff')+'">'
-      +'<td style="padding:9px 12px;font-size:12.5px;font-weight:600;color:#1a3a2a;border-bottom:1px solid #e5e2db">'+(idx+1)+'</td>'
-      +'<td style="padding:9px 12px;font-size:12.5px;color:#1c1b19;border-bottom:1px solid #e5e2db">'+(s.name||'')+(s.note?(' <span style="color:#6e6960;font-size:11px">('+s.note+')</span>'):'')+'</td>'
-      +'<td style="padding:9px 12px;font-size:12.5px;text-align:center;border-bottom:1px solid #e5e2db">'+pct+'%</td>'
-      +'<td style="padding:9px 12px;font-size:12.5px;font-weight:700;text-align:right;color:#1a3a2a;border-bottom:1px solid #e5e2db">'+fmt(amt)+'</td>'
-      +'</tr>';
-  }).join('');
-  var payBlock = '<div style="padding:0 28px 18px">'
-    +'<div style="font-size:12px;font-weight:800;color:#1a3a2a;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Payment Stages (Advance)</div>'
-    +'<table style="width:100%;border-collapse:collapse;border:1.5px solid #e5e2db;border-radius:8px;overflow:hidden">'
-    +'<thead><tr>'
-    +'<th style="background:#1a3a2a;color:#f7f4ee;padding:9px 12px;font-size:10px;text-align:left;width:40px">#</th>'
-    +'<th style="background:#1a3a2a;color:#f7f4ee;padding:9px 12px;font-size:10px;text-align:left">Stage</th>'
-    +'<th style="background:#1a3a2a;color:#f7f4ee;padding:9px 12px;font-size:10px;text-align:center;width:70px">%</th>'
-    +'<th style="background:#1a3a2a;color:#f7f4ee;padding:9px 12px;font-size:10px;text-align:right;width:110px">Amount</th>'
-    +'</tr></thead><tbody>'+stageRows+'</tbody></table>'
-    +(payMode ? '<div style="font-size:12px;color:#4a4740;margin-top:8px"><b>Mode:</b> '+payMode+'</div>' : '')
-    +'<div style="font-size:11.5px;color:#6e6960;margin-top:6px">Amounts are calculated on Grand Total. Payable as per stage completion / agreement.</div>'
-    +'</div>';
-
-  const html = '<!DOCTYPE html><html><head><meta charset="UTF-8">'
-    +'<title>Interior Estimate - '+(est.projName||'')+'</title>'
-    +'<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">'
-    +'<style>'
-    +'*{box-sizing:border-box;margin:0;padding:0}'
-    +'html{-webkit-print-color-adjust:exact;print-color-adjust:exact}'
-    +'body{font-family:"Plus Jakarta Sans","Noto Sans Devanagari",system-ui,sans-serif;font-size:13px;color:#1c1b19;background:#fff;'
-    +'-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:geometricPrecision}'
-    +'.header{background:#1a3a2a;padding:20px 28px;display:flex;justify-content:space-between;align-items:center}'
-    +'.gold-line{height:3px;background:linear-gradient(90deg,#c9a84c,#e8c96e,#c9a84c)}'
-    +'table{width:100%;border-collapse:collapse}'
-    +'th{background:#1a3a2a;color:#f7f4ee;padding:10px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;text-align:left}'
-    +'th:last-child{text-align:right}'
-    +'@media print{body{font-size:12px}@page{margin:10mm 12mm}}'
-    +'</style></head><body>'
-
-    +'<div class="header">'
-    +'<div style="display:flex;align-items:center;gap:14px">'
-    +logo
-    +'<div>'
-    +'<div style="font-size:20px;color:#c9a84c;font-weight:800;letter-spacing:.3px">'+(office.name||'Greenhouse Studio')+'</div>'
-    +'<div style="font-size:11px;color:#e8e4dc;margin-top:3px;font-weight:500">'+(office.addr||'')+(office.phone?(' · '+office.phone):'')+'</div>'
-    +'</div></div>'
-    +'<div style="text-align:right">'
-    +'<div style="font-size:16px;font-weight:800;color:#ffffff;letter-spacing:.8px">INTERIOR ESTIMATE</div>'
-    +'<div style="font-size:11px;color:#d4cfc4;margin-top:4px;font-weight:500">Ref: '+(est.ref||'—')+' · Date: '+(est.date||'')+'</div>'
-    +'</div></div>'
-    +'<div class="gold-line"></div>'
-
-    +'<div style="padding:18px 28px;background:#f7f4ee;border-bottom:1px solid #e5e2db;display:flex;justify-content:space-between;gap:16px">'
-    +'<div>'
-    +'<div style="font-size:10px;font-weight:700;color:#6e6960;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Client Details</div>'
-    +'<div style="font-size:15px;font-weight:800;color:#1a3a2a">'+(c?('Mr./Ms. '+c.name):'—')+'</div>'
-    +'<div style="font-size:12px;color:#4a4740;margin-top:3px">'+(est.address||(c&&c.address)||'—')+'</div>'
-    +(c&&c.phone?('<div style="font-size:12px;color:#4a4740;margin-top:2px">'+c.phone+'</div>'):'')
-    +'</div>'
-    +'<div style="text-align:right">'
-    +'<div style="font-size:10px;font-weight:700;color:#6e6960;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Project</div>'
-    +'<div style="font-size:15px;font-weight:800;color:#1a3a2a">'+(est.projName||'Interior Work')+'</div>'
-    +'</div></div>'
-
-    +(materials ? ('<div style="padding:12px 28px;background:#fff;border-bottom:1px solid #e5e2db">'
-      +'<span style="font-size:10px;font-weight:700;color:#6e6960;text-transform:uppercase;letter-spacing:.5px;margin-right:8px">Material Specifications</span>'
-      +materials+'</div>') : '')
-
-    +'<div style="padding:22px 28px">'
-    +'<div style="font-size:12px;font-weight:800;color:#1a3a2a;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px">Detailed Estimate</div>'
-    +'<table><thead><tr>'
-    +'<th style="width:48px;text-align:center">Sr.</th>'
-    +'<th>Item Description</th>'
-    +'<th style="width:150px">Size / Qty</th>'
-    +'<th style="width:110px;text-align:right">Amount</th>'
-    +'</tr></thead><tbody>'+rows+'</tbody></table>'
-
-    +'<div style="margin-top:16px;display:flex;justify-content:flex-end">'
-    +'<div style="min-width:260px;border:2px solid #1a3a2a;border-radius:10px;overflow:hidden">'
-    +(est.gst>0 ? (
-      '<div style="display:flex;justify-content:space-between;padding:10px 16px;background:#faf8f4;border-bottom:1px solid #e5e2db">'
-      +'<span style="color:#6e6960;font-size:13px">Subtotal</span><span style="font-weight:700;font-size:13px">'+fmt(est.sub)+'</span></div>'
-      +'<div style="display:flex;justify-content:space-between;padding:10px 16px;background:#faf8f4;border-bottom:1px solid #e5e2db">'
-      +'<span style="color:#6e6960;font-size:13px">GST @ '+est.gst+'%</span><span style="font-weight:700;font-size:13px">'+fmt(gstAmt)+'</span></div>'
-    ) : '')
-    +'<div style="display:flex;justify-content:space-between;padding:14px 16px;background:#1a3a2a">'
-    +'<span style="color:#f7f4ee;font-size:14px;font-weight:800">GRAND TOTAL</span>'
-    +'<span style="color:#c9a84c;font-size:18px;font-weight:800">'+fmt(est.total)+'/-</span>'
-    +'</div></div></div></div>'
-
-    +'<div style="padding:0 28px 18px;display:grid;grid-template-columns:1fr 1fr;gap:22px">'
-    +'<div><div style="font-size:11px;font-weight:800;color:#1a5c2e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;padding-bottom:5px;border-bottom:2px solid #1a5c2e">Estimate Includes</div>'
-    +includes+'</div>'
-    +'<div><div style="font-size:11px;font-weight:800;color:#8b2e2e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;padding-bottom:5px;border-bottom:2px solid #8b2e2e">Excluding Works</div>'
-    +excludes+'</div></div>'
-
-    +payBlock
-
-    +(est.notes ? (
-      '<div style="padding:0 28px 18px">'
-      +'<div style="background:#fffbee;border:1.5px solid #c9a84c;border-radius:8px;padding:14px">'
-      +'<div style="font-size:10px;font-weight:800;color:#6b5200;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Notes / Terms & Conditions</div>'
-      +'<div style="font-size:12.5px;color:#3d3a34;line-height:1.75;white-space:pre-line">'+String(est.notes).replace(/</g,'&lt;')+'</div>'
-      +'</div></div>'
-    ) : '')
-
-    +'<div style="margin:0 28px 22px;border-top:2px solid #e5e2db;padding-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:36px">'
-    +'<div><div style="height:36px;border-bottom:1.5px solid #999;margin-bottom:6px"></div>'
-    +'<div style="font-size:12px;font-weight:700;color:#1a3a2a">Client Signature</div>'
-    +'<div style="font-size:11px;color:#6e6960">Date: ___________</div></div>'
-    +'<div style="text-align:right"><div style="height:36px;border-bottom:1.5px solid #999;margin-bottom:6px"></div>'
-    +'<div style="font-size:12px;font-weight:700;color:#1a3a2a">'+(office.arch||'Authorized Signatory')+'</div>'
-    +'<div style="font-size:11px;color:#6e6960">'+(office.name||'Greenhouse Studio')+'</div></div></div>'
-
-    +'<script>document.fonts.ready.then(function(){setTimeout(function(){window.print()},500)})<\/script>'
-    +'</body></html>';
-
-  const w = window.open('','_blank');
-  if(!w){ alert('Pop-up blocked'); return; }
-  w.document.write(html);
-  w.document.close();
-}
-
 
 // ════════════════════════════════════════
 // 💰 BULK ADVANCE ENTRY
@@ -20964,213 +20729,63 @@ document.addEventListener('DOMContentLoaded',async ()=>{
   </div>
 </div>
 
-<!-- INTERIOR ESTIMATE MODAL -->
-<div class="modal-bg" id="m-interior-est">
-  <div class="modal-box" style="width:780px;max-width:98vw;padding:0;overflow:hidden">
-    <div class="modal-head" style="background:linear-gradient(135deg,#1a3a6a,#2c5f8a);color:#fff;padding:16px 20px">
-      <div class="modal-title" style="color:#fff">🛋️ Interior Work Estimate</div>
-      <button class="modal-close" onclick="closeModal('m-interior-est')" style="color:#fff">✕</button>
-    </div>
-    <div class="modal-body" style="max-height:80vh;overflow-y:auto;padding:20px">
-
-      <!-- Client & Project Info -->
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px">
-        <div class="fg"><label>Client * <span style="font-weight:400;color:var(--mut);font-size:11px">क्लाइंट</span></label>
-          <select class="fi fi-sel" id="ie-client" onchange="ieAutoFill()"></select>
-        </div>
-        <div class="fg"><label>Project Name <span style="font-weight:400;color:var(--mut);font-size:11px">प्रोजेक्ट</span></label>
-          <input class="fi" id="ie-proj" placeholder="e.g. Nadaf Residence - Interior">
-        </div>
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:16px">
-        <div class="fg"><label>Site Address <span style="font-weight:400;color:var(--mut);font-size:11px">पत्ता</span></label>
-          <input class="fi" id="ie-address" placeholder="Kajal Nagar, Solapur">
-        </div>
-        <div class="fg"><label>Date</label>
-          <input class="fi" id="ie-date" type="date">
-        </div>
-        <div class="fg"><label>Estimate Ref No.</label>
-          <input class="fi" id="ie-ref" placeholder="IE-2025-001">
-        </div>
-      </div>
-
-      <!-- Material Specifications -->
-      <div style="background:#f5f2ec;border:1px solid var(--bdr);border-radius:12px;padding:14px;margin-bottom:16px">
-        <div style="font-size:12px;font-weight:800;color:var(--grn);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">🔩 Material Specifications / साहित्य</div>
-        <div style="display:flex;flex-wrap:wrap;gap:7px" id="ie-materials-list">
-          <label style="display:flex;align-items:center;gap:6px;padding:6px 12px;background:#fff;border:1.5px solid var(--bdr);border-radius:20px;font-size:11px;font-weight:600;cursor:pointer"><input type="checkbox" value="Godrej Hardware" id="ie-mat-godrej" checked style="accent-color:var(--grn)"> Godrej Hardware</label>
-          <label style="display:flex;align-items:center;gap:6px;padding:6px 12px;background:#fff;border:1.5px solid var(--bdr);border-radius:20px;font-size:11px;font-weight:600;cursor:pointer"><input type="checkbox" value="Hettich Hardware" style="accent-color:var(--grn)"> Hettich Hardware</label>
-          <label style="display:flex;align-items:center;gap:6px;padding:6px 12px;background:#fff;border:1.5px solid var(--bdr);border-radius:20px;font-size:11px;font-weight:600;cursor:pointer"><input type="checkbox" value="BWR Plywood" checked style="accent-color:var(--grn)"> BWR Plywood</label>
-          <label style="display:flex;align-items:center;gap:6px;padding:6px 12px;background:#fff;border:1.5px solid var(--bdr);border-radius:20px;font-size:11px;font-weight:600;cursor:pointer"><input type="checkbox" value="Laminate Sheets" checked style="accent-color:var(--grn)"> Laminate Sheets</label>
-          <label style="display:flex;align-items:center;gap:6px;padding:6px 12px;background:#fff;border:1.5px solid var(--bdr);border-radius:20px;font-size:11px;font-weight:600;cursor:pointer"><input type="checkbox" value="Fabric Laminate 0.90mm" style="accent-color:var(--grn)"> Fabric Laminate 0.90mm</label>
-          <label style="display:flex;align-items:center;gap:6px;padding:6px 12px;background:#fff;border:1.5px solid var(--bdr);border-radius:20px;font-size:11px;font-weight:600;cursor:pointer"><input type="checkbox" value="Marble Texture Laminate" style="accent-color:var(--grn)"> Marble Texture Laminate</label>
-          <label style="display:flex;align-items:center;gap:6px;padding:6px 12px;background:#fff;border:1.5px solid var(--bdr);border-radius:20px;font-size:11px;font-weight:600;cursor:pointer"><input type="checkbox" value="uPVC Louvers" style="accent-color:var(--grn)"> uPVC Louvers</label>
-          <label style="display:flex;align-items:center;gap:6px;padding:6px 12px;background:#fff;border:1.5px solid var(--bdr);border-radius:20px;font-size:11px;font-weight:600;cursor:pointer"><input type="checkbox" value="Glass Profile Shutters" style="accent-color:var(--grn)"> Glass Profile Shutters</label>
-          <label style="display:flex;align-items:center;gap:6px;padding:6px 12px;background:#fff;border:1.5px solid var(--bdr);border-radius:20px;font-size:11px;font-weight:600;cursor:pointer"><input type="checkbox" value="Acrylic + MDF" style="accent-color:var(--grn)"> Acrylic + MDF</label>
-          <label style="display:flex;align-items:center;gap:6px;padding:6px 12px;background:#fff;border:1.5px solid var(--bdr);border-radius:20px;font-size:11px;font-weight:600;cursor:pointer"><input type="checkbox" value="Standard Screws & Accessories" checked style="accent-color:var(--grn)"> Standard Accessories</label>
-        </div>
-      </div>
-
-      <!-- Items Table -->
-      <div style="margin-bottom:14px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-          <div style="font-size:12px;font-weight:800;color:#1a3a6a;text-transform:uppercase;letter-spacing:.5px">📋 Detailed Estimate Items</div>
-          <button onclick="ieAddRow()" style="padding:7px 16px;background:#1a3a6a;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif">+ Add Item</button>
-        </div>
-        <!-- Header -->
-        <div style="display:grid;grid-template-columns:40px 1fr 160px 120px;gap:8px;padding:8px 12px;background:#1a3a6a;border-radius:8px 8px 0 0;font-size:11px;font-weight:700;color:#fff;text-transform:uppercase;letter-spacing:.5px">
-          <div>Sr</div><div>Item Description / तपशील</div><div>Size / Qty</div><div style="text-align:right">Amount ₹</div>
-        </div>
-        <div id="ie-rows" style="border:1px solid var(--bdr);border-top:none;border-radius:0 0 8px 8px;overflow:hidden"></div>
-        <!-- Total -->
-        <div style="margin-top:10px;text-align:right">
-          <div style="display:inline-block;background:var(--surf2);border:1.5px solid var(--bdr);border-radius:10px;padding:12px 20px;min-width:240px">
-            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span style="color:var(--mut)">Subtotal:</span><span id="ie-subtotal" style="font-weight:700">₹0</span></div>
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:8px">
-              <span style="color:var(--mut)">GST: <select id="ie-gst" onchange="ieCalcTotal()" style="border:1px solid var(--bdr);border-radius:5px;font-size:12px;padding:2px 5px;margin-left:4px"><option value="0">0%</option><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option></select></span>
-              <span id="ie-gst-amt" style="font-weight:700">₹0</span>
-            </div>
-            <div style="display:flex;justify-content:space-between;font-size:16px;font-weight:800;color:#1a3a6a;border-top:2px solid var(--bdr);padding-top:8px"><span>GRAND TOTAL:</span><span id="ie-total">₹0</span></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Includes / Excludes -->
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px">
-        <!-- INCLUDES -->
-        <div style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:12px;padding:14px">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-            <div style="font-size:11px;font-weight:800;color:#16a34a;text-transform:uppercase;letter-spacing:.5px">✅ Estimate Includes</div>
-            <button type="button" onclick="ieAddInclude()" style="padding:4px 10px;background:#16a34a;color:#fff;border:none;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif">+ Add</button>
-          </div>
-          <div id="ie-includes" style="display:flex;flex-direction:column;gap:5px">
-            <div class="ie-inc-row" style="display:flex;align-items:center;gap:6px">
-              <input type="checkbox" checked style="accent-color:#16a34a;flex-shrink:0">
-              <input type="text" value="Material cost" class="ie-ie-input" style="flex:1;border:none;background:transparent;font-size:12px;color:#1a1a18;outline:none;padding:2px 4px">
-              <button onclick="this.closest('.ie-inc-row').remove()" style="background:none;border:none;color:#dc2626;cursor:pointer;font-size:15px;padding:0;line-height:1;flex-shrink:0">×</button>
-            </div>
-            <div class="ie-inc-row" style="display:flex;align-items:center;gap:6px">
-              <input type="checkbox" checked style="accent-color:#16a34a;flex-shrink:0">
-              <input type="text" value="Carpenter charges" class="ie-ie-input" style="flex:1;border:none;background:transparent;font-size:12px;color:#1a1a18;outline:none;padding:2px 4px">
-              <button onclick="this.closest('.ie-inc-row').remove()" style="background:none;border:none;color:#dc2626;cursor:pointer;font-size:15px;padding:0;line-height:1;flex-shrink:0">×</button>
-            </div>
-            <div class="ie-inc-row" style="display:flex;align-items:center;gap:6px">
-              <input type="checkbox" checked style="accent-color:#16a34a;flex-shrink:0">
-              <input type="text" value="Architect / Design fee" class="ie-ie-input" style="flex:1;border:none;background:transparent;font-size:12px;color:#1a1a18;outline:none;padding:2px 4px">
-              <button onclick="this.closest('.ie-inc-row').remove()" style="background:none;border:none;color:#dc2626;cursor:pointer;font-size:15px;padding:0;line-height:1;flex-shrink:0">×</button>
-            </div>
-            <div class="ie-inc-row" style="display:flex;align-items:center;gap:6px">
-              <input type="checkbox" checked style="accent-color:#16a34a;flex-shrink:0">
-              <input type="text" value="All labour charges" class="ie-ie-input" style="flex:1;border:none;background:transparent;font-size:12px;color:#1a1a18;outline:none;padding:2px 4px">
-              <button onclick="this.closest('.ie-inc-row').remove()" style="background:none;border:none;color:#dc2626;cursor:pointer;font-size:15px;padding:0;line-height:1;flex-shrink:0">×</button>
-            </div>
-            <div class="ie-inc-row" style="display:flex;align-items:center;gap:6px">
-              <input type="checkbox" checked style="accent-color:#16a34a;flex-shrink:0">
-              <input type="text" value="Installation & fixing charges" class="ie-ie-input" style="flex:1;border:none;background:transparent;font-size:12px;color:#1a1a18;outline:none;padding:2px 4px">
-              <button onclick="this.closest('.ie-inc-row').remove()" style="background:none;border:none;color:#dc2626;cursor:pointer;font-size:15px;padding:0;line-height:1;flex-shrink:0">×</button>
-            </div>
-            <div class="ie-inc-row" style="display:flex;align-items:center;gap:6px">
-              <input type="checkbox" checked style="accent-color:#16a34a;flex-shrink:0">
-              <input type="text" value="Hardware fitting charges" class="ie-ie-input" style="flex:1;border:none;background:transparent;font-size:12px;color:#1a1a18;outline:none;padding:2px 4px">
-              <button onclick="this.closest('.ie-inc-row').remove()" style="background:none;border:none;color:#dc2626;cursor:pointer;font-size:15px;padding:0;line-height:1;flex-shrink:0">×</button>
-            </div>
-            <div class="ie-inc-row" style="display:flex;align-items:center;gap:6px">
-              <input type="checkbox" checked style="accent-color:#16a34a;flex-shrink:0">
-              <input type="text" value="Transportation for material" class="ie-ie-input" style="flex:1;border:none;background:transparent;font-size:12px;color:#1a1a18;outline:none;padding:2px 4px">
-              <button onclick="this.closest('.ie-inc-row').remove()" style="background:none;border:none;color:#dc2626;cursor:pointer;font-size:15px;padding:0;line-height:1;flex-shrink:0">×</button>
-            </div>
-            <div class="ie-inc-row" style="display:flex;align-items:center;gap:6px">
-              <input type="checkbox" checked style="accent-color:#16a34a;flex-shrink:0">
-              <input type="text" value="Cutting, edge banding & assembly" class="ie-ie-input" style="flex:1;border:none;background:transparent;font-size:12px;color:#1a1a18;outline:none;padding:2px 4px">
-              <button onclick="this.closest('.ie-inc-row').remove()" style="background:none;border:none;color:#dc2626;cursor:pointer;font-size:15px;padding:0;line-height:1;flex-shrink:0">×</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- EXCLUDES -->
-        <div style="background:#fff5f5;border:1.5px solid #fca5a5;border-radius:12px;padding:14px">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-            <div style="font-size:11px;font-weight:800;color:#dc2626;text-transform:uppercase;letter-spacing:.5px">❌ Excluding Works</div>
-            <button type="button" onclick="ieAddExclude()" style="padding:4px 10px;background:#dc2626;color:#fff;border:none;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif">+ Add</button>
-          </div>
-          <div id="ie-excludes" style="display:flex;flex-direction:column;gap:5px">
-            <div class="ie-exc-row" style="display:flex;align-items:center;gap:6px">
-              <input type="checkbox" checked style="accent-color:#dc2626;flex-shrink:0">
-              <input type="text" value="Electrical wiring & switch points" class="ie-ie-input" style="flex:1;border:none;background:transparent;font-size:12px;color:#1a1a18;outline:none;padding:2px 4px">
-              <button onclick="this.closest('.ie-exc-row').remove()" style="background:none;border:none;color:#dc2626;cursor:pointer;font-size:15px;padding:0;line-height:1;flex-shrink:0">×</button>
-            </div>
-            <div class="ie-exc-row" style="display:flex;align-items:center;gap:6px">
-              <input type="checkbox" checked style="accent-color:#dc2626;flex-shrink:0">
-              <input type="text" value="LED lights & fittings" class="ie-ie-input" style="flex:1;border:none;background:transparent;font-size:12px;color:#1a1a18;outline:none;padding:2px 4px">
-              <button onclick="this.closest('.ie-exc-row').remove()" style="background:none;border:none;color:#dc2626;cursor:pointer;font-size:15px;padding:0;line-height:1;flex-shrink:0">×</button>
-            </div>
-            <div class="ie-exc-row" style="display:flex;align-items:center;gap:6px">
-              <input type="checkbox" checked style="accent-color:#dc2626;flex-shrink:0">
-              <input type="text" value="Painting work" class="ie-ie-input" style="flex:1;border:none;background:transparent;font-size:12px;color:#1a1a18;outline:none;padding:2px 4px">
-              <button onclick="this.closest('.ie-exc-row').remove()" style="background:none;border:none;color:#dc2626;cursor:pointer;font-size:15px;padding:0;line-height:1;flex-shrink:0">×</button>
-            </div>
-            <div class="ie-exc-row" style="display:flex;align-items:center;gap:6px">
-              <input type="checkbox" checked style="accent-color:#dc2626;flex-shrink:0">
-              <input type="text" value="Civil modifications" class="ie-ie-input" style="flex:1;border:none;background:transparent;font-size:12px;color:#1a1a18;outline:none;padding:2px 4px">
-              <button onclick="this.closest('.ie-exc-row').remove()" style="background:none;border:none;color:#dc2626;cursor:pointer;font-size:15px;padding:0;line-height:1;flex-shrink:0">×</button>
-            </div>
-            <div class="ie-exc-row" style="display:flex;align-items:center;gap:6px">
-              <input type="checkbox" checked style="accent-color:#dc2626;flex-shrink:0">
-              <input type="text" value="Marble / Granite" class="ie-ie-input" style="flex:1;border:none;background:transparent;font-size:12px;color:#1a1a18;outline:none;padding:2px 4px">
-              <button onclick="this.closest('.ie-exc-row').remove()" style="background:none;border:none;color:#dc2626;cursor:pointer;font-size:15px;padding:0;line-height:1;flex-shrink:0">×</button>
-            </div>
-            <div class="ie-exc-row" style="display:flex;align-items:center;gap:6px">
-              <input type="checkbox" checked style="accent-color:#dc2626;flex-shrink:0">
-              <input type="text" value="Appliances / Electronics" class="ie-ie-input" style="flex:1;border:none;background:transparent;font-size:12px;color:#1a1a18;outline:none;padding:2px 4px">
-              <button onclick="this.closest('.ie-exc-row').remove()" style="background:none;border:none;color:#dc2626;cursor:pointer;font-size:15px;padding:0;line-height:1;flex-shrink:0">×</button>
-            </div>
-            <div class="ie-exc-row" style="display:flex;align-items:center;gap:6px">
-              <input type="checkbox" checked style="accent-color:#dc2626;flex-shrink:0">
-              <input type="text" value="GST if applicable" class="ie-ie-input" style="flex:1;border:none;background:transparent;font-size:12px;color:#1a1a18;outline:none;padding:2px 4px">
-              <button onclick="this.closest('.ie-exc-row').remove()" style="background:none;border:none;color:#dc2626;cursor:pointer;font-size:15px;padding:0;line-height:1;flex-shrink:0">×</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Notes -->
-      <div style="margin-bottom:14px;padding:12px;border:1px solid var(--bdr);border-radius:10px;background:var(--surf2)">
-        <label style="font-size:11px;font-weight:700;color:var(--mut);display:block;margin-bottom:8px">Payment Stages (Advance / Milestones)</label>
-        <div id="ie-pay-stages">
-          <div class="ie-ps-row" style="display:grid;grid-template-columns:1.4fr 0.6fr 0.8fr;gap:6px;margin-bottom:6px;align-items:center">
-            <input class="fi ie-ps-name" value="Booking Advance" placeholder="Stage name">
-            <input class="fi ie-ps-pct" type="number" value="30" placeholder="%" title="Percent">
-            <input class="fi ie-ps-note" placeholder="Optional note">
-          </div>
-          <div class="ie-ps-row" style="display:grid;grid-template-columns:1.4fr 0.6fr 0.8fr;gap:6px;margin-bottom:6px;align-items:center">
-            <input class="fi ie-ps-name" value="Material / Fabrication" placeholder="Stage name">
-            <input class="fi ie-ps-pct" type="number" value="40" placeholder="%">
-            <input class="fi ie-ps-note" placeholder="Optional note">
-          </div>
-          <div class="ie-ps-row" style="display:grid;grid-template-columns:1.4fr 0.6fr 0.8fr;gap:6px;margin-bottom:6px;align-items:center">
-            <input class="fi ie-ps-name" value="Installation / Handover" placeholder="Stage name">
-            <input class="fi ie-ps-pct" type="number" value="30" placeholder="%">
-            <input class="fi ie-ps-note" placeholder="Optional note">
-          </div>
-        </div>
-        <button type="button" class="btn btn-sm" style="margin-top:6px" onclick="ieAddPayStage()">+ Stage</button>
-        <div style="font-size:11px;color:var(--mut);margin-top:6px">% of Grand Total. PDF वर stage-wise amount दिसेल.</div>
-      </div>
-      <div style="margin-bottom:16px">
-        <label style="font-size:11px;font-weight:700;color:var(--mut);display:block;margin-bottom:6px">📝 Notes / Terms</label>
-        <textarea class="fi fi-ta" id="ie-notes" style="min-height:80px" placeholder="All dimensions are approximate and subject to final site measurement...">All dimensions are approximate and subject to final site measurement.
-Final cost may vary depending on design modifications and site conditions.
-Additional premium accessories/finishes will be charged extra.
-Estimated execution timeline: 30–45 days after final design approval.</textarea>
-      </div>
-
-      <div class="form-actions">
-        <button style="flex:1;padding:12px;background:linear-gradient(135deg,#1a3a6a,#2c5f8a);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif" onclick="saveInteriorEst()">💾 Save Estimate</button>
-        <button style="flex:1;padding:12px;background:var(--surf2);color:var(--mut);border:1px solid var(--bdr);border-radius:10px;font-size:14px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif" onclick="closeModal('m-interior-est')">Cancel</button>
-      </div>
-    </div>
-  </div>
-</div>
+<style>
+#m-interior-est .modal-box{width:930px;max-width:98vw;max-height:94dvh;padding:0;display:flex;flex-direction:column;overflow:hidden}
+#m-interior-est .ie-head,#m-interior-est .ie-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:12px 18px;background:#163e35;color:white}
+#m-interior-est .ie-scroll{padding:16px;overflow:auto;min-height:0;overscroll-behavior:contain}
+#m-interior-est fieldset,.ie-room,#m-interior-est details{border:1px solid var(--bdr);margin:0 0 16px;min-width:0;border-radius:12px;padding:12px}
+#m-interior-est legend,#m-interior-est summary{font-size:14px;font-weight:800;padding:0 5px}
+#m-interior-est summary{cursor:pointer}
+#m-interior-est .ie-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#m-interior-est label{display:block;font-size:12px;font-weight:600}
+#m-interior-est :is(input,textarea,select){width:100%;margin:3px 0;min-width:0;padding:8px;font-size:13px;box-sizing:border-box;border:1px solid var(--bdr);border-radius:7px;background:var(--surf);color:inherit}
+#m-interior-est button{border:1px solid #b8cfc6;border-radius:7px;background:#edf6f2;color:#174b40;font-size:12px;cursor:pointer;padding:8px;font-weight:700}
+#m-interior-est button:hover{background:#dbece6}
+#m-interior-est button.ie-gold{background:#efd285;color:#192d27}
+#m-interior-est .ie-row{display:flex;align-items:center;gap:6px;margin:4px 0}
+.ie-row .ie-main{flex:2}.ie-row .ie-other{flex:1}.ie-actions{display:flex;gap:3px}
+#m-interior-est .ie-room{background:var(--surf2);margin:6px 0 12px}
+#m-interior-est .ie-name{font-weight:800}
+#m-interior-est small{display:block;font-size:12px;line-height:1.55;margin:6px 0}
+#m-interior-est [hidden]{display:none!important}
+#m-interior-est:not([data-mode="category"]) .ie-cat,#m-interior-est:not([data-mode="item"]) .ie-price,#m-interior-est:not([data-mode="lump"]) .ie-lump,#m-interior-est[data-mode="lump"] .ie-tax{display:none}
+#m-interior-est .ie-result{background:#e4f2eb;color:#173c34;padding:10px;margin-top:8px;border-radius:8px;font-size:13px}
+@media(max-width:620px){
+#m-interior-est .ie-grid{grid-template-columns:1fr}
+#m-interior-est .ie-row{flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--bdr);padding-bottom:5px}
+#m-interior-est .ie-row .ie-main{flex-basis:100%}
+#m-interior-est .ie-row .ie-other{flex-basis:26%}
+#m-interior-est .ie-scroll,#m-interior-est fieldset,#m-interior-est .ie-room{padding:8px}
+#m-interior-est .ie-bottom{padding:8px}
+}
+</style>
+<div class="modal-bg" id="m-interior-est"><div class="modal-box">
+<div class="ie-head"><strong>Interior Estimate</strong><button id="ie-demo" onclick="ieDemo()">Load Edke sample</button><button aria-label="Close" onclick="closeModal('m-interior-est')">✕</button></div>
+<div class="ie-scroll" oninput="ieCalcTotal()">
+<fieldset><legend>01 · Client &amp; project</legend><div class="ie-grid">
+<label>Contact<select id="ie-client" onchange="ieAutoFill()"></select></label><label>Client name *<input id="ie-clientName"></label>
+<label>Project name<input id="ie-proj"></label><label>Project type<input id="ie-projectType" placeholder="1 BHK Residential Interior"></label>
+<label>Contract type<input id="ie-contractType"></label><label>Site address<input id="ie-address"></label>
+<label>Date<input id="ie-date" type="date"></label><label>Reference<input id="ie-ref"></label>
+</div></fieldset>
+<fieldset><legend>02 · Client pricing</legend>
+<select id="ie-mode" aria-label="Pricing mode" onchange="ieCalcTotal()"><option value="lump">Lump sum / Turnkey — grand total only</option><option value="category">Category-wise — room totals + grand total</option><option value="item">Item-wise — rates, amounts + grand total</option></select>
+<label class="ie-lump">Final contract amount (₹) · सर्व खर्चांसह<input type="number" min="0" step=".01" id="ie-final" placeholder="Enter agreed total"></label>
+<label class="ie-tax">GST<select id="ie-gst" onchange="ieCalcTotal()"><option value="0">0%</option><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option></select></label>
+<small id="ie-math"></small></fieldset>
+<fieldset><legend>03 · Detailed scope of work</legend><small>Work description · Size / Qty <span class="ie-price">· Billable quantity × Unit rate (₹) = Amount</span></small>
+<div id="ie-rooms"></div><button onclick="ieRoom()">+ Room / Category</button></fieldset>
+<fieldset><legend>04 · Material specifications</legend>
+<small>Material · Specification &nbsp; / &nbsp; ↑ ↓ क्रम बदला &nbsp; × काढा</small>
+<div id="ie-mats"></div><button onclick="ieMat()">+ Material</button></fieldset>
+<details id="ie-private"><summary>Private project costing · Office only</summary><small>Optional · Saved only in this browser. Excluded from client preview and PDF.</small><div class="ie-grid" id="ie-costs"></div><div class="ie-result" id="ie-profit"></div></details>
+<fieldset><legend>05 · Inclusions &amp; exclusions</legend><small>One entry per line. Leave empty to omit.</small><div class="ie-grid"><label>Estimate includes<textarea id="ie-includes" rows="6"></textarea></label><label>Excluding works<textarea id="ie-excludes" rows="6"></textarea></label></div></fieldset>
+<fieldset><legend>06 · Payment stages</legend><small>Stage · % of total · Optional note</small><div id="ie-stages"></div><button onclick="ieStage()">+ Stage</button><small id="ie-pct"></small><label>Payment method<input id="ie-payMode"></label></fieldset>
+<fieldset><legend>07 · Terms &amp; conditions</legend>
+<label class="ie-lump">Turnkey clause<textarea id="ie-clause" rows="6"></textarea></label>
+<label>Additional terms<textarea id="ie-notes" rows="4"></textarea></label></fieldset>
+</div><div class="ie-bottom"><strong id="ie-total"></strong><button onclick="iePreview()">Client preview</button><button class="ie-gold" onclick="saveInteriorEst()">Save estimate</button></div>
+</div></div>
 
 <!-- BULK ADVANCE MODAL -->
 <div class="modal-bg" id="m-bulk-advance">
