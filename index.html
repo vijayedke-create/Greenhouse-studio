@@ -19272,7 +19272,7 @@ function ieWords(total){
 function ieCalcTotal(){
  const e=ieRead();document.getElementById('m-interior-est').dataset.mode=e.mode;
  ieEl('total').textContent='Total '+ieMoney(e.total);
- ieEl('math').textContent=(e.mode==='lump'?'Only the final contract price is shown. Common ₹ amounts are filtered from notes and specs. Check preview, images and terms before sharing. ':'Subtotal '+ieMoney(e.sub)+' + GST '+ieMoney(e.total-e.sub)+' · ')+(Number.isFinite(e.total)&&e.total>0?ieWords(e.total):'');
+ ieEl('math').textContent=(e.mode==='lump'?'Material specifications show any rates you enter. Item prices and private costs stay hidden. Check the preview before sharing. ':'Subtotal '+ieMoney(e.sub)+' + GST '+ieMoney(e.total-e.sub)+' · ')+(Number.isFinite(e.total)&&e.total>0?ieWords(e.total):'');
  const items=e.rooms.flatMap(g=>g.rows),itemCost=ieRound(items.reduce((s,v)=>s+ieAmount(v),0)),manual=e.costs.some(Boolean),cost=manual?e.costs.reduce((s,x)=>s+Number(x),0):itemCost,p=ieRound(e.sub-cost);
  ieEl('profit').textContent='Item costs '+ieMoney(itemCost)+(manual||items.some(x=>x.internalRate||x.internalAmount)?' · Estimated cost '+ieMoney(cost)+' · Profit '+ieMoney(p)+' · Margin '+(e.sub?(100*p/e.sub).toFixed(2)+'%':'—'):'')
 }
@@ -19295,7 +19295,7 @@ function iePublic(e){
  a.designs=(e.designs||[]).filter(d=>ieSafeImg(d.image)).map(d=>({image:d.image,caption:String(d.caption||'')}));
  let pct=0,prev=0;
  a.payStages=(e.payStages??ieDefaults).map(s=>{pct+=Number(s.pct);const due=ieRound(a.total*pct/100),amt=ieRound(due-prev);prev=due;
- return {name:String(s.name),pct:Number(s.pct),note:String(s.note||''),...(!lump?{amount:amt}:{})}});
+ return {name:String(s.name),pct:Number(s.pct),note:String(s.note||''),amount:amt}});
  return a
 }
 function ieChange(){
@@ -19517,10 +19517,10 @@ function ieClientOutput(source){
  const out=iePublic(source);
  if(out.mode!=='lump')return out;
  const redact=t=>String(t??'').replace(/(?:up\s+to\s*)?(?:₹|\bINR\.?|\bRs\.?|रु\.?)\s*[\d,]+(?:\.\d+)?(?:\s*\/-)?(?:\s*(?:per\s+|\/\s*)(?:sheet|sq\.?\s*ft|unit|piece|nos?\.?|sqm|m²))?|\b\d[\d,]*(?:\.\d+)?\s*(?:\/-|INR\b|rupees\b|रुपये)/gi,'').trim();
- out.specs=out.specs.map(pair=>pair.map(redact)).filter(pair=>pair.some(Boolean));
+ // Material specifications (including per-item material text) are client-visible as entered.
  for(const group of out.rooms){
    group.name=redact(group.name);
-   for(const row of group.rows)for(const k of ['desc','detail','material','remarks','size','unit'])row[k]=redact(row[k]);
+   for(const row of group.rows)for(const k of ['desc','detail','remarks','size','unit'])row[k]=redact(row[k]);
  }
  for(const k of ['terms','includes','excludes'])out[k]=out[k].map(redact).filter(Boolean);
  for(const d of out.designs)d.caption=redact(d.caption);
@@ -19581,7 +19581,7 @@ function iePrint(source,auto){
       +'<td style="padding:9px 12px;font-size:12.5px;font-weight:600;color:#1a3a2a;border-bottom:1px solid #e5e2db">'+(idx+1)+'</td>'
       +'<td style="padding:9px 12px;font-size:12.5px;color:#1c1b19;border-bottom:1px solid #e5e2db">'+h(s.name)+(s.note?(' <span style="color:#6e6960;font-size:11px">('+h(s.note)+')</span>'):'')+'</td>'
       +'<td style="padding:9px 12px;font-size:12.5px;text-align:center;border-bottom:1px solid #e5e2db">'+pct+'%</td>'
-    +(!lump?'<td style="padding:9px 12px;font-size:12.5px;font-weight:700;text-align:right;color:#1a3a2a;border-bottom:1px solid #e5e2db">'+fmt(amt)+'</td>':'')
+    +'<td style="padding:9px 12px;font-size:12.5px;font-weight:700;text-align:right;color:#1a3a2a;border-bottom:1px solid #e5e2db">'+fmt(amt)+'</td>'
       +'</tr>';
   }).join('');
   var payBlock = '<div style="break-inside:avoid;padding:0 28px 18px">'
@@ -19591,7 +19591,7 @@ function iePrint(source,auto){
     +'<th style="background:#1a3a2a;color:#f7f4ee;padding:9px 12px;font-size:10px;text-align:left;width:40px">#</th>'
     +'<th style="background:#1a3a2a;color:#f7f4ee;padding:9px 12px;font-size:10px;text-align:left">Stage</th>'
     +'<th style="background:#1a3a2a;color:#f7f4ee;padding:9px 12px;font-size:10px;text-align:center;width:70px">%</th>'
-    +(!lump?'<th style="background:#1a3a2a;color:#f7f4ee;padding:9px 12px;font-size:10px;text-align:right;width:110px">Amount</th>':'')
+    +'<th style="background:#1a3a2a;color:#f7f4ee;padding:9px 12px;font-size:10px;text-align:right;width:110px">Amount</th>'
     +'</tr></thead><tbody>'+stageRows+'</tbody></table>'
     +(payMode ? '<div style="font-size:12px;color:#4a4740;margin-top:8px"><b>Mode:</b> '+payMode+'</div>' : '')
     +'<div style="font-size:11.5px;color:#6e6960;margin-top:6px">Amounts are calculated on Grand Total. Payable as per stage completion / agreement.</div>'
@@ -21236,13 +21236,13 @@ document.addEventListener('DOMContentLoaded',async ()=>{
 <label>Date<input id="ie-date" type="date"></label><label>Reference<input id="ie-ref"></label><label>Approval status<select id="ie-status"><option>Draft</option><option>Pending</option><option>Sent</option><option>Approved</option><option>Changes requested</option><option>Declined</option></select></label>
 </div></fieldset>
 <fieldset><legend>02 · Client pricing</legend>
-<select id="ie-mode" aria-label="Pricing mode" onchange="ieCalcTotal()"><option value="lump">Lump sum / Turnkey — grand total only</option><option value="category">Category-wise — room totals + grand total</option><option value="item">Item-wise — amounts + grand total</option></select><label class="ie-price">Item-wise PDF<select id="ie-printPrice"><option value="amount">Amount only · PDF format</option><option value="rates">Rate and amount</option></select></label>
+<select id="ie-mode" aria-label="Pricing mode" onchange="ieCalcTotal()"><option value="lump">Lump sum / Turnkey — no item prices</option><option value="category">Category-wise — room totals + grand total</option><option value="item">Item-wise — amounts + grand total</option></select><label class="ie-price">Item-wise PDF<select id="ie-printPrice"><option value="amount">Amount only · PDF format</option><option value="rates">Rate and amount</option></select></label>
 <label class="ie-lump">Final contract amount (₹) · सर्व खर्चांसह<input type="number" min="0" step=".01" id="ie-final" placeholder="Enter agreed total"></label>
 <label class="ie-tax">GST<select id="ie-gst" onchange="ieCalcTotal()"><option value="0">0%</option><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option></select></label>
 <small id="ie-math"></small></fieldset>
 <fieldset><legend>03 · Detailed scope of work</legend><small>Item name · Size / Qty · Quantity · Unit <span class="ie-price">· Billable quantity × Unit rate (₹) = Amount</span></small>
 <div id="ie-rooms"></div><button onclick="ieRoom()">+ Room / Category</button></fieldset>
-<fieldset><legend>04 · Material specifications</legend>
+<fieldset><legend>04 · Material specifications</legend><small>येथे लिहिलेले मटेरियलचे दर क्लायंटला दिसतील. खाजगी खर्चासाठी Private project costing वापरा.</small>
 <small>Material · Specification &nbsp; / &nbsp; ↑ ↓ क्रम बदला &nbsp; × काढा</small>
 <div class="ie-row"><select id="ie-library" aria-label="Master materials"></select><button onclick="if(ieV('library'))ieMat(ieLib[+ieV('library')])">Insert copy</button><button onclick="ieMaster()">Remove saved</button></div><small>★ Saves an independent copy in your master library.</small><div id="ie-mats"></div><button onclick="ieMat()">+ Material</button></fieldset>
 <details id="ie-private"><summary>Private project costing · Office only</summary><small>Optional · Saved only in this browser. Excluded from client preview and PDF. Enter project costs to replace the item-cost sum. Profit uses the pre-GST price.</small><div class="ie-grid" id="ie-costs"></div><div class="ie-result" id="ie-profit"></div></details>
