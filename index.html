@@ -5237,7 +5237,7 @@ header,.topbar{position:relative;z-index:15}
         <div class="sec-title">🛋️ Interior Work Estimate</div>
         <button class="btn btn-gold" onclick="openInteriorEst()">+ New Estimate</button>
       </div>
-      <div id="interior-est-list"><div class="empty-state"><div class="empty-icon">🛋️</div><p>No interior estimates yet</p></div></div>
+      <div id="ie-draft-list"></div><div id="interior-est-list"><div class="empty-state"><div class="empty-icon">🛋️</div><p>No interior estimates yet</p></div></div>
     </div>
 
     <div id="view-tools" class="view-section">
@@ -19078,113 +19078,300 @@ function siteVisitPDF(pid){
 // 🛋️ INTERIOR WORK ESTIMATE
 // ════════════════════════════════════════
 const ieTemplate={"mats": [["Plywood", "IS 303 BWR Grade – 19 mm"], ["Back Panel", "9 mm / 12 mm Plywood"], ["External Laminate", "1.00 mm"], ["External Laminate Selection", "Up to ₹2,000/- per sheet"], ["Internal Fabric Laminate", "0.80 mm"], ["Internal Laminate Selection", "Up to ₹650/- per sheet"], ["Hardware", "Godrej / Hettich"], ["Kitchen Baskets", "SS 302 Grade"], ["Crockery Shutters", "Aluminium Profile with 4 mm Glass"], ["Bed Fittings", "Heavy-Duty Hydraulic Fittings"], ["Mattress", "50 Density Foam – 6\" Thick"], ["Sofa", "50 Density Foam with Selected Fabric"], ["TV Wall Panelling", "PVC Louvers & Laminate"], ["False Ceiling", "Jindal G.I. Sections & Gyproc"], ["Toilet False Ceiling", "MR Grade Gypsum / PVC Sheets"], ["Acoustic Treatment", "As per Approved Acoustic Specifications"]], "rooms": [{"name": "Kitchen & Crockery Unit", "rows": [{"desc": "Kitchen trolley unit with SS 302 jali baskets", "size": "6 Nos."}, {"desc": "Kitchen pull-out basket", "size": "1 No."}, {"desc": "Crockery unit with aluminium glass profile shutters", "size": "7' × Full Height"}, {"desc": "Decorative acrylic puja background", "size": "As per design"}, {"desc": "Loft shutters only", "size": "As per site"}]}, {"name": "Bedroom Interior", "rows": [{"desc": "East-side acoustic wall treatment", "size": "10' × Full Height"}, {"desc": "Acoustic door with sealing", "size": "1 No."}, {"desc": "Bed with hydraulic storage", "size": "6' × 6'"}, {"desc": "50-density foam mattress", "size": "6' × 6' × 6\""}, {"desc": "Left-side bedside table", "size": "1 No."}, {"desc": "Study table with storage", "size": "As per design"}, {"desc": "Bed back wall panelling", "size": "As per design"}, {"desc": "Wardrobe with internal storage", "size": "7' × 1'9\" × FH"}]}, {"name": "Living Room Interior", "rows": [{"desc": "L-shaped sofa with 50-density foam", "size": "14' × 2'6\""}, {"desc": "TV unit with PVC louvers and laminate panelling", "size": "6'6\" × 15\" × 7'"}, {"desc": "Entrance shoe rack", "size": "As per design"}]}, {"name": "Other Interior Works", "rows": [{"desc": "Counter basin storage cabinet", "size": "As per site"}, {"desc": "Living room single-layer false ceiling", "size": "As per drawing"}, {"desc": "Bedroom single-layer false ceiling", "size": "As per drawing"}, {"desc": "Toilet MR grade / PVC false ceiling", "size": "As per drawing"}]}], "clause": "The quoted amount is a consolidated lump sum contract price for the complete scope of interior work, including specified materials,   labour, fabrication, transportation and installation.\n\n  The estimate is based on the entire approved scope of work and is not an item-wise rate contract. Any addition, omission or   modification to the approved scope of work shall be subject to mutual agreement and revision of the contract amount before execution."};
-let _ieEditId=null;
+// Estimate Builder • Office data and working drafts are isolated from db and client exports.
+const ieClause="The quoted amount is a consolidated lump sum contract price for the complete approved scope of work, including specified materials, labour, fabrication and installation. Any addition, omission or modification shall be subject to mutual agreement and revision of the contract amount.";
 const ieEl=k=>document.getElementById('ie-'+k),ieV=k=>ieEl(k).value.trim(),ieEsc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;"),
-ieMoney=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2}), ieRound=n=>Math.round((n+Number.EPSILON)*100)/100,
-ieCostKey=id=>'af.offcost.v1.'+id,ieAll=(p,q)=>Array.from(p.querySelectorAll(q)),
-ieField=(cl,label,v='',num=false)=>'<input class="'+cl+'" aria-label="'+label+'" placeholder="'+label+'" value="'+ieEsc(v)+'" '+(num?'type="number" min="0" step="any"':'')+'>';
-function ieControls(){return '<span class="ie-actions"><button aria-label="Move up" onclick="ieMove(this,-1)">↑</button><button aria-label="Move down" onclick="ieMove(this,1)">↓</button><button aria-label="Remove" onclick="ieMove(this,0)">×</button></span>'}
+ieMoney=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2}),ieRound=n=>Math.round((n+Number.EPSILON)*100)/100,
+ieAll=(p,q)=>Array.from(p.querySelectorAll(q)),ieFind=id=>(db.interiorEstimates||[]).find(e=>e.id===id);
+const ieDefaults=[{name:'Booking Advance',pct:30},{name:'Material / Fabrication',pct:40},{name:'Installation / Handover',pct:30}];
+const ieOffice=()=>String(window.gsSession?.uid||JSON.parse(localStorage.getItem('gs_session_v1')||'null')?.uid||'local');
+let ieStore,ieDraft,ieSource,ieOwner,ieTimer,ieBusy=0,ieDirty=false,ieLoading=false,ieLib=[],ieSession=0;
+function ieLocal(op,key,value,owner=ieOffice()){
+ if(!ieStore)ieStore=new Promise((ok,no)=>{
+  const req=indexedDB.open('ArchFlow.Estimate.Office',1);
+  req.onupgradeneeded=()=>req.result.createObjectStore('local');
+  req.onsuccess=()=>ok(req.result);req.onerror=()=>no(req.error)
+ });
+ return ieStore.then(d=>new Promise((ok,no)=>{
+  const t=d.transaction('local',op==='get'||op==='drafts'?'readonly':'readwrite'),s=t.objectStore('local'),k=[owner,key];
+  const r=op==='drafts'?s.getAll(IDBKeyRange.bound([owner,'draft/'],[owner,'draft/\uffff'])):op==='put'?s.put(value,k):op==='remove'?s.delete(k):s.get(k);
+  t.oncomplete=()=>ok(r.result);t.onabort=()=>no(t.error)
+ }))
+}
+const ieKey=()=>uid('IE')+'-'+Math.random().toString(36).slice(2,9);
+function ieField(k,label,value='',type='text'){
+ return '<input data-f="'+k+'" aria-label="'+label+'" placeholder="'+label+'" value="'+ieEsc(value)+'" type="'+type+'" '+(type==='number'?'min="0" step="any"':'')+'>'
+}
+function ieGet(row,k){return row.querySelector('[data-f="'+k+'"]').value.trim()}
+function ieButtons(){return '<span class="ie-actions">'+[['↑','Move up',-1],['↓','Move down',1],['⧉','Duplicate',2],['×','Remove',0]].map(([s,n,i])=>'<button type="button" title="'+n+'" aria-label="'+n+'" onclick="ieMove(this,'+i+')">'+s+'</button>').join('')+'</span>'}
 function ieMove(b,d){
- const row=b.closest('.ie-entry'),p=row.parentNode;
- if(!d)row.remove();else if(d<0&&row.previousElementSibling)p.insertBefore(row,row.previousElementSibling);else if(d>0&&row.nextElementSibling)p.insertBefore(row.nextElementSibling,row);
- ieCalcTotal()
+ const r=b.closest('.ie-entry'),p=r.parentNode;
+ if(!d)r.remove();
+ else if(d===2){const copy=r.cloneNode(true);ieAll(copy,'input[type=file]').forEach(x=>x.value='');r.after(copy)}
+ else if(d<0&&r.previousElementSibling)p.insertBefore(r,r.previousElementSibling);
+ else if(d===1&&r.nextElementSibling)p.insertBefore(r.nextElementSibling,r);
+ ieChange()
 }
-function ieLine(p,body){
- const r=document.createElement('div');r.className='ie-row ie-entry';r.innerHTML=body+ieControls();p.append(r);return r
+function ieEntry(box,html,cl='ie-row'){
+ const r=document.createElement('div');r.className='ie-entry '+cl;r.innerHTML=html;box.append(r);return r
 }
-function ieMat([m,s]=[]){ieLine(ieEl('mats'),ieField('ie-other','Material',m)+ieField('ie-main','Specification',s))}
-function ieStage(d={}){ieLine(ieEl('stages'),ieField('ie-main','Stage',d.name)+ieField('ie-other','%',d.pct,true)+ieField('ie-other','Note',d.note))}
-function ieItem(room,i={}){
- ieLine(room.querySelector('.ie-lines'),ieField('ie-main','Description',i.desc)+ieField('ie-other','Size / Qty',i.size)+ieField('ie-other ie-price','Qty',i.qty??1,true)+ieField('ie-other ie-price','Rate ₹',i.rate??i.amt??'',true)+'<b class="ie-price"></b>')
+function ieMat([m,s]=[]){
+ ieEntry(ieEl('mats'),ieField('mat','Material',m)+ieField('spec','Specification',s)+'<button title="Save a copy in the master library" onclick="ieMaster(this)">★</button>'+ieButtons());ieChange()
+}
+function ieRefreshLib(){
+ const s=ieEl('library');s.replaceChildren(new Option('Master materials · this browser',''));
+ ieLib.forEach(([m,v],i)=>s.add(new Option(m+' — '+v,i)))
+}
+async function ieMaster(btn){
+ try{
+ let next=ieLib.slice();
+ if(btn){const r=btn.closest('.ie-entry'),m=ieGet(r,'mat'),v=ieGet(r,'spec');if(!m)return showErr('Enter material name');
+ if(!next.some(x=>x[0]===m&&x[1]===v))next.push([m,v])}
+ else{if(!ieV('library')||!confirm('Remove only this library copy?'))return;next.splice(+ieV('library'),1)}
+ await ieLocal('put','materials',next,ieOwner);ieLib=next;ieRefreshLib();ieEl('state').textContent='Master library updated'
+ }catch{showErr('Cannot save library on this device')}
+}
+function ieText(k,v=''){ieEntry(ieEl(k),'<textarea rows="2" aria-label="'+k+'">'+ieEsc(v)+'</textarea>'+ieButtons());ieChange()}
+function ieStage(s={}){ieEntry(ieEl('stages'),ieField('name','Stage',s.name)+ieField('pct','%',s.pct,'number')+ieField('note','Note',s.note)+'<output></output>'+ieButtons());ieChange()}
+function ieSafeImg(v){return /^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(v||'')?v:''}
+function iePhoto(v){
+ return '<span class="ie-photo"><img alt="Reference" '+(ieSafeImg(v)?'src="'+v+'"':'hidden')+'><input type="file" accept="image/png,image/jpeg,image/webp" onchange="ieImage(this)"><button onclick="let im=this.parentNode.querySelector(\'img\');im.removeAttribute(\'src\');im.hidden=true;ieChange()">Clear</button></span>'
+}
+async function ieImage(f){
+ const file=f.files[0];if(!file)return;f.value='';const session=ieSession;
+ ieBusy++;
+ try{
+ if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>12582912)throw Error('Select a JPG, PNG or WebP below 12 MB');
+ const im=await createImageBitmap(file),can=document.createElement('canvas'),scale=Math.min(1,960/Math.max(im.width,im.height));
+ can.width=Math.max(1,Math.round(im.width*scale));can.height=Math.max(1,Math.round(im.height*scale));
+ const ctx=can.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,can.width,can.height);ctx.drawImage(im,0,0,can.width,can.height);im.close();
+ if(session===ieSession&&f.isConnected){const out=f.parentNode.querySelector('img');out.src=can.toDataURL('image/jpeg',.77);out.hidden=false;ieChange()}
+ }catch(e){showErr(e.message)}finally{ieBusy--}
+}
+function ieDesign(d={}){ieEntry(ieEl('designs'),iePhoto(d.image)+ieField('caption','Caption',d.caption)+ieButtons());ieChange()}
+const ieDims=['length','width','depth','height'];
+function ieItem(box,i={}){
+ const field=(k,n,t='text')=>ieField(k,n,i[k],t);
+ ieEntry(box.querySelector('.ie-lines'),`
+ <div class="ie-row">${ieField('desc','Item name',i.desc)}${ieField('size','Size / Qty',i.size)}${ieField('qty','Qty',i.qty??1,'number')}${field('unit','Unit')}${ieButtons()}</div>
+ <div class="ie-row ie-price"><label>Client rate ₹ ${ieField('rate','Rate',i.rate??i.amt,'number')}</label><b></b></div>
+ <details ${i.detail||i.image||i.material||i.remarks||ieDims.some(k=>i[k])?'open':''}><summary>Dimensions, description, material &amp; photo</summary>
+ <div class="ie-row">${ieDims.map(k=>field(k,k[0].toUpperCase()+k.slice(1))).join('')}</div>
+ <textarea data-f="detail" rows="2" placeholder="Detailed work description">${ieEsc(i.detail)}</textarea>
+ <div class="ie-row">${field('material','Material specifications')}<button onclick="iePick(this)">Use specification</button></div>
+ ${field('remarks','Remarks')}${iePhoto(i.image)}</details>
+ <details class="ie-internal"><summary>Office only · internal rate and amount</summary><div class="ie-row">${field('internalRate','Internal rate','number')}${field('internalAmount','Amount override','number')}<output></output></div></details>`,'ie-work');ieChange()
+}
+function iePick(b){
+ const a=ieSpecs().filter(x=>x[0]).map(x=>x.filter(Boolean).join(' — '));
+ if(!a.length)return showErr('Add a specification first');
+ const n=prompt(a.map((s,i)=>(i+1)+'. '+s).join('\n')+'\nEnter specification number');
+ if(a[n-1]){b.parentNode.querySelector('input').value=a[n-1];ieChange()}
 }
 function ieRoom(g={}){
- const box=document.createElement('div');box.className='ie-room ie-entry';
- box.innerHTML='<div class="ie-row">'+ieField('ie-name ie-main','Room / category',g.name)+ieField('ie-cat ie-other','Room total ₹',g.amount,true)+ieControls()+'</div><div class="ie-lines"></div><button onclick="ieItem(this.parentNode)">+ Work item</button>';
- ieEl('rooms').append(box);(g.rows||[{}]).forEach(i=>ieItem(box,i))
+ const r=ieEntry(ieEl('rooms'),'<div class="ie-row">'+ieField('name','Room / category',g.name)+'<label class="ie-cat">Room total ₹'+ieField('amount','Room amount',g.amount,'number')+'</label>'+ieButtons()+'</div><div class="ie-lines"></div><button onclick="ieItem(this.parentNode)">+ Work item</button>','ie-room');
+ (g.rows||[{}]).forEach(i=>ieItem(r,i));ieChange()
 }
 function ieAutoFill(){
- const c=(db.contacts||[]).find(c=>String(c.id)===ieV('client'));
- if(!c)return;
+ const c=gc(ieV('client'));if(!c)return;
  ieEl('clientName').value=c.name;ieEl('address').value=c.address||'';
  const p=(db.projects||[]).find(p=>String(p.clientId)===ieV('client'));
- ieEl('proj').value=p?p.name+' - Interior':''
+ ieEl('proj').value=p?p.name+' - Interior':'';ieChange()
 }
-function ieDemo(){
- if(!confirm('Replace the current form with the Edke sample? The sample amount is ₹6,50,000.'))return;
- openInteriorEst(null,true)
-}
-function openInteriorEst(id,demo=false){
- const list=db.interiorEstimates||[],e=list.find(x=>x.id===id)||{};
- _ieEditId=e.id||null;ieEl('demo').hidden=!!id;
- const c=ieEl('client');c.replaceChildren(new Option('Enter name or select contact',''));
- (db.contacts||[]).forEach(x=>c.add(new Option(x.name,x.id)));
+function ieDemo(){if(confirm('Use the Edke sample in a separate draft?'))openInteriorEst(null,'demo')}
+const ieSettings=['clientName','projectType','contractType','address','date','ref','mode','final','gst','clause','payMode','status'];
+window.addEventListener('pagehide',()=>{if(ieDirty&&ieDraft)ieSaveDraft()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&ieDirty&&ieDraft)ieSaveDraft()});
+const ieCostLabels=['Material costs','Labour costs','Transportation','Overheads'];
+async function openInteriorEst(id,action='',draft=null){
+ if(ieBusy)return showErr('Wait for images to load');
+ if(ieDirty)await ieSaveDraft();
+ const sn=++ieSession;ieLoading=true;ieDirty=false;clearTimeout(ieTimer);ieOwner=ieOffice();
+ const original=ieFind(id),e=draft?.form||original||{},demo=action==='demo',copy=action==='copy';
+ ieSource=draft?draft.source:copy?null:original?.id;ieDraft=draft?.key||'draft/'+ieKey();
+ let extra;
+ try{[ieLib,extra]=await Promise.all([ieLocal('get','materials'),ieLocal('get','office/'+id)])}catch{ieLib=[]}
+ if(sn!==ieSession)return;
+ ieLib=ieLib||[];ieRefreshLib();
+ const sel=ieEl('client');sel.replaceChildren(new Option('Enter name or select contact',''));
+ (db.contacts||[]).forEach(c=>sel.add(new Option(c.name,c.id)));
+ if(e.clientId&&!gc(e.clientId))sel.add(new Option(e.clientName||'Archived contact',e.clientId));
+ sel.value=e.clientId||'';
  const date=new Date();date.setMinutes(date.getMinutes()-date.getTimezoneOffset());
- const base={client:e.clientId,clientName:e.clientName||gc(e.clientId)?.name,proj:e.projName,projectType:e.projectType,contractType:e.contractType??'With Material & Labour',address:e.address,date:e.date||date.toISOString().slice(0,10),ref:e.ref||'IE-'+date.getFullYear()+'-'+String(list.length+1).padStart(3,'0'),mode:e.mode||(id?'item':'lump'),final:e.final??(id?e.total:''),gst:e.gst||0,clause:e.clause??ieTemplate.clause,notes:e.notes,payMode:e.payMode,
- includes:(e.includes??['Specified materials','Labour and fabrication','Transportation','Installation and fixing']).join('\n'),excludes:(e.excludes??['Electrical wiring and switch points','Painting work','Civil modifications','Appliances and electronics']).join('\n')};
- if(demo)Object.assign(base,{clientName:'Mr. Chandrakant Edke',proj:'Edke Residence',projectType:'1 BHK Residential Interior',final:650000});
- for(const [k,v] of Object.entries(base))ieEl(k).value=v??'';
- for(const k of ['rooms','mats','stages'])ieEl(k).replaceChildren();
- (demo?ieTemplate.rooms:e.rooms||[{name:'Interior works',rows:e.items?.length?e.items:[{}]}]).forEach(ieRoom);
- (e.specs??(id?(e.materials||[]).map(x=>[x,'']):ieTemplate.mats)).forEach(ieMat);
- (e.payStages??[{name:'Booking advance',pct:30},{name:'Material / fabrication',pct:40},{name:'Installation / handover',pct:30}]).forEach(ieStage);
- let costs=demo?[300000,120000,15000,15000]:[];
- if(id)try{costs=JSON.parse(localStorage.getItem(ieCostKey(id))||'[]')}catch{}
+ const start={...e,clientName:e.clientName??gc(e.clientId)?.name,contractType:e.contractType??'With Material & Labour',date:!copy&&e.date||date.toISOString().slice(0,10),ref:!copy&&e.ref||'IE-'+date.getFullYear()+'-'+String((db.interiorEstimates||[]).length+1).padStart(3,'0'),mode:e.mode||(original?'item':'lump'),final:e.final??(original?e.total:''),gst:e.gst||0,clause:(!e.revision&&e.clause===ieTemplate.clause?ieClause:e.clause)??ieClause,status:draft?e.status:original&&!copy?'Pending':'Draft'};
+ if(demo)Object.assign(start,{clientName:'Mr. Chandrakant Edke',projectType:'1 BHK Residential Interior',final:650000});
+ ieEl('proj').value=demo?'Edke Residence':e.projName||'';
+ for(const k of ieSettings)ieEl(k).value=start[k]??'';
+ for(const k of ['rooms','mats','stages','designs','includes','excludes','terms'])ieEl(k).replaceChildren();
+ const rooms=structuredClone(demo?ieTemplate.rooms:e.rooms||[{name:'Interior works',rows:e.items||[{}]}]);
+ if(!draft&&extra)rooms.forEach((g,j)=>{g.amount=extra.rooms?.[j]?.amount??g.amount;g.rows.forEach((v,i)=>Object.assign(v,extra.rooms?.[j]?.rows[i]||{}))});
+ rooms.forEach(ieRoom);
+ (e.specs??(original?(e.materials||[]).map(m=>[m,'']):ieTemplate.mats)).forEach(ieMat);
+ (e.payStages??ieDefaults).forEach(ieStage);(e.designs||[]).forEach(ieDesign);
+ const texts={includes:e.includes??['Specified materials','Labour and fabrication','Transportation','Installation and fixing'],excludes:e.excludes??['Electrical wiring and switch points','Painting work','Civil modifications','Appliances and electronics'],terms:e.terms??(e.notes?[e.notes]:[])};
+ for(const [k,v] of Object.entries(texts))v.forEach(t=>ieText(k,t));
+ let costs=draft?.form.costs||extra?.costs||(demo?[300000,120000,15000,15000]:[]);
+ if(original&&!extra&&!draft)try{costs=JSON.parse(localStorage.getItem('af.offcost.v1.'+id)||'[]')}catch{}
  ieEl('private').open=false;
- ieEl('costs').innerHTML=['Material cost','Labour cost','Transportation','Other expenses'].map((l,i)=>'<label>'+l+' (₹)'+ieField('',l,costs[i],true)+'</label>').join('');
- ieCalcTotal();openModal('m-interior-est');document.querySelector('#m-interior-est .ie-scroll').scrollTop=0
+ ieEl('costs').innerHTML=ieCostLabels.map((l,i)=>'<label>'+l+' (₹)'+ieField('cost',l,costs[i],'number')+'</label>').join('');
+ ieEl('state').textContent=draft?'Restored local draft':ieSource?'Save creates a new revision':'Auto Save · this browser';
+ ieEl('save').textContent=ieSource?'Save revision':'Save estimate';
+ ieLoading=false;ieCalcTotal();openModal('m-interior-est');document.querySelector('#m-interior-est .ie-scroll').scrollTop=0;
+ if(copy||demo)ieChange()
 }
+const ieSpecs=()=>ieAll(ieEl('mats'),'.ie-entry').map(r=>[ieGet(r,'mat'),ieGet(r,'spec')]);
+const ieAmount=i=>ieRound(i.internalAmount!==''?Number(i.internalAmount):Number(i.qty)*Number(i.internalRate));
 function ieRead(check=false){
- const mode=ieV('mode'),lump=mode==='lump',category=mode==='category';
+ const e=Object.fromEntries(ieSettings.map(k=>[k,ieV(k)])),lump=e.mode==='lump',cat=e.mode==='category';
  const need=(ok,msg)=>{if(check&&!ok)throw Error(msg)};
- const vals=r=>ieAll(r,'input').map(i=>i.value.trim());
- need(ieV('clientName'),'Enter client name');
- const rooms=ieAll(ieEl('rooms'),'.ie-room').map(box=>{
- const rows=ieAll(box,'.ie-lines .ie-row').map(r=>{
- const [desc,size,q,price]=vals(r),qty=+q,rate=+price,amt=ieRound(qty*rate);
- r.querySelector('b').textContent=ieMoney(amt);
- need(desc||(!size&&!price),'Enter work description');
- if(desc&&mode==='item')need(qty>0&&price!==''&&rate>=0,'Enter quantity and rate for each item');
- return {desc,size,qty,rate,amt}
- }).filter(i=>i.desc);
- const name=box.querySelector('.ie-name').value.trim(),amount=box.querySelector('.ie-cat').value;
+ need(!ieBusy,'Wait for the image to finish loading');need(e.clientName,'Enter client name');
+ e.clientId=ieV('client');e.projName=ieV('proj');
+ e.rooms=ieAll(ieEl('rooms'),'.ie-room').map(box=>{
+ const rows=ieAll(box,'.ie-work').map(r=>{
+ const v=Object.fromEntries(ieAll(r,'[data-f]').map(i=>[i.dataset.f,i.value.trim()]));
+ v.image=r.querySelector('img').getAttribute('src')||'';
+ v.amt=ieRound(v.qty*v.rate);
+ r.querySelector('b').textContent=ieMoney(v.amt);
+ r.querySelector('output').textContent=ieMoney(ieAmount(v));
+ need(v.desc,'Enter an item name');need(+v.qty>0,'Enter a positive quantity');
+ need(e.mode!=='item'||v.rate!==''&&+v.rate>=0,'Enter each client rate');
+ need(+v.internalRate>=0&&+v.internalAmount>=0,'Internal costs cannot be negative');
+ return v
+ });
+ const name=ieGet(box,'name'),amount=ieGet(box,'amount');
  need(name&&rows.length,'Each category needs a name and at least one item');
- if(category)need(amount!==''&&+amount>=0,'Enter each room total');
+ need(!cat||amount!==''&&+amount>=0,'Enter a total for each category');
  return {name,amount,rows}
  });
- const items=rooms.flatMap(g=>g.rows);need(items.length,'Add scope of work');
- const gst=lump?0:+ieV('gst'),sub=ieRound(lump?+ieV('final'):category?rooms.reduce((a,r)=>a+Number(r.amount),0):items.reduce((a,i)=>a+i.amt,0)),total=ieRound(sub+sub*gst/100);
- need(total>0&&Number.isSafeInteger(Math.round(total*100)),'Enter a valid positive contract total');
- const specs=ieAll(ieEl('mats'),'.ie-row').map(vals).filter(([m,s])=>m||s);
- need(specs.every(([m])=>m),'Enter the material name');
- const payStages=ieAll(ieEl('stages'),'.ie-row').map(vals).filter(v=>v.some(Boolean)).map(([name,p,note])=>({name,pct:+p,note}));
- const pct=ieRound(payStages.reduce((a,v)=>a+v.pct,0));
- ieEl('pct').textContent=payStages.length?'Payment schedule · '+pct+'%':'';
- need(!payStages.length||pct===100&&payStages.every(v=>v.name&&v.pct>0),'Payment stages must be named and total 100% or remove all stages');
- const lines=k=>ieV(k).split('\n').map(l=>l.trim()).filter(Boolean);
- return {mode,rooms,items,gst,sub,total,final:ieV('final'),specs,materials:specs.map(v=>v.filter(Boolean).join(' — ')),payStages,includes:lines('includes'),excludes:lines('excludes'),clientId:ieV('client'),clientName:ieV('clientName'),projName:ieV('proj'),...Object.fromEntries(['date','ref','projectType','address','contractType','clause','notes','payMode'].map(k=>[k,ieV(k)]))}
+ need(e.rooms.length,'Add scope of work');
+ const items=e.rooms.flatMap(g=>g.rows);
+ e.gst=lump?0:+e.gst;
+ e.sub=ieRound(lump?+e.final:cat?e.rooms.reduce((a,r)=>a+Number(r.amount),0):items.reduce((a,i)=>a+i.amt,0));
+ e.total=ieRound(e.sub+e.sub*e.gst/100);
+ need(e.total>0&&Number.isSafeInteger(Math.round(e.total*100)),'Enter a valid positive contract total');
+ e.specs=ieSpecs().filter(x=>!check||x.some(Boolean));need(e.specs.every(([m])=>m),'Enter material name');
+ e.designs=ieAll(ieEl('designs'),'.ie-entry').map(r=>({image:r.querySelector('img').getAttribute('src')||'',caption:ieGet(r,'caption')}));
+ need(e.designs.every(x=>x.image),'Choose or remove empty design images');
+ for(const k of ['terms','includes','excludes'])e[k]=ieAll(ieEl(k),'textarea').map(x=>x.value.trim()).filter(x=>!check||x);
+ let pct=0,prev=0;
+ e.payStages=ieAll(ieEl('stages'),'.ie-entry').map(r=>{
+ const s={name:ieGet(r,'name'),pct:ieGet(r,'pct'),note:ieGet(r,'note')};
+ pct+=+s.pct;const due=ieRound(e.total*pct/100);
+ r.querySelector('output').textContent=ieMoney(ieRound(due-prev));prev=due;
+ return s
+ });
+ ieEl('pct').textContent=e.payStages.length?'Payment schedule · '+ieRound(pct)+'%':'';
+ need(!e.payStages.length||Math.abs(pct-100)<1e-7&&e.payStages.every(v=>v.name&&v.pct>0),'Payment stages must be named and total 100% or remove all stages');
+ e.costs=ieAll(ieEl('costs'),'input').map(i=>i.value);
+ need(e.costs.every(x=>+x>=0),'Costs cannot be negative');
+ return e
 }
-function ieCosts(){return ieAll(ieEl('costs'),'input').map(i=>i.value)}
+function ieWords(total){
+ const n=Math.round(total*100);return 'Rupees '+numToWords(Math.floor(n/100)).replace(/ +/g,' ')+(n%100?' and '+numToWords(n%100)+' Paise':'')+' Only.'
+}
 function ieCalcTotal(){
  const e=ieRead();document.getElementById('m-interior-est').dataset.mode=e.mode;
  ieEl('total').textContent='Total '+ieMoney(e.total);
- ieEl('math').textContent=e.mode==='lump'?'Client sees the contract total only. Payment stages show percentages.':'Subtotal '+ieMoney(e.sub)+' + GST '+ieMoney(e.total-e.sub);
- const a=ieCosts(),cost=a.reduce((s,x)=>s+Number(x),0),p=ieRound(e.sub-cost);
- ieEl('profit').textContent=a.some(Boolean)?'Estimated cost '+ieMoney(cost)+' · Profit '+ieMoney(p)+' · Margin '+(e.sub?(100*p/e.sub).toFixed(2)+'%':'—'):'Enter costs to estimate profit and margin.'
+ ieEl('math').textContent=(e.mode==='lump'?'Only the final contract price appears on the client estimate. ':'Subtotal '+ieMoney(e.sub)+' + GST '+ieMoney(e.total-e.sub)+' · ')+(Number.isFinite(e.total)&&e.total>0?ieWords(e.total):'');
+ const items=e.rooms.flatMap(g=>g.rows),itemCost=ieRound(items.reduce((s,v)=>s+ieAmount(v),0)),manual=e.costs.some(Boolean),cost=manual?e.costs.reduce((s,x)=>s+Number(x),0):itemCost,p=ieRound(e.sub-cost);
+ ieEl('profit').textContent='Item costs '+ieMoney(itemCost)+(manual||items.some(x=>x.internalRate||x.internalAmount)?' · Estimated cost '+ieMoney(cost)+' · Profit '+ieMoney(p)+' · Margin '+(e.sub?(100*p/e.sub).toFixed(2)+'%':'—'):'')
 }
-function saveInteriorEst(){
- let e;try{e=ieRead(true)}catch(err){return showErr(err.message)}
- const costs=ieCosts();if(costs.some(x=>+x<0))return showErr('Costs cannot be negative');
- const list=db.interiorEstimates??=[],old=list.find(x=>x.id===_ieEditId);
- e.id=_ieEditId||uid('IE');e.createdAt=old?.createdAt||new Date().toISOString();
- try{if(costs.some(Boolean))localStorage.setItem(ieCostKey(e.id),JSON.stringify(costs));else localStorage.removeItem(ieCostKey(e.id))}catch{return showErr('Could not save office costing. Check browser storage.')}
- if(old)Object.assign(old,e);else list.push(e);
- saveAll();closeModal('m-interior-est');renderInteriorEstList();showOk('Interior estimate saved')
+// Explicit allowlist. No raw estimate, local costing or hidden prices are passed to sharing.
+function iePublic(e){
+ const mode=e.mode==null?'item':['category','item'].includes(e.mode)?e.mode:'lump',lump=mode==='lump';
+ const fields=(o,keys)=>Object.fromEntries(keys.map(k=>[k,String(o[k]??'')]));
+ const a=fields(e,['clientName','projName','projectType','contractType','address','date','ref','payMode']);
+ a.clientName=a.clientName||gc(e.clientId)?.name||'';a.mode=mode;a.total=Number(e.total);a.words=ieWords(a.total);
+ if(!lump){a.sub=Number(e.sub||0);a.gst=Number(e.gst||0)}
+ if(lump)a.clause=e.clause??ieClause;
+ a.rooms=(e.rooms||[{name:'',rows:e.items||[]}]).map(g=>({
+ name:g.name||'',...(mode==='category'?{amount:+g.amount}:{}),
+ rows:g.rows.map(v=>({...fields(v,['desc','size','detail','unit','material','remarks',...ieDims]),qty:v.qty??'',image:ieSafeImg(v.image),
+ ...(mode==='item'?{amt:+v.amt||0,...(v.rate!=null?{rate:+v.rate}:{})}:{})}))
+ }));
+ a.specs=(e.specs||(e.materials||[]).map(m=>[m,''])).map(([k,v])=>[String(k),String(v||'')]);
+ a.includes=(e.includes||[]).map(String);a.excludes=(e.excludes||[]).map(String);
+ a.terms=(e.terms??(e.notes?[e.notes]:[])).map(String);
+ a.designs=(e.designs||[]).filter(d=>ieSafeImg(d.image)).map(d=>({image:d.image,caption:String(d.caption||'')}));
+ let pct=0,prev=0;
+ a.payStages=(e.payStages??ieDefaults).map(s=>{pct+=Number(s.pct);const due=ieRound(a.total*pct/100),amt=ieRound(due-prev);prev=due;
+ return {name:String(s.name),pct:Number(s.pct),note:String(s.note||''),...(!lump?{amount:amt}:{})}});
+ return a
 }
-
+function ieChange(){
+ if(ieLoading||!ieDraft)return;
+ ieDirty=true;ieCalcTotal();clearTimeout(ieTimer);
+ ieEl('state').textContent='Saving draft…';ieTimer=setTimeout(()=>ieSaveDraft(),700)
+}
+async function ieSaveDraft(){
+ const key=ieDraft;if(!key)return;
+ clearTimeout(ieTimer);
+ try{
+ if(ieOwner!==ieOffice())throw Error('Account changed');
+ const form=ieRead();ieDirty=false;
+ await ieLocal('put',key,{key,form,source:ieSource,time:Date.now()},ieOwner);
+ if(key===ieDraft&&!ieDirty)ieEl('state').textContent='Draft saved · '+new Date().toLocaleTimeString();
+ ieDraftList()
+ }catch(err){ieDirty=true;ieEl('state').textContent='Draft not saved · check local storage'}
+}
+async function ieDraftList(){
+ const panel=document.getElementById('ie-draft-list');if(!panel)return;const account=ieOffice();
+ try{
+ const drafts=await ieLocal('drafts');if(account!==ieOffice())return;panel.replaceChildren();
+ for(const d of drafts.sort((a,b)=>b.time-a.time)){
+ const x=document.createElement('button');x.className='btn btn-sm';x.style.margin='3px';
+ x.textContent='Resume draft · '+(d.form.projName||d.form.clientName||d.form.ref||'Untitled')+' · '+new Date(d.time).toLocaleString();
+ x.onclick=()=>{if(account===ieOffice())openInteriorEst(d.source,'',d)};panel.append(x);
+ const clear=document.createElement('button');clear.className='btn btn-sm';clear.textContent='Discard draft';clear.onclick=async()=>{if(account===ieOffice()&&confirm('Discard this browser draft? Saved revisions are kept.')){await ieLocal('remove',d.key);ieDraftList()}};panel.append(clear)
+ }
+ }catch{panel.textContent='Local drafts unavailable'}
+}
+async function saveInteriorEst(){
+ if(ieEl('save').disabled)return;
+ if(window.gsSession?.uid&&typeof window.gsIsLicenceValid==='function'&&!window.gsIsLicenceValid())return showErr('Validity ended — renew to save');
+ let form;try{form=ieRead(true)}catch(err){return showErr(err.message)}
+ const list=db.interiorEstimates||[],parent=ieFind(ieSource),series=parent?.series||parent?.id;
+ if(ieOwner!==ieOffice()||ieSource&&!parent)return showErr('Account or source changed. Reopen the estimate.');
+ const id=ieKey(),revision=series?1+Math.max(...list.filter(x=>(x.series||x.id)===series).map(x=>x.revision||1)):1;
+ const e={...iePublic(form),id,series:series||id,revision,clientId:form.clientId,status:form.status,createdAt:new Date().toISOString()};
+ e.items=e.rooms.flatMap(g=>g.rows.map(({desc,size,amt})=>({desc,size,...(amt!=null?{amt}:{})})));
+ e.materials=e.specs.map(x=>x.filter(Boolean).join(' — '));e.notes=e.terms.join('\n');
+ if(e.mode==='lump')e.final=e.total;
+ const local={costs:form.costs,rooms:form.rooms.map(g=>({amount:g.amount,rows:g.rows.map(({internalRate,internalAmount,rate})=>({internalRate,internalAmount,rate}))}))};
+ ieEl('save').disabled=true;ieEl('save').closest('.modal-box').inert=true;clearTimeout(ieTimer);
+ try{
+ await ieLocal('put','office/'+id,local,ieOwner);
+ if(ieOwner!==ieOffice()||db.interiorEstimates&&list!==db.interiorEstimates)throw Error('Estimate data changed. Reopen and try again.');
+ const next=[...list,e],test={...db,interiorEstimates:next};
+ // Preflight the two existing local backups before allowing saveAll to sync.
+ const payload=JSON.stringify(test);
+ const growth=['gs_db','gs_db_backup'].reduce((n,k)=>n+Math.max(0,payload.length-(localStorage.getItem(k)||'').length),0);
+ if(growth){const key='af.capacity.'+id;try{localStorage.setItem(key,'x'.repeat(growth+256))}finally{localStorage.removeItem(key)}}
+ db.interiorEstimates=next;saveAll();
+ if(!JSON.parse(localStorage.getItem('gs_db')||'{}').interiorEstimates?.some(x=>x.id===id)){if(db.interiorEstimates===next)db.interiorEstimates=list;throw Error('Local save could not be verified. Check storage before retrying.')}
+ const key=ieDraft;ieDirty=false;ieDraft=null;closeModal('m-interior-est');renderInteriorEstList();
+ ieLocal('remove',key,null,ieOwner).then(ieDraftList).catch(()=>{});
+ showOk('Interior estimate saved · R'+revision)
+ }catch(err){showErr(err.name==='QuotaExceededError'?'Storage full. Keep the local draft and reduce image size.':err.message);await ieSaveDraft()}
+ finally{ieEl('save').disabled=false;ieEl('save').closest('.modal-box').inert=false}
+}
+function iePreview(){try{iePrint(ieRead(true),false)}catch(err){showErr(err.message)}}
+function interiorEstPDF(id){const e=ieFind(id);if(e)iePrint(e,true)}
+function ieShare(id){
+ const a=iePublic(ieFind(id));
+ const text=[officeInfo.name,'Interior Estimate '+a.ref,a.projName,a.contractType,'Contract total '+ieMoney(a.total),a.words].filter(Boolean).join('\n');
+ window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener,noreferrer')
+}
+function ieExport(id){
+ const a=iePublic(ieFind(id)),u=URL.createObjectURL(new Blob([JSON.stringify(a,null,2)],{type:'application/json'})),link=document.createElement('a');
+ link.href=u;link.download='Client-Estimate-'+id+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(u),5000)
+}
 function renderInteriorEstList(){
   const list = document.getElementById('interior-est-list');
   if(!list) return;
-  const ests = [...(db.interiorEstimates||[])].reverse();
+  ieDraftList();
+  const all=[...(db.interiorEstimates||[])].reverse();
+  const ests=all.filter((e,i)=>all.findIndex(v=>(v.series||v.id)===(e.series||e.id))===i);
   if(!ests.length){
     list.innerHTML = '<div class="empty-state"><div class="empty-icon">🛋️</div><p>No interior estimates yet</p></div>';
     return;
@@ -19192,11 +19379,13 @@ function renderInteriorEstList(){
   const fmt = n => '₹' + Number(n||0).toLocaleString('en-IN');
   list.innerHTML = ests.map(e=>{
     const c = gc(e.clientId);
+    const history=all.filter(v=>(v.series||v.id)===(e.series||e.id));
+    const arg=ieEsc(JSON.stringify(e.id));
     return `<div class="card" style="margin-bottom:12px;padding:0;overflow:hidden">
       <div style="background:linear-gradient(135deg,#1a3a6a,#2c5f8a);padding:14px 18px;display:flex;justify-content:space-between;align-items:center">
         <div>
           <div style="color:#fff;font-weight:800;font-size:15px">${ieEsc(e.projName||'Interior Estimate')}</div>
-          <div style="color:rgba(255,255,255,.6);font-size:11px">${ieEsc(e.clientName||c?.name||'—')} · ${ieEsc(e.date)} · Ref: ${ieEsc(e.ref||'—')}</div>
+          <div style="color:rgba(255,255,255,.6);font-size:11px">${ieEsc(e.clientName||c?.name||'—')} · ${ieEsc(e.date)} · Ref: ${ieEsc(e.ref||'—')} · R${Number(e.revision||1)} · ${ieEsc(e.status||'Saved')}</div>
         </div>
         <div style="text-align:right">
           <div style="font-size:22px;font-weight:800;color:#c9a84c">${fmt(e.total)}</div>
@@ -19205,61 +19394,202 @@ function renderInteriorEstList(){
       </div>
       <div style="padding:12px 18px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <div style="flex:1;font-size:12px;color:var(--mut)">${e.items.slice(0,3).map(i=>ieEsc(i.desc)).join(' · ')}${e.items.length>3?' +'+( e.items.length-3)+' more':''}</div>
-        <button onclick="interiorEstPDF('${e.id}')" style="padding:7px 14px;background:#1a3a6a;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">📄 PDF</button>
-        <button onclick="openInteriorEst('${e.id}')" style="padding:7px 14px;background:var(--surf2);color:var(--mut);border:1px solid var(--bdr);border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">✏️ Edit</button>
-        <button onclick="delInteriorEst('${e.id}')" style="padding:7px 14px;background:#fdecea;color:var(--red);border:1px solid #f5c6c6;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">🗑</button>
+        <button onclick="interiorEstPDF(${arg})" style="padding:7px 14px;background:#1a3a6a;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">📄 PDF</button>
+        <button onclick="openInteriorEst(${arg})" style="padding:7px 14px;background:var(--surf2);color:var(--mut);border:1px solid var(--bdr);border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">Edit / Revise</button>
+        <button class="btn btn-sm" onclick="openInteriorEst(${arg},'copy')">Duplicate</button>
+        <button class="btn btn-sm" onclick="iePrint(ieFind(${arg}),false)">Preview</button>
+        <button class="btn btn-sm" onclick="ieShare(${arg})">WhatsApp summary</button>
+        <button class="btn btn-sm" onclick="ieExport(${arg})">Client JSON</button>
+        <button onclick="delInteriorEst(${arg})" style="padding:7px 14px;background:#fdecea;color:var(--red);border:1px solid #f5c6c6;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">🗑</button>
       </div>
+      <details style="padding:6px 18px 14px"><summary style="cursor:pointer">Revision history (${history.length})</summary>
+      ${history.map(v=>`<div style="padding:6px 0">R${Number(v.revision||1)} · ${ieEsc(v.date)} · ${ieEsc(v.status||'Saved')} · ${fmt(v.total)} <button class="btn btn-sm" onclick="iePrint(ieFind(${ieEsc(JSON.stringify(v.id))}),false)">Preview</button> <button class="btn btn-sm" onclick="openInteriorEst(${ieEsc(JSON.stringify(v.id))})">Revise from here</button></div>`).join('')}</details>
     </div>`;
   }).join('');
 }
 
 function delInteriorEst(id){
-  if(!confirm('Delete this estimate?')) return;
-  try{localStorage.removeItem(ieCostKey(id))}catch{}
+  if(!confirm('Delete only this revision?')) return;
+  ieLocal('remove','office/'+id).catch(()=>{});
+  try{localStorage.removeItem('af.offcost.v1.'+id)}catch{}
   db.interiorEstimates = (db.interiorEstimates||[]).filter(e=>e.id!==id);
   saveAll(); renderInteriorEstList();
 }
 
 
-function iePreview(){try{iePrint(ieRead(true),false)}catch(err){showErr(err.message)}}
-function interiorEstPDF(id){const e=(db.interiorEstimates||[]).find(x=>x.id===id);if(e)iePrint(e,true)}
-function iePrint(e,auto){
- const o=officeInfo||{},h=ieEsc,m=ieMoney,lump=e.mode==='lump',cat=e.mode==='category',item=!lump&&!cat;
- const table=(titles,rows)=>'<table><thead><tr>'+titles.map(t=>'<th>'+h(t)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+h(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
- const section=(title,body)=>body?'<section><h2>'+h(title)+'</h2>'+body+'</section>':'';
- const list=(label,arr)=>arr?.length?section(label,'<ul>'+arr.map(v=>'<li>'+h(v)+'</li>').join('')+'</ul>'):'';
- const scope=(e.rooms||[{name:'Interior works',rows:e.items}]).map((g,i)=>'<article><h3>'+String(i+1).padStart(2,'0')+'. '+h(g.name)+(cat?'<span>'+m(g.amount)+'</span>':'')+'</h3>'+table(['Sr.','Work description','Size / Qty.',...item?['Qty','Rate','Amount']:[]],g.rows.map((v,j)=>[j+1,v.desc,v.size,...item?[v.qty??1,m(v.rate??v.amt),m(v.amt)]:[]]))+'</article>').join('');
- const specs=e.specs||(e.materials||[]).map(x=>[x,'']);
- const paise=Math.round(e.total*100),words='Rupees '+numToWords(Math.floor(paise/100))+(paise%100?' and '+numToWords(paise%100)+' Paise':'')+' Only.';
- const terms=[lump?e.clause:'',e.notes].filter(Boolean).join('\n\n');
- const stages=e.payStages||[];
- const w=window.open('','_blank');if(!w)return alert('Allow pop-ups to preview the estimate.');
- w.document.write(`<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Interior Estimate — ${h(e.projName)}</title>
- <style>
- *{box-sizing:border-box}body{margin:0 auto;max-width:850px;color:#1b302c;font:14px/1.48 Arial,sans-serif;padding:20px;overflow-wrap:anywhere}
- header,.sum{padding:20px;background:#173f34;color:white;border-radius:8px}header img{max-width:110px;max-height:60px;float:right;background:white;padding:4px}
- header strong,.sum label{color:#f3cf85;letter-spacing:1px}h1{margin:18px 0 2px;font: bold 24px Georgia,serif}h2{font:bold 19px Georgia,serif;margin:20px 0 8px}
- h3{background:#e7f1ed;padding:8px;margin:12px 0 0;font-size:14px;border-left:3px solid #bf9b51}h3 span{float:right}
- .info,.pair,footer{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;margin-top:16px}label{display:block;font-size:10px;font-weight:bold;text-transform:uppercase;letter-spacing:.8px;color:#557269}
- table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:6px;border-bottom:1px solid #dbe4df}th{color:#436056;font-size:11px}td:last-child{width:32%}table:has(th:nth-child(6)) td:last-child{width:auto}
- .sum{margin:16px 0 0}.sum b{font-size:24px;display:block}ul{padding-left:17px;margin:0}footer>div{border-top:1px solid #587068;margin-top:48px;padding-top:6px}
- .terms{white-space:pre-line}button{padding:10px 20px;margin-bottom:12px;background:#f3cf85;border:none;border-radius:6px;cursor:pointer}
- @page{size:A4;margin:11mm} @media print{body{padding:0;font-size:11px;print-color-adjust:exact;-webkit-print-color-adjust:exact}button{display:none}td,th{font-size:11px;padding:2.5px}header,.sum{padding:12px}h1{margin-top:9px}section:not(:has(article)){break-inside:avoid}h2{font-size:15px;margin-top:12px}h3{font-size:12px}h2,h3,thead{break-after:avoid}article,footer,.sum,tr,.pair,.terms,.info{break-inside:avoid}thead{display:table-header-group}}
- @media screen and (max-width:560px){body{padding:9px}.pair{grid-template-columns:1fr}td,th{font-size:11px;padding:3px}}
- </style><body><button onclick="window.print()">Print / Save PDF</button>
- <header>${o.logo?'<img alt="Office logo" src="'+h(o.logo)+'">':''}<strong>${h(o.name||o.arch||'VIJAY PRAKASH EDKE')}</strong><br>Architecture • Interior Design • Engineering<br>${h([o.addr,o.phone,o.email].filter(Boolean).join(' · '))}
- <h1>${lump?'TURNKEY INTERIOR ESTIMATE':'INTERIOR ESTIMATE'}</h1>${h(e.contractType??'')}</header>
- <div class="info">${[['Client name',e.clientName||gc(e.clientId)?.name],['Project name',e.projName],['Project type',e.projectType],['Contract type',e.contractType],['Site address',e.address],['Reference / Date',[e.ref,e.date].filter(Boolean).join(' · ')]].filter(r=>r[1]).map(([l,v])=>'<div><label>'+l+'</label>'+h(v)+'</div>').join('')}</div>
- ${section('Detailed scope of work',scope)}${specs.length?section('Material specifications',table(['Material','Specification'],specs)):''}
- <div class="sum">${!lump&&e.gst?'Subtotal '+m(e.sub)+' · GST '+h(e.gst)+'% '+m(e.total-e.sub):''}<label>${lump?'Total turnkey contract amount':'Grand total'}</label><b>${m(e.total)}/-</b>${words}${lump&&e.contractType==='With Material & Labour'?'<br>Inclusive of specified material, labour and installation.':''}</div>
- <div class="pair">${list('Estimate includes',e.includes)}${list('Excluding works',e.excludes)}</div>
- ${section('Payment stages',(stages.length?table(['Stage','Share','Note',...lump?[]:['Amount']],stages.map(v=>[v.name,v.pct+'%',v.note,...lump?[]:[m(ieRound(e.total*v.pct/100))]])):'')+h(e.payMode))}
- ${section('Terms & conditions',terms?'<div class="terms">'+h(terms)+'</div>':'')}
- <footer><div>Client signature<br>Date __________</div><div>Contractor signature<br>${h(o.arch||o.name)} · Date __________</div></footer></body></html>`);
- w.document.close();if(auto)w.print()
+function iePrint(source,auto){
+ const a=iePublic(source),h=ieEsc,lump=a.mode==='lump',byItem=a.mode==='item',rate=byItem&&a.rooms.some(g=>g.rows.some(v=>v.rate!=null));
+ const contact=gc(source.clientId)||{};
+ const c={name:h(a.clientName),address:h(contact.address),phone:h(contact.phone)};
+ const office=Object.fromEntries(['logo','arch','name','addr','phone'].map(k=>[k,h(officeInfo?.[k])]));
+ const fmt=ieMoney;
+ const est={...a,projName:h(a.projName),address:h(a.address),date:h(a.date),ref:h(a.ref),payMode:h(a.payMode),
+  materials:a.specs.map(pair=>h(pair.filter(Boolean).join(' — '))),includes:a.includes.map(h),excludes:a.excludes.map(h),
+  notes:h([a.clause,...a.terms].filter(Boolean).join('\n\n'))};
+  const logo = office.logo
+    ? ('<div style="background:#f7f4ee;border:1.5px solid #c9a84c;border-radius:8px;padding:5px 7px;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 1px 0 rgba(255,255,255,.4) inset">'
+      +'<img src="'+office.logo+'" alt="Logo" style="height:42px;width:auto;max-width:120px;object-fit:contain;display:block;background:transparent">'
+      +'</div>')
+    : '';
+
+ const photo=(src)=>src?'<img style="max-height:118px;max-width:100%;display:block;margin-top:6px" src="'+src+'" alt="Reference">':'';
+ const gallery=a.designs.length?'<div style="padding:0 28px 18px"><b>Design Images</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">'+a.designs.map(d=>'<figure style="break-inside:avoid">'+photo(d.image)+'<figcaption>'+h(d.caption)+'</figcaption></figure>').join('')+'</div></div>':'';
+ const rows=a.rooms.map(g=>{
+ const title=g.name?'<tr style="break-after:avoid;background:#eef5ef;color:#1a3a2a"><td style="padding:9px 14px" colspan="'+(3+Number(byItem)+Number(rate))+'"><b>'+h(g.name)+'</b>'+(a.mode==='category'?'<b style="float:right">'+fmt(g.amount)+'</b>':'')+'</td></tr>':'';
+ return title+g.rows.map((item,i)=>{
+ const dims=ieDims.map((k,j)=>item[k]?['L','W','D','H'][j]+' '+item[k]:'').filter(Boolean).join(' × ');
+ const size=[item.size,dims,[item.size&&!item.unit&&Number(item.qty)===1?'':item.qty,item.unit].filter(Boolean).join(' ')].filter(Boolean).map(h).join('<br>');
+ const desc=[h(item.desc),h(item.detail),h(item.material),h(item.remarks)].filter(Boolean).join('<br>')+photo(item.image);
+ return '<tr style="background:'+(i%2===0?'#faf8f4':'#ffffff')+'">'
+    +'<td style="padding:11px 14px;font-size:13px;font-weight:700;color:#1a3a2a;text-align:center;border-bottom:1px solid #e5e2db">'+String(i+1)+'</td>'
+    +'<td style="padding:11px 14px;font-size:13px;color:#1c1b19;border-bottom:1px solid #e5e2db;line-height:1.45">'+desc+'</td>'
+    +'<td style="padding:11px 14px;font-size:12px;color:#4a4740;border-bottom:1px solid #e5e2db">'+(size||'—')+'</td>'
+    +(rate?'<td style="padding:11px 14px;text-align:right;border-bottom:1px solid #e5e2db">'+(item.rate!=null?fmt(item.rate):'—')+'</td>':'')
+    +(byItem?'<td style="padding:11px 14px;font-size:13px;font-weight:700;text-align:right;color:#1a3a2a;border-bottom:1px solid #e5e2db">'+fmt(item.amt)+'</td>':'')
+    +'</tr>'
+ }).join('')
+ }).join('');
+  const materials = (est.materials||[]).map(m=>
+    '<span style="display:inline-block;padding:4px 11px;background:#eef5ef;border:1px solid #c5d9c8;border-radius:16px;font-size:11px;margin:2px 3px;color:#1a3a2a;font-weight:600">'+m+'</span>'
+  ).join('');
+  const includes = (est.includes||[]).map(i=>
+    '<div style="font-size:12.5px;padding:4px 0;color:#1a5c2e;font-weight:500">✓ '+i+'</div>'
+  ).join('') || '<div style="font-size:12px;color:#888">—</div>';
+  const excludes = (est.excludes||[]).map(i=>
+    '<div style="font-size:12.5px;padding:4px 0;color:#8b2e2e;font-weight:500">✗ '+i+'</div>'
+  ).join('') || '<div style="font-size:12px;color:#888">—</div>';
+
+  const gstAmt = (est.sub||0) * (est.gst||0) / 100;
+    const payMode = est.payMode || est.paymentMode || '';
+  const stages = est.payStages;
+  const grand = Number(est.total||0);
+  var stageRows = stages.map(function(s, idx){
+    var pct = Number(s.pct)||0;
+    var amt = s.amount;
+    return '<tr style="background:'+(idx%2===0?'#faf8f4':'#fff')+'">'
+      +'<td style="padding:9px 12px;font-size:12.5px;font-weight:600;color:#1a3a2a;border-bottom:1px solid #e5e2db">'+(idx+1)+'</td>'
+      +'<td style="padding:9px 12px;font-size:12.5px;color:#1c1b19;border-bottom:1px solid #e5e2db">'+h(s.name)+(s.note?(' <span style="color:#6e6960;font-size:11px">('+h(s.note)+')</span>'):'')+'</td>'
+      +'<td style="padding:9px 12px;font-size:12.5px;text-align:center;border-bottom:1px solid #e5e2db">'+pct+'%</td>'
+    +(!lump?'<td style="padding:9px 12px;font-size:12.5px;font-weight:700;text-align:right;color:#1a3a2a;border-bottom:1px solid #e5e2db">'+fmt(amt)+'</td>':'')
+      +'</tr>';
+  }).join('');
+  var payBlock = '<div style="padding:0 28px 18px">'
+    +'<div style="font-size:12px;font-weight:800;color:#1a3a2a;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Payment Stages (Advance)</div>'
+    +'<table style="width:100%;border-collapse:collapse;border:1.5px solid #e5e2db;border-radius:8px;overflow:hidden">'
+    +'<thead><tr>'
+    +'<th style="background:#1a3a2a;color:#f7f4ee;padding:9px 12px;font-size:10px;text-align:left;width:40px">#</th>'
+    +'<th style="background:#1a3a2a;color:#f7f4ee;padding:9px 12px;font-size:10px;text-align:left">Stage</th>'
+    +'<th style="background:#1a3a2a;color:#f7f4ee;padding:9px 12px;font-size:10px;text-align:center;width:70px">%</th>'
+    +(!lump?'<th style="background:#1a3a2a;color:#f7f4ee;padding:9px 12px;font-size:10px;text-align:right;width:110px">Amount</th>':'')
+    +'</tr></thead><tbody>'+stageRows+'</tbody></table>'
+    +(payMode ? '<div style="font-size:12px;color:#4a4740;margin-top:8px"><b>Mode:</b> '+payMode+'</div>' : '')
+    +'<div style="font-size:11.5px;color:#6e6960;margin-top:6px">Amounts are calculated on Grand Total. Payable as per stage completion / agreement.</div>'
+    +'</div>';
+
+  const html = '<!DOCTYPE html><html><head><meta charset="UTF-8">'
+    +'<title>Interior Estimate - '+(est.projName||'')+'</title>'
+    +'<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">'
+    +'<style>'
+    +'*{box-sizing:border-box;margin:0;padding:0}'
+    +'html{-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+    +'body{font-family:"Plus Jakarta Sans","Noto Sans Devanagari",system-ui,sans-serif;font-size:13px;color:#1c1b19;background:#fff;'
+    +'-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:geometricPrecision}'
+    +'.header{background:#1a3a2a;padding:20px 28px;display:flex;justify-content:space-between;align-items:center}'
+    +'.gold-line{height:3px;background:linear-gradient(90deg,#c9a84c,#e8c96e,#c9a84c)}'
+    +'table{width:100%;border-collapse:collapse}'
+    +'th{background:#1a3a2a;color:#f7f4ee;padding:10px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;text-align:left}'
+    +'th:last-child{text-align:right}'
+    +'@media print{body{font-size:12px}@page{margin:10mm 12mm}}'
+    +'tr,figure,.iesign{break-inside:avoid}td,div{overflow-wrap:anywhere}td{white-space:pre-line}@media print{.ieprint{display:none}}'
+    +'</style></head><body>'
+    +'<button class="ieprint" style="margin:10px 28px;padding:8px 14px;background:#1a3a2a;color:white;border:0;border-radius:6px" onclick="window.print()">Print / Save PDF</button>'
+
+    +'<div class="header">'
+    +'<div style="display:flex;align-items:center;gap:14px">'
+    +logo
+    +'<div>'
+    +'<div style="font-size:20px;color:#c9a84c;font-weight:800;letter-spacing:.3px">'+(office.name||'Greenhouse Studio')+'</div>'
+    +'<div style="font-size:11px;color:#e8e4dc;margin-top:3px;font-weight:500">'+(office.addr||'')+(office.phone?(' · '+office.phone):'')+'</div>'
+    +'</div></div>'
+    +'<div style="text-align:right">'
+    +'<div style="font-size:16px;font-weight:800;color:#ffffff;letter-spacing:.8px">INTERIOR ESTIMATE</div>'
+    +'<div style="font-size:11px;color:#d4cfc4;margin-top:4px;font-weight:500">Ref: '+(est.ref||'—')+' · Date: '+(est.date||'')+'</div>'
+    +'</div></div>'
+    +'<div class="gold-line"></div>'
+
+    +'<div style="padding:18px 28px;background:#f7f4ee;border-bottom:1px solid #e5e2db;display:flex;justify-content:space-between;gap:16px">'
+    +'<div>'
+    +'<div style="font-size:10px;font-weight:700;color:#6e6960;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Client Details</div>'
+    +'<div style="font-size:15px;font-weight:800;color:#1a3a2a">'+(c.name||'—')+'</div>'
+    +'<div style="font-size:12px;color:#4a4740;margin-top:3px">'+(est.address||(c&&c.address)||'—')+'</div>'
+    +(c&&c.phone?('<div style="font-size:12px;color:#4a4740;margin-top:2px">'+c.phone+'</div>'):'')
+    +'</div>'
+    +'<div style="text-align:right">'
+    +'<div style="font-size:10px;font-weight:700;color:#6e6960;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Project</div>'
+    +'<div style="font-size:15px;font-weight:800;color:#1a3a2a">'+(est.projName||'Interior Work')+'</div>'
+    +'<div style="font-size:12px;color:#4a4740">'+h([a.projectType,a.contractType].filter(Boolean).join(' · '))+'</div>'
+    +'</div></div>'
+
+    +(materials ? ('<div style="padding:12px 28px;background:#fff;border-bottom:1px solid #e5e2db">'
+      +'<span style="font-size:10px;font-weight:700;color:#6e6960;text-transform:uppercase;letter-spacing:.5px;margin-right:8px">Material Specifications</span>'
+      +materials+'</div>') : '')
+
+    +'<div style="padding:22px 28px">'
+    +'<div style="font-size:12px;font-weight:800;color:#1a3a2a;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px">Detailed Estimate</div>'
+    +'<table><thead><tr>'
+    +'<th style="width:48px;text-align:center">Sr.</th>'
+    +'<th>Item Description</th>'
+    +'<th style="width:150px">Size / Qty</th>'
+    +(rate?'<th style="text-align:right">Rate</th>':'')
+    +(byItem?'<th style="width:110px;text-align:right">Amount</th>':'')
+    +'</tr></thead><tbody>'+rows+'</tbody></table>'
+
+    +'<div style="margin-top:16px;display:flex;justify-content:flex-end">'
+    +'<div style="min-width:260px;border:2px solid #1a3a2a;border-radius:10px;overflow:hidden">'
+    +(est.gst>0 ? (
+      '<div style="display:flex;justify-content:space-between;padding:10px 16px;background:#faf8f4;border-bottom:1px solid #e5e2db">'
+      +'<span style="color:#6e6960;font-size:13px">Subtotal</span><span style="font-weight:700;font-size:13px">'+fmt(est.sub)+'</span></div>'
+      +'<div style="display:flex;justify-content:space-between;padding:10px 16px;background:#faf8f4;border-bottom:1px solid #e5e2db">'
+      +'<span style="color:#6e6960;font-size:13px">GST @ '+est.gst+'%</span><span style="font-weight:700;font-size:13px">'+fmt(gstAmt)+'</span></div>'
+    ) : '')
+    +'<div style="display:flex;justify-content:space-between;padding:14px 16px;background:#1a3a2a">'
+    +'<span style="color:#f7f4ee;font-size:14px;font-weight:800">GRAND TOTAL</span>'
+    +'<span style="color:#c9a84c;font-size:18px;font-weight:800">'+fmt(est.total)+'/-</span>'
+    +'</div><div style="padding:9px 16px;font-size:12px;color:#1a3a2a">'+a.words+'</div></div></div></div>'
+
+    +'<div style="padding:0 28px 18px;display:grid;grid-template-columns:1fr 1fr;gap:22px">'
+    +'<div><div style="font-size:11px;font-weight:800;color:#1a5c2e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;padding-bottom:5px;border-bottom:2px solid #1a5c2e">Estimate Includes</div>'
+    +includes+'</div>'
+    +'<div><div style="font-size:11px;font-weight:800;color:#8b2e2e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;padding-bottom:5px;border-bottom:2px solid #8b2e2e">Excluding Works</div>'
+    +excludes+'</div></div>'
+
+    +gallery+(stages.length||payMode?payBlock:'')
+
+    +(est.notes ? (
+      '<div style="padding:0 28px 18px">'
+      +'<div style="background:#fffbee;border:1.5px solid #c9a84c;border-radius:8px;padding:14px">'
+      +'<div style="font-size:10px;font-weight:800;color:#6b5200;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Notes / Terms & Conditions</div>'
+      +'<div style="font-size:12.5px;color:#3d3a34;line-height:1.75;white-space:pre-line">'+String(est.notes).replace(/</g,'&lt;')+'</div>'
+      +'</div></div>'
+    ) : '')
+
+    +'<div class="iesign" style="margin:0 28px 22px;border-top:2px solid #e5e2db;padding-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:36px">'
+    +'<div><div style="height:36px;border-bottom:1.5px solid #999;margin-bottom:6px"></div>'
+    +'<div style="font-size:12px;font-weight:700;color:#1a3a2a">Client Signature</div>'
+    +'<div style="font-size:11px;color:#6e6960">Date: ___________</div></div>'
+    +'<div style="text-align:right"><div style="height:36px;border-bottom:1.5px solid #999;margin-bottom:6px"></div>'
+    +'<div style="font-size:12px;font-weight:700;color:#1a3a2a">'+(office.arch||'Authorized Signatory')+'</div>'
+    +'<div style="font-size:11px;color:#6e6960">'+(office.name||'Greenhouse Studio')+'</div></div></div>'
+
+    +'</body></html>';
+
+  const w = window.open('','_blank');
+  if(!w){ alert('Pop-up blocked'); return; }
+  w.document.write(html);
+  w.document.close();
+  w.opener=null;if(auto)w.print();
 }
 
-// ════════════════════════════════════════
 // 💰 BULK ADVANCE ENTRY
 // ════════════════════════════════════════
 let _baRowCount = 0;
@@ -20758,33 +21088,57 @@ document.addEventListener('DOMContentLoaded',async ()=>{
 #m-interior-est .ie-scroll,#m-interior-est fieldset,#m-interior-est .ie-room{padding:8px}
 #m-interior-est .ie-bottom{padding:8px}
 }
+#m-interior-est .ie-work{background:var(--surf);padding:9px 11px;margin:8px 0;border-radius:10px;border:1px solid var(--bdr)}
+#m-interior-est .ie-work details{border:0;padding:4px 0;margin:2px 0}
+#m-interior-est .ie-work summary{font-size:12px;font-weight:600;color:var(--mut)}
+#m-interior-est [data-f=desc],#m-interior-est [data-f=spec],#m-interior-est [data-f=name]{flex:2;font-weight:600}
+#m-interior-est .ie-row>input{flex:1}
+#m-interior-est [data-f=qty],#m-interior-est [data-f=pct]{max-width:74px}
+#m-interior-est .ie-actions button{padding:6px;min-width:29px}
+#m-interior-est .ie-photo{display:flex;align-items:center;min-width:0;flex:1;gap:6px}
+#m-interior-est img{width:54px;height:42px;object-fit:contain}
+#m-interior-est .ie-internal{border-top:1px dashed var(--bdr)!important}
+#m-interior-est .ie-row output{font-size:12px;font-weight:700}
+#m-interior-est .ie-head,#m-interior-est .ie-bottom{flex-shrink:0}
+#m-interior-est .ie-bottom strong{margin-right:auto}
+#m-interior-est .ie-scroll{flex:1 1 auto}
+@media(max-width:620px){
+#m-interior-est .ie-row>input,#m-interior-est .ie-row>label{flex:1 1 36%}
+#m-interior-est .ie-row>[data-f=desc],#m-interior-est .ie-row>[data-f=spec],#m-interior-est .ie-row>[data-f=name],#m-interior-est .ie-photo{flex-basis:100%}
+#m-interior-est .ie-actions{margin-left:auto}
+#m-interior-est .ie-head{padding:8px}
+#m-interior-est .ie-work{padding:6px}
+#m-interior-est .ie-bottom strong{font-size:13px;width:100%}
+}
 </style>
 <div class="modal-bg" id="m-interior-est"><div class="modal-box">
-<div class="ie-head"><strong>Interior Estimate</strong><button id="ie-demo" onclick="ieDemo()">Load Edke sample</button><button aria-label="Close" onclick="closeModal('m-interior-est')">✕</button></div>
-<div class="ie-scroll" oninput="ieCalcTotal()">
+<div class="ie-head"><strong>Interior Estimate Builder</strong><span style="font-size:11px" id="ie-state"></span><button id="ie-demo" onclick="ieDemo()">Load Edke sample</button><button aria-label="Close" onclick="closeModal('m-interior-est')">✕</button></div>
+<div class="ie-scroll" oninput="ieChange()" onchange="ieChange()">
 <fieldset><legend>01 · Client &amp; project</legend><div class="ie-grid">
 <label>Contact<select id="ie-client" onchange="ieAutoFill()"></select></label><label>Client name *<input id="ie-clientName"></label>
 <label>Project name<input id="ie-proj"></label><label>Project type<input id="ie-projectType" placeholder="1 BHK Residential Interior"></label>
 <label>Contract type<input id="ie-contractType"></label><label>Site address<input id="ie-address"></label>
-<label>Date<input id="ie-date" type="date"></label><label>Reference<input id="ie-ref"></label>
+<label>Date<input id="ie-date" type="date"></label><label>Reference<input id="ie-ref"></label><label>Approval status<select id="ie-status"><option>Draft</option><option>Pending</option><option>Sent</option><option>Approved</option><option>Changes requested</option><option>Declined</option></select></label>
 </div></fieldset>
 <fieldset><legend>02 · Client pricing</legend>
 <select id="ie-mode" aria-label="Pricing mode" onchange="ieCalcTotal()"><option value="lump">Lump sum / Turnkey — grand total only</option><option value="category">Category-wise — room totals + grand total</option><option value="item">Item-wise — rates, amounts + grand total</option></select>
 <label class="ie-lump">Final contract amount (₹) · सर्व खर्चांसह<input type="number" min="0" step=".01" id="ie-final" placeholder="Enter agreed total"></label>
 <label class="ie-tax">GST<select id="ie-gst" onchange="ieCalcTotal()"><option value="0">0%</option><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option></select></label>
 <small id="ie-math"></small></fieldset>
-<fieldset><legend>03 · Detailed scope of work</legend><small>Work description · Size / Qty <span class="ie-price">· Billable quantity × Unit rate (₹) = Amount</span></small>
+<fieldset><legend>03 · Detailed scope of work</legend><small>Item name · Size / Qty · Quantity · Unit <span class="ie-price">· Billable quantity × Unit rate (₹) = Amount</span></small>
 <div id="ie-rooms"></div><button onclick="ieRoom()">+ Room / Category</button></fieldset>
 <fieldset><legend>04 · Material specifications</legend>
 <small>Material · Specification &nbsp; / &nbsp; ↑ ↓ क्रम बदला &nbsp; × काढा</small>
-<div id="ie-mats"></div><button onclick="ieMat()">+ Material</button></fieldset>
-<details id="ie-private"><summary>Private project costing · Office only</summary><small>Optional · Saved only in this browser. Excluded from client preview and PDF.</small><div class="ie-grid" id="ie-costs"></div><div class="ie-result" id="ie-profit"></div></details>
-<fieldset><legend>05 · Inclusions &amp; exclusions</legend><small>One entry per line. Leave empty to omit.</small><div class="ie-grid"><label>Estimate includes<textarea id="ie-includes" rows="6"></textarea></label><label>Excluding works<textarea id="ie-excludes" rows="6"></textarea></label></div></fieldset>
+<div class="ie-row"><select id="ie-library" aria-label="Master materials"></select><button onclick="if(ieV('library'))ieMat(ieLib[+ieV('library')])">Insert copy</button><button onclick="ieMaster()">Remove saved</button></div><small>★ Saves an independent copy in your master library.</small><div id="ie-mats"></div><button onclick="ieMat()">+ Material</button></fieldset>
+<details id="ie-private"><summary>Private project costing · Office only</summary><small>Optional · Saved only in this browser. Excluded from client preview and PDF. Enter project costs to replace the item-cost sum. Profit uses the pre-GST price.</small><div class="ie-grid" id="ie-costs"></div><div class="ie-result" id="ie-profit"></div></details>
+<fieldset><legend>05 · Inclusions &amp; exclusions</legend><div class="ie-grid"><div><strong>Estimate includes</strong><div id="ie-includes"></div><button onclick="ieText('includes')">+ Inclusion</button></div>
+<div><strong>Excluding works</strong><div id="ie-excludes"></div><button onclick="ieText('excludes')">+ Exclusion</button></div></div></fieldset>
 <fieldset><legend>06 · Payment stages</legend><small>Stage · % of total · Optional note</small><div id="ie-stages"></div><button onclick="ieStage()">+ Stage</button><small id="ie-pct"></small><label>Payment method<input id="ie-payMode"></label></fieldset>
-<fieldset><legend>07 · Terms &amp; conditions</legend>
+<fieldset><legend>07 · Design images</legend><div id="ie-designs"></div><button onclick="ieDesign()">+ Image</button></fieldset>
+<fieldset><legend>08 · Terms &amp; conditions</legend>
 <label class="ie-lump">Turnkey clause<textarea id="ie-clause" rows="6"></textarea></label>
-<label>Additional terms<textarea id="ie-notes" rows="4"></textarea></label></fieldset>
-</div><div class="ie-bottom"><strong id="ie-total"></strong><button onclick="iePreview()">Client preview</button><button class="ie-gold" onclick="saveInteriorEst()">Save estimate</button></div>
+<div id="ie-terms"></div><button onclick="ieText('terms')">+ Term</button></fieldset>
+</div><div class="ie-bottom"><strong id="ie-total"></strong><button onclick="ieSaveDraft()">Save draft</button><button onclick="iePreview()">Print preview</button><button class="ie-gold" id="ie-save" onclick="saveInteriorEst()">Save estimate</button></div>
 </div></div>
 
 <!-- BULK ADVANCE MODAL -->
